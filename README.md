@@ -1,8 +1,21 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v2.5.0**
+**SAP Analytics Cloud Custom Widget — v2.7.0**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
+
+---
+
+## Novedades v2.7.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **8 algoritmos de Forecasting** | Selector en Curvas de Caja: `holt_winters`, `base`, `damped`, `wma`, `arima_seas`, `log_sat`, `exp_aggr`, `ensemble`. Badge MAPE vs línea base. |
+| **Monte Carlo configurable** | Perfil Pesimista/Base/Optimista con sigmas distintas + iteraciones 100–10.000. P10/P50/P90 como chips de color. |
+| **Ayuda contextual `?`** | Botones circulares en 6 secciones con tooltip descriptivo al pulsar. |
+| **VECI AI Copilot** | Panel de chat en español al final del widget. Responde sobre TIR, Payback, VAN, Forecast, Monte Carlo y Resumen Ejecutivo. |
+| **14 nuevos métodos SAC** | `getProjectPayback`, `getProjectOpex`, `getTotalTCO`, `getPortfolioMixDigital`, `getForecastMethod/setForecastMethod`, `getForecastMAPE`, `setBudgetCap`, `runAutoOptimize`, `setTheme`, `askAiCopilot`, `runMonteCarlo`, `getMonteCarloP10/P50/P90`, `getMonteCarloProbPositive` |
+| **Fix: + Nuevo Proyecto** | El botón no abría el formulario (bug CSS `display:none`). Corregido. |
 
 ---
 
@@ -102,6 +115,24 @@ var scenB    = CapexSimulator_1.getScenarioBCapex();            // → CAPEX esc
 var scenC    = CapexSimulator_1.getScenarioCCapex();            // → CAPEX escenario 3
 var nameS0   = CapexSimulator_1.getScenarioName(0);             // → nombre del escenario 1
 var lastProj = CapexSimulator_1.getLastChangedProjectId();      // → "PRJ_FLAGSHIP"
+
+// v2.7.0 nuevos métodos
+var payback = CapexSimulator_1.getProjectPayback("PRJ_MOTOR_WEB"); // → meses hasta payback
+var opex    = CapexSimulator_1.getProjectOpex("PRJ_FLAGSHIP");     // → OPEX anual k€
+var tco     = CapexSimulator_1.getTotalTCO();                      // → TCO anual portfolio k€
+var mixDig  = CapexSimulator_1.getPortfolioMixDigital();           // → % inversión digital (0-100)
+var method  = CapexSimulator_1.getForecastMethod();                // → "holt_winters"
+CapexSimulator_1.setForecastMethod("ensemble");                    // cambia algoritmo
+var mape    = CapexSimulator_1.getForecastMAPE();                  // → MAPE % vs base
+CapexSimulator_1.setBudgetCap(2000);                               // actualiza techo k€
+CapexSimulator_1.runAutoOptimize();                                // optimiza al budget cap
+CapexSimulator_1.setTheme("veci");                                 // "light" | "dark" | "veci"
+CapexSimulator_1.askAiCopilot("¿Cuál es el mejor proyecto?");     // abre copilot con pregunta
+CapexSimulator_1.runMonteCarlo(5000, "pesimista");                 // 5000 iter, perfil pesimista
+var p10     = CapexSimulator_1.getMonteCarloP10();                 // → P10 VAN k€
+var p50     = CapexSimulator_1.getMonteCarloP50();                 // → P50 VAN k€
+var p90     = CapexSimulator_1.getMonteCarloP90();                 // → P90 VAN k€
+var pPos    = CapexSimulator_1.getMonteCarloProbPositive();        // → 0.73 (73%)
 ```
 
 ## Eventos SAC

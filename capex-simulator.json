@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "2.5.0",
+  "version": "2.7.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "Simulador interactivo de inversiones CAPEX con VAN/TIR, Go/No-Go por proyecto, Escudo Fiscal IS 25%, CAPEX vs Renting IT, Ranking PI & EVA, Tornado Chart de sensibilidad, Simulación Monte Carlo (1.000 iter.), Mini-Gantt con perfiles de desembolso y adición de nuevos proyectos. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
+  "description": "Simulador CAPEX con 8 algoritmos de Forecasting, Monte Carlo configurable (hasta 10.000 iter.), ayuda contextual, VECI AI Copilot y diseño uniforme de gráficas. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
@@ -39,7 +39,7 @@
     },
     "growthRate": {
       "type": "number",
-      "description": "Tasa de crecimiento anual del TTV (ej. 0.05 = 5%/año). Hace las curvas de caja no lineales.",
+      "description": "Tasa de crecimiento anual del TTV (ej. 0.05 = 5%/año). Hace las curvas de caja no lineales. 0 = sin crecimiento (conservador).",
       "default": 0
     },
     "riskFactor": {
@@ -54,8 +54,13 @@
     },
     "rampUpMonths": {
       "type": "number",
-      "description": "Meses de rampa de maduración comercial: 0 = Inmediata, 6 = Estándar, 12 = Gradual. Modela que un proyecto no genera el 100% del TTV desde el día 1.",
+      "description": "Meses de rampa de maduración comercial: 0 = Inmediata, 6 = Estándar, 12 = Gradual.",
       "default": 0
+    },
+    "forecastMethod": {
+      "type": "string",
+      "description": "Algoritmo de forecasting activo: holt_winters | base | damped | wma | arima_seas | log_sat | exp_aggr | ensemble",
+      "default": "holt_winters"
     }
   },
   "methods": {
@@ -95,17 +100,19 @@
         { "name": "projectId", "type": "string" }
       ]
     },
-    "getScenarioACapex": {
+    "getProjectPayback": {
       "returnType": "number",
-      "description": "Devuelve el CAPEX total del Escenario A guardado (0 si no hay escenario guardado)"
+      "description": "Devuelve el payback exacto en meses del proyecto (cruce de cero real sobre flujo acumulado)",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
     },
-    "getScenarioBCapex": {
+    "getProjectOpex": {
       "returnType": "number",
-      "description": "Devuelve el CAPEX total del Escenario B guardado (0 si no hay escenario guardado)"
-    },
-    "getScenarioCCapex": {
-      "returnType": "number",
-      "description": "Devuelve el CAPEX total del Escenario C guardado (0 si no hay escenario guardado)"
+      "description": "Devuelve el OPEX recurrente anual inducido en k€ del proyecto (capex × opexRate)",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
     },
     "getTotalVAN": {
       "returnType": "number",
@@ -115,20 +122,98 @@
       "returnType": "number",
       "description": "Devuelve la TIR media ponderada del portfolio (valor decimal)"
     },
+    "getTotalTCO": {
+      "returnType": "number",
+      "description": "Devuelve el TCO anual total del portfolio en k€ (Amortización + OPEX inducido)"
+    },
+    "getPortfolioMixDigital": {
+      "returnType": "number",
+      "description": "Devuelve el porcentaje de inversión en transformación digital sobre el CAPEX total (0-100)"
+    },
+    "getScenarioACapex": {
+      "returnType": "number",
+      "description": "Devuelve el CAPEX total del Escenario 1 guardado (0 si no existe)"
+    },
+    "getScenarioBCapex": {
+      "returnType": "number",
+      "description": "Devuelve el CAPEX total del Escenario 2 guardado (0 si no existe)"
+    },
+    "getScenarioCCapex": {
+      "returnType": "number",
+      "description": "Devuelve el CAPEX total del Escenario 3 guardado (0 si no existe)"
+    },
     "getScenarioName": {
       "returnType": "string",
-      "description": "Devuelve el nombre del escenario guardado en el índice i (0-based); cadena vacía si no existe",
+      "description": "Devuelve el nombre del escenario guardado en el índice idx (0-based); cadena vacía si no existe",
       "parameters": [
         { "name": "idx", "type": "number" }
       ]
+    },
+    "getForecastMethod": {
+      "returnType": "string",
+      "description": "Devuelve el identificador del algoritmo de forecasting activo (ej. 'holt_winters')"
+    },
+    "setForecastMethod": {
+      "description": "Cambia el algoritmo de forecasting activo: holt_winters | base | damped | wma | arima_seas | log_sat | exp_aggr | ensemble",
+      "parameters": [
+        { "name": "method", "type": "string" }
+      ]
+    },
+    "getForecastMAPE": {
+      "returnType": "number",
+      "description": "Devuelve el error porcentual absoluto medio (MAPE %) del algoritmo de forecasting activo"
+    },
+    "setBudgetCap": {
+      "description": "Actualiza dinámicamente el techo presupuestario en k€",
+      "parameters": [
+        { "name": "budgetCap", "type": "number" }
+      ]
+    },
+    "runAutoOptimize": {
+      "description": "Ejecuta la optimización automática de la cartera al Budget Cap, reduciendo unidades de proyectos con menor índice VAN/CAPEX"
+    },
+    "setTheme": {
+      "description": "Cambia el tema visual del widget: light | dark | veci",
+      "parameters": [
+        { "name": "theme", "type": "string" }
+      ]
+    },
+    "askAiCopilot": {
+      "description": "Abre el panel VECI AI Copilot y ejecuta una consulta en lenguaje natural",
+      "parameters": [
+        { "name": "promptText", "type": "string" }
+      ]
+    },
+    "runMonteCarlo": {
+      "description": "Ejecuta la simulación de Monte Carlo. iterations: 100–10000. profile: 'pesimista' | 'base' | 'optimista'",
+      "parameters": [
+        { "name": "iterations", "type": "number" },
+        { "name": "profile", "type": "string" }
+      ]
+    },
+    "getMonteCarloP10": {
+      "returnType": "number",
+      "description": "Devuelve el percentil 10 del VAN portfolio en Monte Carlo (k€) — escenario pesimista"
+    },
+    "getMonteCarloP50": {
+      "returnType": "number",
+      "description": "Devuelve la mediana (P50) del VAN portfolio en Monte Carlo (k€)"
+    },
+    "getMonteCarloP90": {
+      "returnType": "number",
+      "description": "Devuelve el percentil 90 del VAN portfolio en Monte Carlo (k€) — escenario optimista"
+    },
+    "getMonteCarloProbPositive": {
+      "returnType": "number",
+      "description": "Devuelve la probabilidad de obtener un VAN > 0 (valor decimal, ej. 0.73 = 73%)"
     }
   },
   "events": {
     "onChange": {
-      "description": "Se dispara al mover cualquier slider de unidades o coste"
+      "description": "Se dispara al mover cualquier slider o cambiar el algoritmo de forecasting"
     },
     "onSyncToSac": {
-      "description": "Se dispara al pulsar el botón Sincronizar con Modelo SAC"
+      "description": "Se dispara al pulsar Sincronizar con Modelo SAC"
     }
   }
 }

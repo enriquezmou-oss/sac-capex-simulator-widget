@@ -5,7 +5,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-## [2.5.0] — Diciembre 2026
+## [2.7.0] — Diciembre 2026
+
+### Añadido — Forecasting avanzado, Monte Carlo configurable, ayuda contextual y VECI AI Copilot
+
+- **8 algoritmos de forecasting**: selector en la sección de Curvas de Caja para elegir entre `base`, `holt_winters`, `damped`, `wma`, `arima_seas`, `log_sat`, `exp_aggr` y `ensemble`. Cada algoritmo genera un perfil diferente de multiplicadores de TTV mes a mes. Badge MAPE muestra el error porcentual absoluto medio vs la línea base en 24 meses.
+- **Monte Carlo configurable**: selector de perfil (Pesimista / Base / Optimista) con sigmas distintas por parámetro; campo de iteraciones configurables (100–10.000). Se almacenan P10, P50, P90 y P(VAN>0) como chips de color en la sección. Los valores están disponibles vía SAC scripting.
+- **6 botones de ayuda contextual `?`**: botones circulares de 18px en los encabezados de CAPEX, CF, Monte Carlo, Tornado, Escenarios y Heatmap. Al pulsar se muestra un tooltip con descripción funcional del gráfico durante 4 segundos.
+- **VECI AI Copilot**: panel colapsable al final del widget con chat interactivo en español. Responde preguntas sobre TIR, Payback, VAN, CAPEX, Forecasting, Monte Carlo y Resumen Ejecutivo. Incluye 4 pills de sugerencia rápida.
+- **14 nuevos métodos SAC scripting**: `getProjectPayback`, `getProjectOpex`, `getTotalTCO`, `getPortfolioMixDigital`, `getForecastMethod`, `setForecastMethod`, `getForecastMAPE`, `setBudgetCap`, `runAutoOptimize`, `setTheme`, `askAiCopilot`, `runMonteCarlo`, `getMonteCarloP10/P50/P90`, `getMonteCarloProbPositive`.
+
+### Corregido
+- **Bug: botón "+ Nuevo Proyecto" no respondía al clic**. El handler de apertura usaba `style.display = ""` que revertía al CSS `display:none` en vez de mostrar el formulario. Corregido a `style.display = "block"`.
+
+---
+
+
 
 ### Añadido — Decisiones, Riesgo y Despliegue
 
@@ -209,6 +224,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+[2.7.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.5.0...v2.7.0
 [2.5.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.4...v2.4.0
 [2.3.4]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.3...v2.3.4

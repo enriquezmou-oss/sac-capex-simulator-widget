@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.5.0";
+  var VERSION = "2.7.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -527,6 +527,64 @@
       :host([data-theme="dark"]) .gantt-title { color:#e2eaf4; }
       :host([data-theme="veci"]) .gantt-section { background:#f9fdf9; border-color:#b8d8c0; }
       :host([data-theme="veci"]) .gantt-title { color:#006837; }
+
+      /* ── v2.7.0 Help buttons + tooltips ── */
+      .help-btn { width:18px; height:18px; border-radius:50%; border:1.5px solid #9aaabb; background:transparent; color:#6b7c8d; font-size:9px; font-weight:700; cursor:pointer; padding:0; line-height:1; display:inline-flex; align-items:center; justify-content:center; margin-left:6px; vertical-align:middle; transition:all 0.15s; }
+      .help-btn:hover { background:#0070f2; border-color:#0070f2; color:#fff; }
+      .help-tooltip { position:absolute; z-index:300; background:#1a2535; color:#e2eaf4; font-size:11px; line-height:1.5; padding:9px 12px; border-radius:7px; max-width:280px; box-shadow:0 4px 16px rgba(0,0,0,0.3); pointer-events:none; opacity:0; transition:opacity 0.18s; }
+      .help-tooltip.visible { opacity:1; }
+      :host([data-theme="dark"]) .help-btn { border-color:#4a5f74; color:#8899aa; }
+
+      /* ── v2.7.0 Forecast selector ── */
+      .forecast-row { display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; }
+      .forecast-label { font-size:11px; color:#5b6b7c; font-weight:600; }
+      .forecast-select { font-size:11px; padding:3px 7px; border:1px solid #c5cdd6; border-radius:5px; background:#fff; color:#1d2d3e; cursor:pointer; height:26px; }
+      .mape-badge { font-size:10px; padding:2px 7px; background:#e8f2ff; color:#14488a; border-radius:10px; font-weight:700; }
+      :host([data-theme="dark"]) .forecast-select { background:#1a2535; color:#e2eaf4; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .mape-badge { background:#0d1f33; color:#7db8f7; }
+
+      /* ── v2.7.0 MC profile pills ── */
+      .mc-profile-row { display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+      .mc-profile-pill { padding:4px 12px; border:1.5px solid #c5cdd6; border-radius:12px; background:transparent; font-size:11px; color:#5b6b7c; cursor:pointer; transition:all 0.15s; }
+      .mc-profile-pill.active { background:#14488a; border-color:#14488a; color:#fff; }
+      .mc-profile-pill[data-profile="pesimista"].active { background:#bb0000; border-color:#bb0000; }
+      .mc-profile-pill[data-profile="optimista"].active { background:#107e3e; border-color:#107e3e; }
+      .mc-iter-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:11px; color:#5b6b7c; }
+      .mc-iter-input { width:70px; padding:3px 7px; border:1px solid #c5cdd6; border-radius:5px; font-size:11px; }
+      .mc-kpi-chips { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+      .mc-kpi-chip { padding:5px 12px; border-radius:8px; font-size:11px; font-weight:700; }
+      .mc-kpi-chip.p10 { background:#fce8e8; color:#bb0000; }
+      .mc-kpi-chip.p50 { background:#e8f0fb; color:#14488a; }
+      .mc-kpi-chip.p90 { background:#e8f7ee; color:#107e3e; }
+      .mc-kpi-chip.ppos { background:#f4f6f9; color:#3d4f61; }
+      :host([data-theme="dark"]) .mc-profile-pill { border-color:#2d3f56; color:#94a3b8; }
+      :host([data-theme="dark"]) .mc-kpi-chip.p10 { background:#2a1a1a; color:#ff6b6b; }
+      :host([data-theme="dark"]) .mc-kpi-chip.p50 { background:#0d1f33; color:#7db8f7; }
+      :host([data-theme="dark"]) .mc-kpi-chip.p90 { background:#0d2010; color:#6fcf97; }
+
+      /* ── v2.7.0 AI Copilot panel ── */
+      .ai-copilot-panel { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:0; margin:10px 0; overflow:hidden; }
+      .ai-copilot-header { display:flex; align-items:center; gap:8px; padding:11px 14px; background:linear-gradient(90deg,#0070f2 0%,#107e3e 100%); color:#fff; cursor:pointer; }
+      .ai-copilot-icon { font-size:16px; }
+      .ai-copilot-header span { font-size:13px; font-weight:700; flex:1; }
+      .ai-toggle-btn { background:transparent; border:none; color:#fff; font-size:14px; cursor:pointer; padding:0 4px; line-height:1; }
+      .ai-copilot-body { padding:12px 14px; }
+      .ai-messages { max-height:200px; overflow-y:auto; margin-bottom:10px; display:flex; flex-direction:column; gap:7px; }
+      .ai-msg { padding:7px 11px; border-radius:8px; font-size:12px; line-height:1.5; max-width:88%; }
+      .ai-msg.user { background:#0070f2; color:#fff; align-self:flex-end; border-radius:8px 8px 2px 8px; }
+      .ai-msg.assistant { background:#f1f4f9; color:#1d2d3e; align-self:flex-start; border-radius:8px 8px 8px 2px; }
+      .ai-input-row { display:flex; gap:7px; margin-bottom:8px; }
+      .ai-input { flex:1; padding:7px 10px; border:1.5px solid #c5cdd6; border-radius:7px; font-size:12px; outline:none; }
+      .ai-input:focus { border-color:#0070f2; }
+      .ai-send-btn { padding:7px 14px; background:#0070f2; color:#fff; border:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; }
+      .ai-send-btn:hover { background:#005ecb; }
+      .ai-suggestions-row { display:flex; gap:6px; flex-wrap:wrap; }
+      .ai-suggestion-pill { padding:4px 10px; border:1px solid #c5cdd6; border-radius:12px; background:transparent; color:#3d4f61; font-size:11px; cursor:pointer; transition:all 0.15s; }
+      .ai-suggestion-pill:hover { background:#0070f2; color:#fff; border-color:#0070f2; }
+      :host([data-theme="dark"]) .ai-copilot-panel { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .ai-msg.assistant { background:#0d1a28; color:#e2eaf4; }
+      :host([data-theme="dark"]) .ai-input { background:#0d1a28; color:#e2eaf4; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .ai-suggestion-pill { border-color:#2d3f56; color:#94a3b8; }
     </style>
 
     <!-- Header -->
@@ -711,7 +769,7 @@
     <!-- CAPEX bar chart -->
     <div class="chart-section">
       <div class="chart-header">
-        <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k&#8364;)</span>
+        <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k&#8364;)<button class="help-btn" data-help-id="capex">?</button></span>
         <span>
           <span style="font-size:10.5px;color:#5b6b7c;" id="chartSubtitle"></span>
           <button class="btn-expand" id="btnExpandCapex" title="Pantalla completa">&#10022;</button>
@@ -723,7 +781,7 @@
     <!-- Cash flow curves -->
     <div class="chart-section">
       <div class="chart-header">
-        <span class="chart-title">Curvas de Flujo de Caja Acumulado (k&#8364;)</span>
+        <span class="chart-title">Curvas de Flujo de Caja Acumulado (k&#8364;)<button class="help-btn" data-help-id="cf">?</button></span>
         <span>
           <button class="btn-expand" id="btnExpandCf" title="Pantalla completa">&#10022;</button>
         </span>
@@ -737,6 +795,20 @@
         </div>
         <button class="curve-toggle" id="cfTogglePortfolio">+ Portfolio total</button>
         <button class="curve-toggle" id="cfToggleAmort">+ Amortización</button>
+      </div>
+      <div class="forecast-row">
+        <span class="forecast-label">Forecast:</span>
+        <select id="forecastSelect">
+          <option value="holt_winters">Holt-Winters</option>
+          <option value="base">Base lineal</option>
+          <option value="damped">Damped trend</option>
+          <option value="wma">WMA 3p</option>
+          <option value="arima_seas">ARIMA seasonal</option>
+          <option value="log_sat">Logístico S</option>
+          <option value="exp_aggr">Exp. agresivo</option>
+          <option value="ensemble">Ensemble</option>
+        </select>
+        <span class="mape-badge" id="mapeBadge">MAPE: —</span>
       </div>
       <svg id="cfChart" viewBox="0 0 700 185" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" id="cfLegend"></div>
@@ -774,7 +846,7 @@
     <!-- Portfolio matrix -->
     <div class="chart-section">
       <div class="chart-header">
-        <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto</span>
+        <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto<button class="help-btn" data-help-id="scenarios">?</button></span>
         <span>
           <span style="font-size:10.5px;color:#5b6b7c;">Tamaño = CAPEX · Línea roja = WACC</span>
           <button class="btn-expand" id="btnExpandPortfolio" title="Pantalla completa">&#10022;</button>
@@ -800,7 +872,7 @@
 
     <!-- Sensitivity heatmap -->
     <div class="heatmap-section" id="heatmapSection">
-      <div class="heatmap-title">Sensibilidad: VAN Portfolio — Demanda TTV × Puesta en Marcha</div>
+      <div class="heatmap-title">Sensibilidad: VAN Portfolio — Demanda TTV × Puesta en Marcha<button class="help-btn" data-help-id="heatmap">?</button></div>
       <div id="heatmapContainer"></div>
     </div>
 
@@ -812,16 +884,27 @@
 
     <!-- Tornado Chart -->
     <div class="tornado-section" id="tornadoSection">
-      <div class="tornado-title">Análisis de Sensibilidad — Tornado Chart (±10% por parámetro)</div>
+      <div class="tornado-title">Análisis de Sensibilidad — Tornado Chart (±10% por parámetro)<button class="help-btn" data-help-id="tornado">?</button></div>
       <svg id="tornadoChart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
     </div>
 
     <!-- Monte Carlo -->
     <div class="montecarlo-section" id="montecarloSection">
-      <div class="montecarlo-title">Simulación Monte Carlo — VAN Portfolio (1.000 iteraciones)</div>
+      <div class="montecarlo-title">Simulación Monte Carlo — VAN Portfolio (hasta 10.000 iteraciones)<button class="help-btn" data-help-id="montecarlo">?</button></div>
+      <div class="mc-profile-row">
+        <span style="font-size:11px;color:#5b6b7c;font-weight:600;">Perfil:</span>
+        <button class="mc-profile-pill" data-profile="pesimista">Pesimista</button>
+        <button class="mc-profile-pill active" data-profile="base">Base</button>
+        <button class="mc-profile-pill" data-profile="optimista">Optimista</button>
+      </div>
+      <div class="mc-iter-row">
+        <span>Iteraciones:</span>
+        <input type="number" class="mc-iter-input" id="mcIterInput" value="1000" min="100" max="10000" step="100"/>
+      </div>
       <button class="btn-mc-run" id="btnMcRun">▶ Ejecutar Simulación</button>
       <svg id="montecarloChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="mc-percentiles" id="mcPercentiles"></div>
+      <div class="mc-kpi-chips" id="mcKpiChips"></div>
     </div>
 
     <!-- Mini-Gantt + Despliegue -->
@@ -829,6 +912,31 @@
       <div class="gantt-title">Planificación — Inicio y Perfil de Desembolso por Proyecto</div>
       <svg id="ganttChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
     </div>
+
+    <!-- VECI AI Copilot -->
+    <div id="aiCopilotPanel" class="ai-copilot-panel">
+      <div class="ai-copilot-header" id="aiCopilotHeaderBtn">
+        <span class="ai-copilot-icon">&#10022;</span>
+        <span>VECI AI Copilot</span>
+        <button id="aiCopilotToggle" class="ai-toggle-btn">&#9660;</button>
+      </div>
+      <div id="aiCopilotBody" class="ai-copilot-body" style="display:none">
+        <div id="aiCopilotMessages" class="ai-messages"></div>
+        <div class="ai-input-row">
+          <input type="text" id="aiCopilotInput" placeholder="Pregunta sobre tu portfolio CAPEX..." class="ai-input"/>
+          <button id="aiCopilotSend" class="ai-send-btn">Enviar</button>
+        </div>
+        <div class="ai-suggestions-row">
+          <button class="ai-suggestion-pill" data-prompt="&#191;Cu&#225;l es el proyecto con mejor TIR?">Mejor TIR</button>
+          <button class="ai-suggestion-pill" data-prompt="&#191;Qu&#233; proyectos superan el payback objetivo?">Payback OK</button>
+          <button class="ai-suggestion-pill" data-prompt="Resumen ejecutivo del portfolio">Resumen</button>
+          <button class="ai-suggestion-pill" data-prompt="&#191;C&#243;mo mejorar&#237;a el VAN si aumentamos la rampa a 6 meses?">Impacto rampa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating help tooltip -->
+    <div class="help-tooltip" id="helpTooltip"></div>
 
     <!-- Chart modal (full-screen) -->
     <div class="chart-modal" id="chartModal" style="display:none;">
@@ -898,6 +1006,10 @@
       this._cfRange = 60;
       this._cfShowPortfolio = false;
       this._cfShowAmort = false;
+      this._forecastMethod = "holt_winters";
+      this._mcProfile = "base";
+      this._mcP10 = 0; this._mcP50 = 0; this._mcP90 = 0;
+      this._mcProbPos = 0; this._forecastMAPE = 0;
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("helpContent").innerHTML = HELP_CONTENT;
       this._shadowRoot.getElementById("changelogContent").innerHTML = CHANGELOG_CONTENT;
@@ -1141,7 +1253,7 @@
       /* +Nuevo Proyecto */
       $("btnNewProject").addEventListener("click", function(){
         if (self._projects.length >= 8) { self._showToast("Máximo 8 proyectos"); return; }
-        $("newProjectForm").style.display = "";
+        $("newProjectForm").style.display = "block";
       });
       $("btnNpCancel").addEventListener("click", function(){
         $("newProjectForm").style.display = "none";
@@ -1168,6 +1280,76 @@
 
       /* Monte Carlo run button */
       $("btnMcRun").addEventListener("click", function(){ self._runMonteCarlo(); });
+
+      /* Forecast select */
+      $("forecastSelect").addEventListener("change", function(e){
+        self._forecastMethod = e.target.value;
+        self._calcForecastMAPE();
+        self._recalculate();
+        self._dispatchSacEvent("onChange");
+      });
+
+      /* MC profile pills */
+      self._shadowRoot.querySelectorAll(".mc-profile-pill").forEach(function(pill){
+        pill.addEventListener("click", function(){
+          self._mcProfile = this.dataset.profile;
+          self._shadowRoot.querySelectorAll(".mc-profile-pill").forEach(function(p){ p.classList.remove("active"); });
+          this.classList.add("active");
+        });
+      });
+
+      /* Contextual help buttons (event delegation on shadow root) */
+      var helpTooltip = $("helpTooltip");
+      self._shadowRoot.addEventListener("click", function(e){
+        var btn = e.target.closest(".help-btn");
+        if (btn) {
+          e.stopPropagation();
+          var id = btn.dataset.helpId;
+          var texts = {
+            capex: "Barras CAPEX: cada barra muestra la inversión total por proyecto y su peso sobre el techo. El color indica la BU. Pasa el ratón para ver el detalle.",
+            cf: "Curvas de flujo de caja acumulado: muestran el retorno mensual desde el primer desembolso. El cruce de cero marca el Payback. Usa las pills para cambiar el horizonte temporal.",
+            montecarlo: "Monte Carlo: simula hasta 10.000 escenarios perturbando margen neto, riesgo y crecimiento. Perfil Base es el caso estándar; Pesimista usa mayor dispersión; Optimista menor. P10/P50/P90 son los percentiles del VAN.",
+            tornado: "Tornado: muestra la sensibilidad del VAN portfolio ante variaciones ±10% en cada parámetro global. La barra más larga indica el factor de mayor impacto.",
+            scenarios: "Matriz VAN vs TIR: cada burbuja es un proyecto (tamaño = CAPEX). Los proyectos sobre la línea WACC son los que más valor crean. El cuadrante superior-derecho es el ideal.",
+            heatmap: "Heatmap 2D: cruza dos factores externos (demanda TTV y retraso de lanzamiento) para ver cómo varía el VAN portfolio. Verde = positivo, rojo = negativo."
+          };
+          var text = texts[id] || "Sin descripción.";
+          var rect = btn.getBoundingClientRect();
+          var hostRect = self.getBoundingClientRect();
+          helpTooltip.textContent = text;
+          helpTooltip.style.top = (rect.bottom - hostRect.top + 6) + "px";
+          helpTooltip.style.left = Math.min(rect.left - hostRect.left, hostRect.width - 290) + "px";
+          helpTooltip.classList.toggle("visible");
+          setTimeout(function(){ helpTooltip.classList.remove("visible"); }, 4000);
+          return;
+        }
+        helpTooltip.classList.remove("visible");
+      });
+
+      /* AI Copilot */
+      $("aiCopilotHeaderBtn").addEventListener("click", function(){
+        var body = $("aiCopilotBody");
+        var toggle = $("aiCopilotToggle");
+        var open = body.style.display === "none" || body.style.display === "";
+        body.style.display = open ? "block" : "none";
+        toggle.textContent = open ? "▲" : "▼";
+      });
+      $("aiCopilotSend").addEventListener("click", function(){
+        var input = $("aiCopilotInput");
+        var prompt = input.value.trim();
+        if (!prompt) return;
+        self._copilotChat(prompt);
+        input.value = "";
+      });
+      $("aiCopilotInput").addEventListener("keydown", function(e){
+        if (e.key === "Enter") { $("aiCopilotSend").click(); }
+      });
+      self._shadowRoot.querySelectorAll(".ai-suggestion-pill").forEach(function(pill){
+        pill.addEventListener("click", function(){
+          $("aiCopilotInput").value = this.dataset.prompt;
+          $("aiCopilotSend").click();
+        });
+      });
     }
 
     _applyTheme(theme) {
@@ -1414,9 +1596,16 @@
           months.push(-capexOut);
         } else {
           var opMonths = m - startM;
-          var year = Math.floor((opMonths - 1) / 12);
-          var ramp = rm > 0 ? Math.min(1, opMonths / rm) : 1;
-          var cf = baseMonthlyCF * Math.pow(1 + g, year) * ramp - monthlyOpex + taxShieldMonth - leaseMonthly;
+          var mult;
+          if (this._forecastMethod === "base" || !this._forecastMethod) {
+            var year = Math.floor((opMonths - 1) / 12);
+            var ramp = rm > 0 ? Math.min(1, opMonths / rm) : 1;
+            mult = Math.pow(1 + g, year) * ramp;
+          } else {
+            var mults = this._forecastMultipliers(totalMonths - startM, rm, g, this._forecastMethod);
+            mult = mults[opMonths - 1] !== undefined ? mults[opMonths - 1] : mults[mults.length - 1];
+          }
+          var cf = baseMonthlyCF * mult - monthlyOpex + taxShieldMonth - leaseMonthly;
           months.push(cf - capexOut);
         }
       }
@@ -1447,6 +1636,117 @@
       }
       return 0;
     }
+
+    _forecastMultipliers(nMonths, rampUpMonths, growthRate, method) {
+      var rm = Math.max(0, rampUpMonths || 0);
+      var g = growthRate || 0;
+      var mults = [];
+      var phi = 0.92;
+
+      /* base multiplier helper (ramp + annual growth) */
+      function baseMultAt(m) {
+        var year = Math.floor((m - 1) / 12);
+        var ramp = rm > 0 ? Math.min(1, m / rm) : 1;
+        return Math.pow(1 + g, year) * ramp;
+      }
+
+      if (method === "holt_winters") {
+        /* Additive Holt-Winters seeded from base ramp, alpha=0.3 beta=0.1 */
+        var alpha = 0.3, beta = 0.1;
+        var seedLen = Math.max(rm, 3);
+        var l = baseMultAt(1), b = (baseMultAt(2) - baseMultAt(1));
+        for (var i = 0; i < seedLen; i++) {
+          var obs = baseMultAt(i + 1);
+          var lPrev = l, bPrev = b;
+          l = alpha * obs + (1 - alpha) * (lPrev + bPrev);
+          b = beta * (l - lPrev) + (1 - beta) * bPrev;
+        }
+        for (var m = 0; m < nMonths; m++) {
+          mults.push(Math.min(1.5, Math.max(0, l + b)));
+          var obs2 = baseMultAt(m + 1);
+          var lPrev2 = l;
+          l = alpha * obs2 + (1 - alpha) * (lPrev2 + b);
+          b = beta * (l - lPrev2) + (1 - beta) * b;
+        }
+      } else if (method === "damped") {
+        for (var m2 = 0; m2 < nMonths; m2++) {
+          var ramp2 = rm > 0 ? Math.min(1, (m2 + 1) / rm) : 1;
+          var dampRate = g * Math.pow(phi, m2);
+          var year2 = Math.floor(m2 / 12);
+          var dampG = 0;
+          for (var k = 0; k <= year2; k++) dampG += g * Math.pow(phi, k);
+          mults.push(Math.min(1.4, Math.max(0, ramp2 * Math.pow(1 + dampG / Math.max(1, year2 + 1), year2))));
+        }
+      } else if (method === "wma") {
+        /* Warm up with base, then 3-period WMA */
+        var history = [baseMultAt(1), baseMultAt(2), baseMultAt(3)];
+        for (var m3 = 0; m3 < nMonths; m3++) {
+          var prev3 = history.slice(-3);
+          while (prev3.length < 3) prev3.unshift(prev3[0] || 0);
+          var wma = (prev3[0] * 1 + prev3[1] * 2 + prev3[2] * 3) / 6;
+          var out = Math.min(1.5, Math.max(0, wma));
+          mults.push(out);
+          history.push(out);
+        }
+      } else if (method === "arima_seas") {
+        for (var m4 = 0; m4 < nMonths; m4++) {
+          var base4 = baseMultAt(m4 + 1);
+          var seas = 1 + 0.12 * Math.sin(2 * Math.PI * (m4 - 2) / 12);
+          mults.push(Math.max(0, base4 * seas));
+        }
+      } else if (method === "log_sat") {
+        var target = 1.3, k = 0.15;
+        for (var m5 = 0; m5 < nMonths; m5++) {
+          var sat = target / (1 + Math.exp(-k * (m5 - rm - 12)));
+          mults.push(Math.max(0, sat));
+        }
+      } else if (method === "exp_aggr") {
+        for (var m6 = 0; m6 < nMonths; m6++) {
+          var ramp6 = rm > 0 ? Math.min(1, (m6 + 1) / rm) : 1;
+          var v6 = m6 < 24 ? ramp6 * Math.exp(g * 2 * (m6 + 1) / 12) : mults[23] + (m6 - 23) * g / 12;
+          mults.push(Math.min(2.0, Math.max(0, v6)));
+        }
+      } else if (method === "ensemble") {
+        var hw = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "holt_winters");
+        var da = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "damped");
+        var wm = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "wma");
+        var ar = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "arima_seas");
+        var ls = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "log_sat");
+        for (var me = 0; me < nMonths; me++) {
+          mults.push((hw[me] + da[me] + wm[me] + ar[me] + ls[me]) / 5);
+        }
+      } else {
+        for (var mb = 0; mb < nMonths; mb++) mults.push(baseMultAt(mb + 1));
+      }
+      return mults;
+    }
+
+    _calcForecastMAPE() {
+      if (this._forecastMethod === "base") { this._forecastMAPE = 0; this._updateMAPEBadge(); return; }
+      var nMonths = 24;
+      var rm = this._props.rampUpMonths || 0;
+      var g = this._props.growthRate || 0;
+      /* actuals = base multipliers for 24 months */
+      var actual = [];
+      for (var i = 0; i < nMonths; i++) {
+        var year = Math.floor(i / 12);
+        var ramp = rm > 0 ? Math.min(1, (i + 1) / rm) : 1;
+        actual.push(Math.pow(1 + g, year) * ramp);
+      }
+      var forecast = this._forecastMultipliers(nMonths, rm, g, this._forecastMethod);
+      var mapeSum = 0;
+      for (var j = 0; j < nMonths; j++) {
+        if (actual[j] > 0.001) mapeSum += Math.abs((actual[j] - forecast[j]) / actual[j]);
+      }
+      this._forecastMAPE = Math.round(mapeSum / nMonths * 1000) / 10;
+      this._updateMAPEBadge();
+    }
+
+    _updateMAPEBadge() {
+      var badge = this._shadowRoot.getElementById("mapeBadge");
+      if (!badge) return;
+      badge.textContent = this._forecastMAPE > 0 ? ("MAPE: " + this._forecastMAPE + "%") : "MAPE: Base";
+    }
     _recalculate() {
       var self = this;
       var dr = this._props.discountRate, target = this._props.paybackTarget;
@@ -1468,6 +1768,7 @@
         var van = capex > 0 ? calcNPV(cfs, dr) : 0;
         var tir = (capex > 0 && year1CF > 0) ? calcIRR(cfs) : NaN;
         var opexAnn = capex * self._props.opexRate;
+        prj._tir = tir; prj._payback = payback;
 
         totalCapex += capex; totalAmort += amort; totalTtv += ttv; totalVan += van; totalOpex += opexAnn;
         if (prj.buType === "physical") physicalCapex += capex; else digitalCapex += capex;
@@ -1665,13 +1966,21 @@
     /* ── v2.5.0 Monte Carlo ── */
     _runMonteCarlo() {
       var self = this;
-      var N = 1000, dr = this._props.discountRate;
+      var iterInput = this._shadowRoot.getElementById("mcIterInput");
+      var N = iterInput ? Math.min(10000, Math.max(100, Number(iterInput.value) || 1000)) : 1000;
+      var dr = this._props.discountRate;
+      var sigmas = {
+        pesimista: { nm: 0.20, rf: 0.15, gr: 0.08 },
+        base:      { nm: 0.12, rf: 0.10, gr: 0.05 },
+        optimista: { nm: 0.07, rf: 0.05, gr: 0.03 }
+      };
+      var sig = sigmas[this._mcProfile] || sigmas.base;
       var results = [];
       for (var iter = 0; iter < N; iter++) {
         var pSample = Object.assign({}, self._props);
-        pSample.netMarginRate = Math.max(0.01, self._props.netMarginRate * (1 + randNorm() * 0.15));
-        pSample.riskFactor    = Math.max(0,    self._props.riskFactor    + randNorm() * 0.05);
-        pSample.growthRate    = self._props.growthRate + randNorm() * 0.02;
+        pSample.netMarginRate = Math.max(0.01, self._props.netMarginRate * (1 + randNorm() * sig.nm));
+        pSample.riskFactor    = Math.max(0,    self._props.riskFactor    + randNorm() * sig.rf);
+        pSample.growthRate    = self._props.growthRate + randNorm() * sig.gr;
         var vanTotal = 0;
         self._projects.forEach(function(prj){
           if (prj.enabled === false) return;
@@ -1684,15 +1993,21 @@
       var p10 = results[Math.floor(N*0.10)];
       var p50 = results[Math.floor(N*0.50)];
       var p90 = results[Math.floor(N*0.90)];
-      var pPos = results.filter(function(v){ return v > 0; }).length / N * 100;
-      this._renderMcHistogram(results, p10, p50, p90);
+      var pPos = results.filter(function(v){ return v > 0; }).length / N;
+      this._mcP10 = p10; this._mcP50 = p50; this._mcP90 = p90; this._mcProbPos = pPos;
+      this._renderMcHistogram(results, p10, p50, p90, N);
       var pEl = this._shadowRoot.getElementById("mcPercentiles");
       if (pEl) pEl.innerHTML = '<span>P10: <span style="color:#e53935;">'+fmt(p10,0)+' k€</span></span>'
         + '<span>P50: <span style="color:#14488a;">'+fmt(p50,0)+' k€</span></span>'
         + '<span>P90: <span style="color:#107e3e;">'+fmt(p90,0)+' k€</span></span>'
-        + '<span>P(VAN &gt; 0): <span style="font-weight:700;">'+fmt(pPos,1)+'%</span></span>';
+        + '<span>P(VAN &gt; 0): <span style="font-weight:700;">'+fmt(pPos*100,1)+'%</span></span>';
+      var chips = this._shadowRoot.getElementById("mcKpiChips");
+      if (chips) chips.innerHTML = '<span class="mc-kpi-chip p10">P10: '+fmt(p10,0)+' k€</span>'
+        + '<span class="mc-kpi-chip p50">P50: '+fmt(p50,0)+' k€</span>'
+        + '<span class="mc-kpi-chip p90">P90: '+fmt(p90,0)+' k€</span>'
+        + '<span class="mc-kpi-chip ppos">P(VAN&gt;0): '+fmt(pPos*100,1)+'%</span>';
     }
-    _renderMcHistogram(results, p10, p50, p90) {
+    _renderMcHistogram(results, p10, p50, p90, N) {
       var svg = this._shadowRoot.getElementById("montecarloChart");
       if (!svg) return;
       var W=700, H=160, bins=40, padL=50, padR=20, padT=15, padB=30;
@@ -1723,7 +2038,7 @@
         parts.push('<line x1="'+zeroX.toFixed(1)+'" y1="'+padT+'" x2="'+zeroX.toFixed(1)+'" y2="'+(H-padB)+'" stroke="#888" stroke-width="0.8"/>');
         parts.push('<text x="'+zeroX.toFixed(1)+'" y="'+(H-padB+10)+'" font-size="8" fill="#888" text-anchor="middle">0</text>');
       }
-      parts.push('<text x="'+(padL+chartW/2)+'" y="'+(H-2)+'" font-size="9" fill="#aaa" text-anchor="middle">VAN Portfolio (k€) · 1.000 iteraciones Box-Muller</text>');
+      parts.push('<text x="'+(padL+chartW/2)+'" y="'+(H-2)+'" font-size="9" fill="#aaa" text-anchor="middle">VAN Portfolio (k€) · '+(N||1000)+' iteraciones Box-Muller</text>');
       svg.setAttribute("viewBox", "0 0 "+W+" "+H);
       svg.innerHTML = parts.join("");
     }
@@ -2321,6 +2636,63 @@
       return lines.join("\n");
     }
 
+    /* ── VECI AI Copilot ── */
+    _copilotChat(prompt) {
+      var msgs = this._shadowRoot.getElementById("aiCopilotMessages");
+      if (!msgs) return;
+      var userDiv = document.createElement("div");
+      userDiv.className = "ai-msg user";
+      userDiv.textContent = prompt;
+      msgs.appendChild(userDiv);
+      msgs.scrollTop = msgs.scrollHeight;
+      var self = this;
+      setTimeout(function(){
+        var resp = self._answerCopilotQuery(prompt);
+        var aDiv = document.createElement("div");
+        aDiv.className = "ai-msg assistant";
+        aDiv.textContent = resp;
+        msgs.appendChild(aDiv);
+        msgs.scrollTop = msgs.scrollHeight;
+      }, 320);
+    }
+    _answerCopilotQuery(prompt) {
+      var t = this._totals, p = this._props;
+      var q = prompt.toLowerCase();
+      if (q.indexOf("tir") !== -1 || q.indexOf("mejor") !== -1) {
+        var best = null, bestTir = -Infinity;
+        this._projects.forEach(function(prj){ if (prj.enabled !== false && prj._tir > bestTir) { bestTir = prj._tir; best = prj; } });
+        if (best) return "El proyecto con mejor TIR es " + best.name + " (" + best.id + ") con una TIR del " + fmt(bestTir*100,1) + "%. Supera el WACC (" + fmt(p.discountRate*100,1) + "%) en " + fmt((bestTir-p.discountRate)*100,1) + "pp.";
+        return "No hay proyectos activos para analizar.";
+      }
+      if (q.indexOf("payback") !== -1) {
+        var okProjs = [], koProjs = [];
+        this._projects.forEach(function(prj){ if (prj.enabled !== false) { if (prj._payback && prj._payback <= p.paybackTarget) okProjs.push(prj.name); else koProjs.push(prj.name); } });
+        return okProjs.length + " proyecto(s) cumplen el payback objetivo (" + p.paybackTarget + "m): " + (okProjs.join(", ") || "ninguno") + ". " + (koProjs.length ? "No cumplen: " + koProjs.join(", ") + "." : "");
+      }
+      if (q.indexOf("resumen") !== -1 || q.indexOf("ejecutivo") !== -1) {
+        return "Portfolio CAPEX: " + fmt(t.totalCapex) + " k€ (" + (t.totalCapex <= p.budgetCap ? "dentro del presupuesto" : "excede el presupuesto en " + fmt(t.totalCapex - p.budgetCap) + " k€") + "). VAN total: " + fmt(t.totalVan) + " k€. TIR media: " + fmt((t.weightedTir||0)*100,1) + "%. Payback medio: " + fmt(t.weightedPayback||0,1) + " meses.";
+      }
+      if (q.indexOf("van") !== -1 || q.indexOf("valor actual") !== -1) {
+        return "El VAN total del portfolio es " + fmt(t.totalVan) + " k€ al WACC del " + fmt(p.discountRate*100,1) + "%. " + (t.totalVan > 0 ? "El portfolio crea valor." : "El portfolio destruye valor — revisa los parámetros.");
+      }
+      if (q.indexOf("capex") !== -1 || q.indexOf("presupuesto") !== -1 || q.indexOf("budget") !== -1) {
+        return "CAPEX total simulado: " + fmt(t.totalCapex) + " k€ de un techo de " + fmt(p.budgetCap) + " k€ (" + fmt(t.totalCapex/p.budgetCap*100,0) + "% del presupuesto). Mix: " + t.physPct + "% Físico / " + t.digPct + "% Digital.";
+      }
+      if (q.indexOf("forecast") !== -1 || q.indexOf("predicci") !== -1 || q.indexOf("algoritmo") !== -1) {
+        return "Algoritmo de forecasting activo: " + this._forecastMethod + ". MAPE vs línea base: " + (this._forecastMAPE > 0 ? this._forecastMAPE + "%" : "—") + ". Puedes cambiarlo con el selector de Forecast en la sección de Curvas de Caja.";
+      }
+      if (q.indexOf("montecarlo") !== -1 || q.indexOf("simulaci") !== -1 || q.indexOf("riesgo") !== -1) {
+        if (this._mcP50 !== 0) return "Monte Carlo (" + this._mcProfile + "): P10=" + fmt(this._mcP10,0) + " k€, P50=" + fmt(this._mcP50,0) + " k€, P90=" + fmt(this._mcP90,0) + " k€. P(VAN>0)=" + fmt(this._mcProbPos*100,1) + "%. " + (this._mcProbPos >= 0.7 ? "Alta probabilidad de éxito." : "Riesgo elevado — considera reducir la exposición.");
+        return "Ejecuta primero la simulación Monte Carlo para ver los resultados de riesgo.";
+      }
+      if (q.indexOf("rampa") !== -1) {
+        var currentRamp = p.rampUpMonths || 0;
+        var rampLabel = currentRamp === 0 ? "inmediata" : currentRamp + " meses";
+        return "Con una rampa " + rampLabel + " el VAN portfolio es " + fmt(t.totalVan) + " k€. Una rampa de 6 meses retarda la maduración comercial pero es más realista para proyectos IT. El impacto en VAN depende del growthRate y la vida útil de cada proyecto.";
+      }
+      return "Puedo ayudarte con análisis de TIR, Payback, VAN, CAPEX/presupuesto, Forecasting, Monte Carlo o un Resumen Ejecutivo del portfolio. ¿Qué quieres analizar?";
+    }
+
     /* ── Tooltip event handlers ── */
     _attachCfMouseEvents() {
       var self = this;
@@ -2684,6 +3056,33 @@
     getScenarioCCapex() { return this.getScenarioCapex(2); }
     getTotalVAN()       { return this._totals?this._totals.totalVan||0:0; }
     getWeightedTIR()    { return (this._totals&&!isNaN(this._totals.weightedTir))?this._totals.weightedTir:0; }
+
+    /* ── v2.7.0 SAC methods ── */
+    _findProject(id) { return this._projects.find(function(x){ return x.id===id; }); }
+    getProjectPayback(id) { var p=this._findProject(id); if(!p||p.enabled===false)return 0; return this._calcPaybackMonths(p); }
+    getProjectOpex(id) { var p=this._findProject(id); if(!p)return 0; return p.units*p.unitCost*(this._props.opexRate||0); }
+    getTotalTCO() { var self=this,tot=0; this._projects.forEach(function(p){ if(p.enabled===false)return; var c=p.units*p.unitCost; var amortAnn=c/(p.usefulLife/12||1); var opexAnn=c*(self._props.opexRate||0); tot+=amortAnn+opexAnn; }); return tot; }
+    getPortfolioMixDigital() { var total=0,digital=0; this._projects.forEach(function(p){ if(p.enabled===false)return; var c=p.units*p.unitCost; total+=c; if(p.buType==="digital")digital+=c; }); return total>0?Math.round(digital/total*100):0; }
+    getForecastMethod() { return this._forecastMethod||"holt_winters"; }
+    setForecastMethod(method) { var valid=["holt_winters","base","damped","wma","arima_seas","log_sat","exp_aggr","ensemble"]; if(valid.indexOf(method)===-1)return; this._forecastMethod=method; this._calcForecastMAPE(); this._recalculate(); var sel=this._shadowRoot.getElementById("forecastSelect"); if(sel)sel.value=method; }
+    getForecastMAPE() { return this._forecastMAPE||0; }
+    setBudgetCap(budgetCap) { this._props.budgetCap=Number(budgetCap)||1500; var el=this._shadowRoot.getElementById("budgetCapInput"); if(el)el.value=this._props.budgetCap; var el2=this._shadowRoot.getElementById("capLimitInline"); if(el2)el2.value=this._props.budgetCap; this._recalculate(); }
+    runAutoOptimize() { this._autoOptimize(); }
+    setTheme(theme) { this._applyTheme(theme); }
+    askAiCopilot(promptText) {
+      var body=this._shadowRoot.getElementById("aiCopilotBody"); if(body)body.style.display="block";
+      var toggle=this._shadowRoot.getElementById("aiCopilotToggle"); if(toggle)toggle.textContent="▲";
+      this._copilotChat(promptText);
+    }
+    runMonteCarlo(iterations, profile) {
+      if(profile){var valid2=["pesimista","base","optimista"]; if(valid2.indexOf(profile)!==-1)this._mcProfile=profile; }
+      if(iterations){ var el3=this._shadowRoot.getElementById("mcIterInput"); if(el3)el3.value=Math.min(10000,Math.max(100,Number(iterations)||1000)); }
+      this._runMonteCarlo();
+    }
+    getMonteCarloP10()          { return this._mcP10||0; }
+    getMonteCarloP50()          { return this._mcP50||0; }
+    getMonteCarloP90()          { return this._mcP90||0; }
+    getMonteCarloProbPositive() { return this._mcProbPos||0; }
   }
 
   customElements.define("com-veci-capex-simulator", VeciCapexSimulatorV2);
