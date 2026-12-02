@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -26,293 +26,213 @@
     }
     return (lo + hi) / 2;
   }
+  function niceStep(range, maxTicks) {
+    var raw = range / (maxTicks || 5);
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var f = raw / mag;
+    var step = f < 1.5 ? mag : f < 3.5 ? 2 * mag : f < 7.5 ? 5 * mag : 10 * mag;
+    return step || 1;
+  }
 
-  /* ── SAP logo inline SVG ─────────────────────────────────────────────────── */
-  var SAP_LOGO_SVG = '<svg width="48" height="22" viewBox="0 0 48 22" xmlns="http://www.w3.org/2000/svg" aria-label="SAP">'
-    + '<rect width="48" height="22" rx="3" fill="#005DD4"/>'
-    + '<path d="M7.5 7c-2 0-3.5 1-3.5 2.6 0 1.4.9 2.1 2.6 2.6l.9.3c.9.3 1.3.6 1.3 1.1 0 .6-.6 1-1.5 1-.9 0-1.8-.3-2.6-.9l-.7 1.3c.9.7 2 1 3.4 1 2.1 0 3.6-1.1 3.6-2.7 0-1.3-.8-2-2.5-2.5l-1-.3C6.6 10.2 6.2 9.9 6.2 9.4c0-.6.5-1 1.3-1 .7 0 1.5.2 2.1.6l.7-1.3C9.4 7.3 8.5 7 7.5 7z" fill="white"/>'
-    + '<path d="M12 7.1v8.8h2V13h1.6c2 0 3.4-1.1 3.4-2.95C19 8.1 17.6 7.1 15.6 7.1H12zm2 1.5h1.5c.9 0 1.5.5 1.5 1.45s-.6 1.45-1.5 1.45H14V8.6z" fill="white"/>'
-    + '<path d="M24.5 7.1l-3.5 8.8H23l.7-1.9h3.1l.7 1.9h2.1L26.1 7.1h-1.6zm.8 2.3l1 2.8h-2l1-2.8z" fill="white"/>'
+  /* ── SAP logo ─────────────────────────────────────────────────────────────── */
+  var SAP_LOGO_SVG = '<svg width="54" height="26" viewBox="0 0 54 26" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SAP">'
+    + '<rect width="54" height="26" rx="4" fill="#005BD3"/>'
+    + '<text x="27" y="19" text-anchor="middle"'
+    + ' font-family="\'Arial Black\',\'Arial Bold\',Arial,Helvetica,sans-serif"'
+    + ' font-size="15" font-weight="900" fill="white" letter-spacing="1.5">SAP</text>'
     + '</svg>';
 
   /* ── Help content ────────────────────────────────────────────────────────── */
-  var HELP_CONTENT = `
-    <h3 style="margin:0 0 14px;font-size:16px;color:#0a2e5c;">Ayuda — Simulador CAPEX VECI v${VERSION}</h3>
-    <p style="margin:0 0 12px;font-size:13px;color:#3b4a5c;">
-      Este widget permite ajustar en tiempo real las inversiones CAPEX de Viajes El Corte Inglés
-      y visualizar su impacto en el P&L, la caja y el retorno financiero antes de sincronizar con SAC.
-    </p>
+  var HELP_CONTENT = '<h3 style="margin:0 0 14px;font-size:16px;color:#0a2e5c;">Ayuda — VECI CAPEX Simulator v' + VERSION + '</h3>'
+    + '<div class="help-section"><div class="help-sec-title">1 · Parámetros financieros</div>'
+    + '<ul class="help-list"><li><strong>WACC:</strong> tasa de descuento para VAN/TIR.</li>'
+    + '<li><strong>Payback objetivo:</strong> umbral en meses para el semáforo de retorno.</li>'
+    + '<li><strong>Margen neto:</strong> % del TTV que se convierte en margen neto.</li>'
+    + '<li><strong>Budget Cap:</strong> techo presupuestario aprobado en k€.</li></ul></div>'
+    + '<div class="help-section"><div class="help-sec-title">2 · Variables de análisis</div>'
+    + '<ul class="help-list"><li><strong>Crec. TTV %/año:</strong> crecimiento anual de los ingresos — curvas no lineales.</li>'
+    + '<li><strong>Factor riesgo %:</strong> haircut sobre TTV estimado (escenarios conservadores).</li>'
+    + '<li><strong>OPEX recurrente %:</strong> gasto operativo anual inducido como % del CAPEX (ej. 15% IT, 4% obra civil). Impacta directamente sobre el EBITDA.</li></ul></div>'
+    + '<div class="help-section"><div class="help-sec-title">3 · Rampa de maduración comercial</div>'
+    + '<ul class="help-list"><li><strong>Inmediata:</strong> el proyecto genera el 100% del TTV desde el mes 1.</li>'
+    + '<li><strong>Estándar (6m):</strong> curva S — crece del 0% al 100% en 6 meses (realista para reformas físicas).</li>'
+    + '<li><strong>Gradual (12m):</strong> maduración lenta — adecuada para integraciones IT de alto alcance.</li></ul></div>'
+    + '<div class="help-section"><div class="help-sec-title">4 · Escenarios A / B / C</div>'
+    + '<ul class="help-list"><li>Pulsa <strong>A</strong>, <strong>B</strong> o <strong>C</strong> en la cabecera para guardar el estado actual.</li>'
+    + '<li>Los escenarios aparecen como columnas en la tabla comparativa y como líneas discontinuas en la curva de caja.</li></ul></div>'
+    + '<div class="help-section"><div class="help-sec-title">5 · Gráficas</div>'
+    + '<ul class="help-list"><li><strong>Barras CAPEX:</strong> comparativa visual por proyecto y BU.</li>'
+    + '<li><strong>Curvas de caja:</strong> flujo acumulado mensual con payback visual, Escenario A en línea discontinua y banda de confianza ±10%.</li>'
+    + '<li><strong>Matriz VAN vs TIR:</strong> burbujas de portfolio (tamaño = CAPEX). Línea roja = WACC.</li>'
+    + '<li><strong>Donut Físico/Digital:</strong> mix estratégico en tiempo real.</li></ul></div>'
+    + '<div class="help-section"><div class="help-sec-title">6 · Resumen Ejecutivo</div>'
+    + '<ul class="help-list"><li>Pulsa <strong>Brief</strong> en la cabecera para generar el diagnóstico financiero completo del escenario.</li>'
+    + '<li>Copia el texto con un clic para pegarlo en la Story SAC o en el acta del Comité de Inversiones.</li></ul></div>';
 
-    <div class="help-section">
-      <div class="help-sec-title">1 · Parámetros financieros</div>
-      <ul class="help-list">
-        <li><strong>WACC:</strong> tasa de descuento para cálculo de VAN/TIR (por defecto 8%).</li>
-        <li><strong>Payback objetivo:</strong> umbral en meses para el semáforo de retorno (verde / ámbar / rojo).</li>
-        <li><strong>Margen neto:</strong> % del TTV que se convierte en margen neto comercial.</li>
-      </ul>
-    </div>
-
-    <div class="help-section">
-      <div class="help-sec-title">2 · KPIs ejecutivos</div>
-      <ul class="help-list">
-        <li><strong>CAPEX Total:</strong> Σ (unidades × coste unitario) de los 4 proyectos.</li>
-        <li><strong>Amortización mensual:</strong> CAPEX ÷ vida útil (60m obra; 36m IT).</li>
-        <li><strong>TTV anual:</strong> incremento en reservas estimado por las nuevas inversiones.</li>
-        <li><strong>Payback medio:</strong> meses hasta recuperar la inversión vía margen neto.</li>
-        <li><strong>VAN:</strong> Valor Actual Neto del portfolio (positivo = crea valor).</li>
-        <li><strong>TIR:</strong> Tasa Interna de Retorno (si &gt; WACC el proyecto supera el coste de capital).</li>
-      </ul>
-    </div>
-
-    <div class="help-section">
-      <div class="help-sec-title">3 · Control presupuestario</div>
-      <ul class="help-list">
-        <li><span style="color:#107e3e;font-weight:700;">Verde (&lt;90%):</span> dentro del límite aprobado.</li>
-        <li><span style="color:#d98200;font-weight:700;">Ámbar (90-100%):</span> cerca del límite.</li>
-        <li><span style="color:#bb0000;font-weight:700;">Rojo (&gt;100%):</span> exceso presupuestario.</li>
-      </ul>
-    </div>
-
-    <div class="help-section">
-      <div class="help-sec-title">4 · Semáforo de payback por proyecto</div>
-      <ul class="help-list">
-        <li><span style="color:#107e3e;font-weight:700;">Verde:</span> cumple el payback objetivo.</li>
-        <li><span style="color:#d98200;font-weight:700;">Ámbar:</span> hasta un 35% por encima del objetivo.</li>
-        <li><span style="color:#bb0000;font-weight:700;">Rojo:</span> supera ampliamente el objetivo.</li>
-      </ul>
-    </div>
-
-    <div class="help-section">
-      <div class="help-sec-title">5 · Escenario A vs B</div>
-      <p style="font-size:12px;margin:4px 0 0;">
-        Pulsa <strong>"Guardar Escenario A"</strong> para fijar el estado actual como referencia.
-        Modifica los sliders para simular variantes y ver la comparativa automática con deltas y tendencia.
-      </p>
-    </div>
-
-    <div class="help-section">
-      <div class="help-sec-title">6 · Integración SAC (Scripting)</div>
-      <ul class="help-list">
-        <li><code>getProjectUnits("PRJ_FLAGSHIP")</code> → unidades simuladas</li>
-        <li><code>getProjectUnitCost("PRJ_CORNER_ECI")</code> → coste unitario k€</li>
-        <li><code>getTotalCapex()</code> → CAPEX total simulado k€</li>
-        <li><code>getProjectVAN("PRJ_MOTOR_WEB")</code> → VAN del proyecto k€</li>
-        <li><code>getProjectTIR("PRJ_API_XML")</code> → TIR del proyecto (decimal, ej. 0.22)</li>
-        <li><code>getTotalVAN()</code> / <code>getWeightedTIR()</code> → KPIs portfolio</li>
-        <li>Evento <code>onSyncToSac</code> → sincroniza con VECI_CAPEX</li>
-      </ul>
-    </div>
-  `;
-
-  /* ── Changelog & Roadmap content ────────────────────────────────────────── */
-  var CHANGELOG_CONTENT = `
-    <h3 style="margin:0 0 14px;font-size:16px;color:#0a2e5c;">Versiones &amp; Roadmap</h3>
-
-    <div class="cl-version cl-current">
-      <div class="cl-ver-header">
-        <span class="cl-badge cl-badge-current">Actual</span>
-        <span class="cl-ver-num">v${VERSION}</span>
-        <span class="cl-ver-date">${VERSION_DATE}</span>
-      </div>
-      <ul class="cl-list">
-        <li>✅ KPIs financieros avanzados: VAN y TIR por proyecto y portfolio</li>
-        <li>✅ Comparador de escenarios A vs B con tabla de deltas y tendencias</li>
-        <li>✅ Gráfica de barras de CAPEX por proyecto y BU (SVG nativo, sin dependencias)</li>
-        <li>✅ Exportación a CSV con métricas, escenarios y parámetros</li>
-        <li>✅ Semáforo de payback por proyecto (verde/ámbar/rojo vs objetivo configurable)</li>
-        <li>✅ Parámetros configurables: WACC, payback objetivo y margen neto sobre TTV</li>
-        <li>✅ Panel de ayuda contextual y panel de versiones/roadmap</li>
-        <li>✅ Nuevos métodos SAC Scripting: getProjectVAN, getProjectTIR, getTotalVAN, getWeightedTIR</li>
-      </ul>
-    </div>
-
-    <div class="cl-version">
-      <div class="cl-ver-header">
-        <span class="cl-ver-num">v1.0.0</span>
-        <span class="cl-ver-date">Enero 2026</span>
-      </div>
-      <ul class="cl-list">
-        <li>✅ Simulación de 4 proyectos VECI con sliders de unidades y coste unitario</li>
-        <li>✅ KPIs ejecutivos: CAPEX Total, Amortización Mensual, TTV Anual, Payback Medio</li>
-        <li>✅ Control de techo presupuestario con barra de progreso dinámica</li>
-        <li>✅ Integración SAC: eventos onChange y onSyncToSac</li>
-        <li>✅ Métodos getter: getProjectUnits, getProjectUnitCost, getTotalCapex, getLastChangedProjectId</li>
-      </ul>
-    </div>
-
-    <div style="margin-top:18px;padding-top:14px;border-top:2px solid #0070f2;">
-      <div style="font-size:14px;font-weight:700;color:#0a2e5c;margin-bottom:12px;">ROADMAP</div>
-
-      <div class="cl-version">
-        <div class="cl-ver-header">
-          <span class="cl-badge cl-badge-planned">Planificado</span>
-          <span class="cl-ver-num">v2.1.0</span>
-          <span class="cl-ver-date">Q1 2027</span>
-        </div>
-        <ul class="cl-list">
-          <li>◎ Sparkline mensual de flujo de caja por proyecto</li>
-          <li>◎ Modo presentación (pantalla completa, tipografía aumentada)</li>
-          <li>◎ Tooltips contextuales en cada métrica KPI</li>
-          <li>◎ Vida útil por proyecto editable desde la propia tarjeta</li>
-        </ul>
-      </div>
-
-      <div class="cl-version">
-        <div class="cl-ver-header">
-          <span class="cl-badge cl-badge-planned">Planificado</span>
-          <span class="cl-ver-num">v2.2.0</span>
-          <span class="cl-ver-date">Q2 2027</span>
-        </div>
-        <ul class="cl-list">
-          <li>◎ Writeback directo a VECI_FIN_PNL vía Planning API de SAC</li>
-          <li>◎ Comparación con datos reales del ejercicio anterior (datasource binding)</li>
-          <li>◎ Alerta automática a Teams/correo si se supera el Budget Cap</li>
-        </ul>
-      </div>
-
-      <div class="cl-version">
-        <div class="cl-ver-header">
-          <span class="cl-badge cl-badge-future">Futuro</span>
-          <span class="cl-ver-num">v3.0.0</span>
-          <span class="cl-ver-date">H2 2027</span>
-        </div>
-        <ul class="cl-list">
-          <li>◎ Modo multi-modelo: VECI_CAPEX + VECI_OPEX en un único widget</li>
-          <li>◎ Hasta 5 escenarios simultáneos con nombre libre</li>
-          <li>◎ Benchmark sectorial de TIR y Payback (turismo &amp; hospitality)</li>
-          <li>◎ Integración con SAP AI Core para sugerencias de optimización</li>
-        </ul>
-      </div>
-    </div>
-  `;
+  /* ── Changelog ───────────────────────────────────────────────────────────── */
+  var CHANGELOG_CONTENT = '<h3 style="margin:0 0 14px;font-size:16px;color:#0a2e5c;">Versiones &amp; Roadmap</h3>'
+    + '<div class="cl-version cl-current"><div class="cl-ver-header">'
+    + '<span class="cl-badge cl-badge-current">Actual</span>'
+    + '<span class="cl-ver-num">v' + VERSION + '</span>'
+    + '<span class="cl-ver-date">' + VERSION_DATE + '</span></div>'
+    + '<ul class="cl-list">'
+    + '<li>&#10003; Curvas de flujo de caja acumulado (Sim. B + Escenario A discontinuo + banda ±10%)</li>'
+    + '<li>&#10003; Matriz portfolio VAN vs TIR (bubble chart SVG)</li>'
+    + '<li>&#10003; Donut SVG mix estratégico Físico vs Digital en tiempo real</li>'
+    + '<li>&#10003; OPEX recurrente inducido como % del CAPEX (impacto en TCO y EBITDA)</li>'
+    + '<li>&#10003; Rampa de maduración comercial: Inmediata / Estándar (6m) / Gradual (12m)</li>'
+    + '<li>&#10003; Comparador multi-escenario 3 slots (A, B, C) con tabla de deltas</li>'
+    + '<li>&#10003; Semáforo Investment Gateway por proyecto (TIR vs WACC+5pp, Payback vs objetivo)</li>'
+    + '<li>&#10003; Resumen Ejecutivo auto-generado con copia al portapapeles</li>'
+    + '<li>&#10003; Puente P&amp;L — vista previa del impacto en VECI_FIN_PNL por BU</li>'
+    + '</ul></div>'
+    + '<div class="cl-version"><div class="cl-ver-header">'
+    + '<span class="cl-ver-num">v2.0.0</span><span class="cl-ver-date">Diciembre 2026</span></div>'
+    + '<ul class="cl-list">'
+    + '<li>&#10003; KPIs VAN/TIR por proyecto y portfolio</li>'
+    + '<li>&#10003; Gráfica barras CAPEX por BU (SVG)</li>'
+    + '<li>&#10003; Comparador escenarios A vs B</li>'
+    + '<li>&#10003; Exportación CSV, semáforo payback, parámetros WACC/margen/payback</li>'
+    + '</ul></div>'
+    + '<div style="margin-top:16px;padding-top:14px;border-top:2px solid #0070f2;">'
+    + '<div style="font-size:14px;font-weight:700;color:#0a2e5c;margin-bottom:10px;">ROADMAP</div>'
+    + '<div class="cl-version"><div class="cl-ver-header">'
+    + '<span class="cl-badge cl-badge-planned">Planificado</span>'
+    + '<span class="cl-ver-num">v2.2.0</span><span class="cl-ver-date">Q1 2027</span></div>'
+    + '<ul class="cl-list">'
+    + '<li>&#9711; Optimizador automático de cartera (Ajustar al Budget Cap en 1 clic)</li>'
+    + '<li>&#9711; Matriz de sensibilidad 2D: estacionalidad turística x retraso puesta en marcha</li>'
+    + '<li>&#9711; Writeback directo a VECI_FIN_PNL vía Planning API de SAC</li>'
+    + '</ul></div>'
+    + '<div class="cl-version"><div class="cl-ver-header">'
+    + '<span class="cl-badge cl-badge-future">Futuro</span>'
+    + '<span class="cl-ver-num">v3.0.0</span><span class="cl-ver-date">H2 2027</span></div>'
+    + '<ul class="cl-list">'
+    + '<li>&#9711; Modo multi-modelo: VECI_CAPEX + VECI_OPEX en un único widget</li>'
+    + '<li>&#9711; Hasta 5 escenarios simultáneos con nombre libre</li>'
+    + '<li>&#9711; Integración SAP AI Core para sugerencias de optimización</li>'
+    + '</ul></div></div>';
 
   /* ── Template ────────────────────────────────────────────────────────────── */
   var template = document.createElement("template");
   template.innerHTML = `
     <style>
-      :host {
-        display: block;
-        position: relative;
-        font-family: '72', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-        color: #1d2d3e;
-        background: #f5f7fa;
-        box-sizing: border-box;
-        height: 100%;
-        overflow-y: auto;
-        padding: 16px;
-      }
-      * { box-sizing: border-box; }
+      :host { display:block; position:relative; font-family:'72','Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#1d2d3e; background:#f5f7fa; box-sizing:border-box; height:100%; overflow-y:auto; padding:16px; }
+      * { box-sizing:border-box; }
 
-      /* ── Header ── */
-      .header-bar {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        background: linear-gradient(135deg, #0a2e5c 0%, #14488a 100%);
-        color: #fff;
-        padding: 12px 16px;
-        border-radius: 10px;
-        margin-bottom: 10px;
-        box-shadow: 0 2px 8px rgba(10,46,92,0.15);
-        gap: 10px;
-      }
-      .header-left { display: flex; align-items: center; gap: 12px; }
-      .header-title h2 { margin: 0; font-size: 16px; font-weight: 700; }
-      .header-title p  { margin: 2px 0 0; font-size: 11px; color: #bfd8f8; }
-      .header-right { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
-      .ver-badge {
-        font-size: 10px; font-weight: 700; padding: 3px 8px;
-        background: rgba(255,255,255,0.15); border-radius: 10px;
-        color: #d8ebff; cursor: pointer; border: none; transition: background 0.15s;
-      }
-      .ver-badge:hover { background: rgba(255,255,255,0.25); }
+      /* Header */
+      .header-bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; background:linear-gradient(135deg,#0a2e5c 0%,#14488a 100%); color:#fff; padding:12px 16px; border-radius:10px; margin-bottom:10px; box-shadow:0 2px 8px rgba(10,46,92,0.15); gap:10px; }
+      .header-left { display:flex; align-items:center; gap:12px; }
+      .header-title h2 { margin:0; font-size:16px; font-weight:700; }
+      .header-title p  { margin:2px 0 0; font-size:11px; color:#bfd8f8; }
+      .header-right { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+      .ver-badge { font-size:10px; font-weight:700; padding:3px 8px; background:rgba(255,255,255,0.15); border-radius:10px; color:#d8ebff; cursor:pointer; border:none; transition:background 0.15s; }
+      .ver-badge:hover { background:rgba(255,255,255,0.25); }
+      .btn { border:none; border-radius:6px; padding:7px 12px; font-size:11px; font-weight:600; cursor:pointer; transition:all 0.15s; }
+      .btn-icon { width:32px; height:32px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:15px; border:none; cursor:pointer; transition:background 0.15s; background:rgba(255,255,255,0.15); color:#fff; }
+      .btn-icon:hover { background:rgba(255,255,255,0.28); }
+      .btn-reset  { background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25); }
+      .btn-reset:hover  { background:rgba(255,255,255,0.22); }
+      .btn-sync   { background:#0070f2; color:#fff; box-shadow:0 2px 6px rgba(0,112,242,0.35); }
+      .btn-sync:hover   { background:#005ecb; }
+      .btn-export { background:rgba(255,255,255,0.08); color:#cce0ff; border:1px solid rgba(255,255,255,0.18); }
+      .btn-export:hover { background:rgba(255,255,255,0.18); }
+      .btn-brief  { background:rgba(255,200,0,0.18); color:#ffe9a0; border:1px solid rgba(255,200,0,0.3); }
+      .btn-brief:hover  { background:rgba(255,200,0,0.28); }
 
-      .btn {
-        border: none; border-radius: 6px; padding: 7px 12px;
-        font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s;
-      }
-      .btn-icon {
-        width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
-        font-size: 15px; border: none; cursor: pointer; transition: background 0.15s;
-        background: rgba(255,255,255,0.15); color: #fff;
-      }
-      .btn-icon:hover { background: rgba(255,255,255,0.28); }
-      .btn-reset    { background: rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25); }
-      .btn-reset:hover { background: rgba(255,255,255,0.22); }
-      .btn-sync     { background: #0070f2; color: #fff; box-shadow: 0 2px 6px rgba(0,112,242,0.35); }
-      .btn-sync:hover { background: #005ecb; }
-      .btn-scenario { background: rgba(255,255,255,0.1); color:#e8f2ff; border:1px solid rgba(255,255,255,0.22); }
-      .btn-scenario:hover { background: rgba(255,255,255,0.2); }
-      .btn-scenario.saved { background: rgba(16,126,62,0.3); border-color:rgba(16,126,62,0.5); color:#d4f7e4; }
-      .btn-export   { background: rgba(255,255,255,0.08); color:#cce0ff; border:1px solid rgba(255,255,255,0.18); }
-      .btn-export:hover { background: rgba(255,255,255,0.18); }
+      /* Scenario slots */
+      .scen-label { font-size:10px; color:#bfd8f8; font-weight:600; letter-spacing:0.5px; }
+      .scen-grp { display:flex; gap:3px; align-items:center; }
+      .btn-slot { min-width:28px; height:28px; border-radius:5px; font-size:11px; font-weight:700; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#e0eeff; cursor:pointer; transition:all 0.15s; padding:0 7px; }
+      .btn-slot.saved { background:rgba(16,126,62,0.35); border-color:rgba(16,126,62,0.55); color:#d4f7e4; }
+      .btn-slot:hover { background:rgba(255,255,255,0.22); }
 
-      /* ── Fin params ── */
-      .fin-params-bar {
-        display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
-        background: #fff; border: 1px solid #d9e0e8; border-radius: 8px;
-        padding: 9px 14px; margin-bottom: 10px; font-size: 12px;
-      }
-      .fin-params-bar label { display: flex; align-items: center; gap: 5px; color: #3b4a5c; font-weight: 600; }
-      .param-input {
-        width: 65px; padding: 3px 7px; border: 1px solid #b0bec5;
-        border-radius: 5px; font-weight: 700; text-align: right; color: #0a2e5c; font-size: 12.5px;
-      }
-      .param-input:focus { outline: 2px solid #0070f2; border-color: transparent; }
-      .param-sep { color: #d9e0e8; font-size: 18px; }
+      /* Fin params bar */
+      .fin-params-bar { display:flex; gap:11px; align-items:center; flex-wrap:wrap; background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:8px 14px; margin-bottom:10px; font-size:12px; }
+      .fin-params-bar label { display:flex; align-items:center; gap:5px; color:#3b4a5c; font-weight:600; white-space:nowrap; }
+      .param-input { width:60px; padding:3px 7px; border:1px solid #b0bec5; border-radius:5px; font-weight:700; text-align:right; color:#0a2e5c; font-size:12px; }
+      .param-input:focus { outline:2px solid #0070f2; border-color:transparent; }
+      .param-sep { color:#d9e0e8; font-size:18px; }
+      .analysis-badge { background:#e8f2ff; color:#0070f2; font-size:9.5px; font-weight:700; padding:1px 7px; border-radius:8px; white-space:nowrap; }
 
-      /* ── KPI strips ── */
-      .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
-      .kpi-strip-3 { grid-template-columns: repeat(3, 1fr); }
-      .kpi-card { background: #fff; border: 1px solid #d9e0e8; border-radius: 8px; padding: 11px 13px; border-top: 3px solid #0070f2; }
-      .kpi-card.teal    { border-top-color: #008282; }
-      .kpi-card.navy    { border-top-color: #0a2e5c; }
-      .kpi-card.gold    { border-top-color: #d98200; }
-      .kpi-card.emerald { border-top-color: #107e3e; }
-      .kpi-card.purple  { border-top-color: #6b2d8b; }
-      .kpi-card.slate   { border-top-color: #5b6b7c; }
-      .kpi-label { font-size: 10.5px; text-transform: uppercase; color: #5b6b7c; font-weight: 600; margin-bottom: 3px; }
-      .kpi-value { font-size: 19px; font-weight: 700; color: #0a2e5c; }
-      .kpi-sub   { font-size: 10.5px; color: #5b6b7c; margin-top: 2px; }
+      /* Ramp-up pills */
+      .ramp-grp { display:flex; gap:3px; }
+      .pill-btn { padding:3px 9px; border-radius:12px; font-size:10.5px; font-weight:700; border:1px solid #c8d5e0; background:#f4f7fa; color:#5b6b7c; cursor:pointer; transition:all 0.15s; }
+      .pill-btn.active { background:#0070f2; border-color:#0070f2; color:#fff; box-shadow:0 1px 4px rgba(0,112,242,0.3); }
+      .pill-btn:hover:not(.active) { background:#e8f2ff; border-color:#0070f2; color:#0070f2; }
 
-      /* ── Budget cap ── */
+      /* KPI strips */
+      .kpi-strip  { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:10px; }
+      .kpi-strip-3 { grid-template-columns:repeat(3,1fr); }
+      .kpi-card { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:11px 13px; border-top:3px solid #0070f2; }
+      .kpi-card.teal    { border-top-color:#008282; }
+      .kpi-card.navy    { border-top-color:#0a2e5c; }
+      .kpi-card.gold    { border-top-color:#d98200; }
+      .kpi-card.emerald { border-top-color:#107e3e; }
+      .kpi-card.purple  { border-top-color:#6b2d8b; }
+      .kpi-card.slate   { border-top-color:#5b6b7c; }
+      .kpi-label { font-size:10.5px; text-transform:uppercase; color:#5b6b7c; font-weight:600; margin-bottom:3px; }
+      .kpi-value { font-size:19px; font-weight:700; color:#0a2e5c; }
+      .kpi-sub   { font-size:10.5px; color:#5b6b7c; margin-top:2px; }
+      .kpi-mix   { margin-top:5px; }
+      .kpi-mix-bar { width:100%; height:7px; border-radius:4px; overflow:hidden; background:#e9eef3; display:flex; }
+      .mix-seg-f { height:100%; background:#14488a; transition:width 0.35s; }
+      .mix-seg-d { height:100%; background:#008282; transition:width 0.35s; }
+      .mix-labels { display:flex; justify-content:space-between; font-size:9px; color:#8899aa; margin-top:2px; }
+
+      /* Budget cap */
       .budget-cap-box { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:11px 14px; margin-bottom:10px; }
       .cap-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; font-size:12px; font-weight:600; }
-      .cap-input-group { display:flex; align-items:center; gap:5px; }
-      .cap-input { width:80px; padding:3px 7px; border:1px solid #b0bec5; border-radius:5px; font-weight:700; text-align:right; color:#0a2e5c; font-size:13px; }
       .progress-track { width:100%; height:11px; background:#e9eef3; border-radius:6px; overflow:hidden; }
       .progress-fill  { height:100%; width:0%; background:#107e3e; transition:width 0.25s, background 0.25s; }
       .progress-fill.warn { background:#d98200; }
       .progress-fill.over { background:#bb0000; }
 
-      /* ── Chart ── */
-      .chart-section { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
-      .chart-header  { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-      .chart-title   { font-size:12px; font-weight:700; color:#0a2e5c; }
-      .capex-chart   { width:100%; height:auto; display:block; }
+      /* Chart sections */
+      .chart-section  { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+      .chart-header   { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+      .chart-title    { font-size:12px; font-weight:700; color:#0a2e5c; }
+      .chart-legend   { display:flex; flex-wrap:wrap; gap:14px; margin-top:7px; padding-top:7px; border-top:1px solid #eef2f6; }
+      .legend-item    { display:flex; align-items:center; gap:6px; font-size:11px; color:#3b4a5c; }
+      .legend-swatch  { width:22px; height:3px; border-radius:2px; flex-shrink:0; }
+      .legend-dash    { width:22px; height:0; border-top:2px dashed #aaa; flex-shrink:0; }
 
-      /* ── Scenario panel ── */
-      .scenario-panel { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+      /* Gateway badge */
+      .gateway-badge { font-size:10.5px; font-weight:700; text-align:center; padding:5px 11px; border-radius:5px; margin-top:6px; letter-spacing:0.2px; }
+      .gate-ok   { background:#d4f7e4; color:#107e3e; border:1px solid rgba(16,126,62,0.25); }
+      .gate-warn { background:#fff8e6; color:#956a00; border:1px solid rgba(213,163,0,0.3); }
+      .gate-fail { background:#fde8e8; color:#bb0000; border:1px solid rgba(187,0,0,0.2); }
+      .gate-neutral { background:#f0f4f8; color:#8899aa; }
+
+      /* Scenario panel */
+      .scenario-panel  { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
       .scenario-header { font-size:12.5px; font-weight:700; color:#0a2e5c; margin-bottom:9px; }
-      .scenario-table { width:100%; border-collapse:collapse; font-size:12px; }
+      .scenario-table  { width:100%; border-collapse:collapse; font-size:11.5px; }
       .scenario-table th { background:#f0f4f8; color:#3b4a5c; font-weight:700; text-align:left; padding:6px 9px; border-bottom:2px solid #d9e0e8; }
       .scenario-table td { padding:5px 9px; border-bottom:1px solid #eef2f6; }
       .scenario-table tr:last-child td { border-bottom:none; }
       .metric-label { font-weight:600; color:#3b4a5c; }
-      .val-a { color:#5b6b7c; }
-      .val-b { font-weight:700; color:#0a2e5c; }
       .delta-pos  { color:#107e3e; font-weight:700; }
       .delta-neg  { color:#bb0000; font-weight:700; }
-      .delta-neut { color:#5b6b7c; }
 
-      /* ── Projects ── */
-      .projects-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; }
+      /* P&L Bridge */
+      .pl-bridge { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+      .pl-bridge-title { font-size:12px; font-weight:700; color:#0a2e5c; margin-bottom:9px; display:flex; justify-content:space-between; align-items:center; }
+      .pl-bridge-sub { font-size:10.5px; color:#5b6b7c; font-weight:400; }
+      .pl-table { width:100%; border-collapse:collapse; font-size:11.5px; }
+      .pl-table th { background:#f0f4f8; color:#3b4a5c; font-weight:700; padding:6px 9px; border-bottom:2px solid #d9e0e8; text-align:right; }
+      .pl-table th:first-child { text-align:left; }
+      .pl-table td { padding:5px 9px; border-bottom:1px solid #eef2f6; text-align:right; }
+      .pl-table td:first-child { text-align:left; font-weight:600; color:#3b4a5c; }
+      .pl-table tr:last-child td { border-bottom:none; font-weight:700; color:#0a2e5c; background:#f8fafc; }
+      .pl-dest { font-size:9px; color:#8899aa; display:block; }
+
+      /* Projects grid */
+      .projects-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:10px; }
       @media (max-width:850px) {
-        .kpi-strip { grid-template-columns:repeat(2,1fr); }
+        .kpi-strip  { grid-template-columns:repeat(2,1fr); }
         .kpi-strip-3 { grid-template-columns:repeat(2,1fr); }
         .projects-grid { grid-template-columns:1fr; }
-        .fin-params-bar { gap:10px; }
       }
       .prj-card { background:#fff; border:1px solid #d9e0e8; border-radius:9px; padding:13px 14px; transition:box-shadow 0.15s, border-color 0.15s; }
       .prj-card:hover { border-color:#0070f2; box-shadow:0 3px 10px rgba(0,112,242,0.08); }
@@ -331,63 +251,39 @@
       .pb-warn { color:#d98200; }
       .pb-over { color:#bb0000; }
 
-      /* ── Overlay panels (help / changelog) ── */
-      .overlay-panel {
-        display: none;
-        position: absolute;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(10,46,92,0.55);
-        z-index: 100;
-        align-items: flex-start;
-        justify-content: flex-end;
-        padding: 16px;
-      }
-      .overlay-panel.active { display: flex; }
-      .panel-box {
-        background: #fff;
-        border-radius: 10px;
-        box-shadow: 0 8px 32px rgba(0,0,0,0.25);
-        width: 480px; max-width: 100%;
-        max-height: calc(100% - 0px);
-        overflow-y: auto;
-        padding: 20px 22px;
-        position: relative;
-      }
-      .panel-close {
-        position: absolute; top: 12px; right: 14px;
-        background: none; border: none; font-size: 20px;
-        cursor: pointer; color: #5b6b7c; line-height: 1;
-      }
-      .panel-close:hover { color: #0a2e5c; }
-      .help-section { margin-bottom: 14px; }
-      .help-sec-title { font-size: 13px; font-weight: 700; color: #0070f2; margin-bottom: 6px; }
-      .help-list { margin: 0; padding-left: 18px; font-size: 12px; color: #3b4a5c; }
-      .help-list li { margin-bottom: 4px; }
-      .help-list code { background: #f0f4f8; padding: 1px 5px; border-radius: 3px; font-size: 11.5px; color: #0a2e5c; }
+      /* Overlay panels */
+      .overlay-panel { display:none; position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(10,46,92,0.55); z-index:100; align-items:flex-start; justify-content:flex-end; padding:16px; }
+      .overlay-panel.active { display:flex; }
+      .panel-box { background:#fff; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,0.25); width:480px; max-width:100%; max-height:calc(100% - 0px); overflow-y:auto; padding:20px 22px; position:relative; }
+      .panel-close { position:absolute; top:12px; right:14px; background:none; border:none; font-size:20px; cursor:pointer; color:#5b6b7c; line-height:1; }
+      .panel-close:hover { color:#0a2e5c; }
+      .help-section { margin-bottom:14px; }
+      .help-sec-title { font-size:13px; font-weight:700; color:#0070f2; margin-bottom:6px; }
+      .help-list { margin:0; padding-left:18px; font-size:12px; color:#3b4a5c; }
+      .help-list li { margin-bottom:4px; }
 
-      /* Changelog styles */
-      .cl-version { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #eef2f6; }
-      .cl-version:last-child { border-bottom: none; }
-      .cl-ver-header { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-      .cl-ver-num  { font-size: 15px; font-weight: 700; color: #0a2e5c; }
-      .cl-ver-date { font-size: 12px; color: #5b6b7c; }
-      .cl-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
-      .cl-badge-current { background: #d4f7e4; color: #107e3e; }
-      .cl-badge-planned { background: #e8f2ff; color: #0070f2; }
-      .cl-badge-future  { background: #f3e8ff; color: #6b2d8b; }
-      .cl-list { margin: 0; padding-left: 16px; font-size: 12px; color: #3b4a5c; }
-      .cl-list li { margin-bottom: 3px; }
-      .cl-current { background: #f8fafc; border-radius: 8px; padding: 12px 14px; }
+      /* Brief panel */
+      .brief-box { background:#fafbfc; border:1px solid #d9e0e8; border-radius:8px; padding:14px 16px; font-size:12.5px; color:#1d2d3e; line-height:1.65; white-space:pre-wrap; word-break:break-word; font-family:'72','Segoe UI',sans-serif; }
+      .btn-copy { margin-top:12px; background:#0070f2; color:#fff; border:none; border-radius:6px; padding:8px 16px; font-size:12px; font-weight:700; cursor:pointer; }
+      .btn-copy:hover { background:#005ecb; }
 
-      /* ── Toast ── */
-      .toast {
-        position: absolute; bottom: 16px; right: 16px;
-        background: #0a2e5c; color: #fff;
-        padding: 9px 15px; border-radius: 6px; font-size: 12px;
-        opacity: 0; pointer-events: none; transition: opacity 0.25s;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 200;
-      }
-      .toast.show { opacity: 1; }
+      /* Changelog */
+      .cl-version { margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid #eef2f6; }
+      .cl-version:last-child { border-bottom:none; }
+      .cl-ver-header { display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+      .cl-ver-num  { font-size:15px; font-weight:700; color:#0a2e5c; }
+      .cl-ver-date { font-size:12px; color:#5b6b7c; }
+      .cl-badge { font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; }
+      .cl-badge-current { background:#d4f7e4; color:#107e3e; }
+      .cl-badge-planned { background:#e8f2ff; color:#0070f2; }
+      .cl-badge-future  { background:#f3e8ff; color:#6b2d8b; }
+      .cl-list { margin:0; padding-left:16px; font-size:12px; color:#3b4a5c; }
+      .cl-list li { margin-bottom:3px; }
+      .cl-current { background:#f8fafc; border-radius:8px; padding:12px 14px; }
+
+      /* Toast */
+      .toast { position:absolute; bottom:16px; right:16px; background:#0a2e5c; color:#fff; padding:9px 15px; border-radius:6px; font-size:12px; opacity:0; pointer-events:none; transition:opacity 0.25s; box-shadow:0 4px 12px rgba(0,0,0,0.2); z-index:200; }
+      .toast.show { opacity:1; }
     </style>
 
     <!-- Header -->
@@ -400,31 +296,56 @@
         </div>
       </div>
       <div class="header-right">
-        <button class="btn btn-scenario" id="btnSaveScenarioA">Guardar Escenario A</button>
-        <button class="btn btn-export" id="btnExportCsv">Exportar CSV</button>
-        <button class="btn btn-reset" id="btnReset">Restaurar</button>
-        <button class="btn btn-sync" id="btnSync">Sincronizar SAC</button>
-        <button class="ver-badge" id="btnVersion" title="Versiones y roadmap">v2.0.0</button>
-        <button class="btn-icon" id="btnHelp" title="Ayuda">?</button>
+        <span class="scen-label">ESCENARIOS</span>
+        <div class="scen-grp">
+          <button class="btn-slot" id="btnSlotA" title="Guardar Escenario A">A</button>
+          <button class="btn-slot" id="btnSlotB" title="Guardar Escenario B">B</button>
+          <button class="btn-slot" id="btnSlotC" title="Guardar Escenario C">C</button>
+        </div>
+        <button class="btn btn-brief"  id="btnBrief">Brief</button>
+        <button class="btn btn-export" id="btnExportCsv">CSV</button>
+        <button class="btn btn-reset"  id="btnReset">Restaurar</button>
+        <button class="btn btn-sync"   id="btnSync">Sincronizar SAC</button>
+        <button class="ver-badge" id="btnVersion">v2.1.0</button>
+        <button class="btn-icon"  id="btnHelp">?</button>
       </div>
     </div>
 
-    <!-- Financial parameters bar -->
+    <!-- Fin params bar -->
     <div class="fin-params-bar">
       <label>WACC:
-        <input type="number" id="discRateInput" class="param-input" value="8" min="1" max="50" step="0.5" />%
+        <input type="number" id="discRateInput" class="param-input" value="8" min="1" max="50" step="0.5"/>%
       </label>
       <span class="param-sep">|</span>
-      <label>Payback objetivo:
-        <input type="number" id="paybackTargetInput" class="param-input" value="18" min="1" max="120" step="1" />m
+      <label>Payback obj.:
+        <input type="number" id="paybackTargetInput" class="param-input" value="18" min="1" max="120" step="1"/>m
       </label>
       <span class="param-sep">|</span>
-      <label>Margen neto/TTV:
-        <input type="number" id="netMarginInput" class="param-input" value="12" min="1" max="80" step="0.5" />%
+      <label>Margen neto:
+        <input type="number" id="netMarginInput" class="param-input" value="12" min="1" max="80" step="0.5"/>%
       </label>
       <span class="param-sep">|</span>
       <label>Budget Cap:
-        <input type="number" id="budgetCapInput" class="cap-input param-input" value="1500" step="50" min="100" />k€
+        <input type="number" id="budgetCapInput" class="param-input" value="1500" step="50" min="100"/>k&#8364;
+      </label>
+      <span class="param-sep">|</span>
+      <span class="analysis-badge">Análisis</span>
+      <label>Crec. TTV:
+        <input type="number" id="growthRateInput" class="param-input" value="0" min="-20" max="50" step="0.5"/>%/a
+      </label>
+      <label>Riesgo:
+        <input type="number" id="riskFactorInput" class="param-input" value="0" min="0" max="80" step="1"/>%
+      </label>
+      <label>OPEX rec.:
+        <input type="number" id="opexRateInput" class="param-input" value="0" min="0" max="50" step="1"/>%
+      </label>
+      <span class="param-sep">|</span>
+      <label style="gap:6px;">Maduración:
+        <div class="ramp-grp">
+          <button class="pill-btn active" data-ramp="0"  id="rampBtn0">Inmediata</button>
+          <button class="pill-btn"        data-ramp="6"  id="rampBtn6">6m</button>
+          <button class="pill-btn"        data-ramp="12" id="rampBtn12">12m</button>
+        </div>
       </label>
     </div>
 
@@ -432,23 +353,27 @@
     <div class="kpi-strip">
       <div class="kpi-card navy">
         <div class="kpi-label">CAPEX Total Simulado</div>
-        <div class="kpi-value" id="kpiTotalCapex">1.400 k€</div>
-        <div class="kpi-sub"  id="kpiCapexDelta">Base Budget: 1.400 k€</div>
+        <div class="kpi-value" id="kpiTotalCapex">1.400 k&#8364;</div>
+        <div class="kpi-sub"  id="kpiCapexDelta">Base Budget: 1.400 k&#8364;</div>
+        <div class="kpi-mix">
+          <div class="kpi-mix-bar"><div class="mix-seg-f" id="mixSegF" style="width:50%"></div><div class="mix-seg-d" id="mixSegD" style="width:50%"></div></div>
+          <div class="mix-labels"><span id="mixLblF">50% Físico</span><span id="mixLblD">50% Digital</span></div>
+        </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Amortización Mensual P&amp;L</div>
-        <div class="kpi-value" id="kpiTotalAmort">28,56 k€</div>
-        <div class="kpi-sub">Impacto directo bajo EBITDA</div>
+        <div class="kpi-label">TCO: Amort. + OPEX Inducido</div>
+        <div class="kpi-value" id="kpiTCO">— k&#8364;/a</div>
+        <div class="kpi-sub"  id="kpiTCOsub">Impacto total en P&amp;L (anual)</div>
       </div>
       <div class="kpi-card teal">
         <div class="kpi-label">Incremento TTV Anual Est.</div>
-        <div class="kpi-value" id="kpiTotalTtv">15.100 k€</div>
-        <div class="kpi-sub" id="kpiMargenNeto">Margen Neto Est. (12%): 1.812 k€</div>
+        <div class="kpi-value" id="kpiTotalTtv">15.100 k&#8364;</div>
+        <div class="kpi-sub"  id="kpiMargenNeto">Margen Neto Est. (12%): 1.812 k&#8364;</div>
       </div>
       <div class="kpi-card gold">
         <div class="kpi-label">Payback Medio Ponderado</div>
         <div class="kpi-value" id="kpiAvgPayback">9,3 meses</div>
-        <div class="kpi-sub">Retorno sobre Margen Neto</div>
+        <div class="kpi-sub">Retorno sobre Margen Neto Ajustado</div>
       </div>
     </div>
 
@@ -465,13 +390,13 @@
         <div class="kpi-sub"  id="kpiTirSub">Spread vs WACC</div>
       </div>
       <div class="kpi-card slate">
-        <div class="kpi-label">Escenario de Referencia (A)</div>
-        <div class="kpi-value" id="kpiScenarioCapex">Sin guardar</div>
-        <div class="kpi-sub"  id="kpiScenarioSub">Pulsa "Guardar Escenario A"</div>
+        <div class="kpi-label">Escenarios Guardados</div>
+        <div class="kpi-value" id="kpiScenarios">—</div>
+        <div class="kpi-sub"  id="kpiScenarioSub">Pulsa A / B / C para guardar</div>
       </div>
     </div>
 
-    <!-- Budget cap progress bar -->
+    <!-- Budget progress bar -->
     <div class="budget-cap-box">
       <div class="cap-top">
         <span>Control de Techo Presupuestario:
@@ -483,36 +408,74 @@
       </div>
     </div>
 
-    <!-- Chart -->
-    <div class="chart-section">
-      <div class="chart-header">
-        <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k€)</span>
-        <span style="font-size:10.5px;color:#5b6b7c;" id="chartSubtitle"></span>
-      </div>
-      <svg id="capexChart" class="capex-chart" viewBox="0 0 700 192" preserveAspectRatio="xMidYMid meet"></svg>
-    </div>
-
-    <!-- Scenario comparison (hidden until scenario A saved) -->
-    <div class="scenario-panel" id="scenarioPanel" style="display:none;">
-      <div class="scenario-header">Comparativa Escenario A vs Simulación Actual (B)</div>
-      <div id="scenarioTableContainer"></div>
-    </div>
-
     <!-- Projects grid -->
     <div class="projects-grid" id="projectsGrid"></div>
+
+    <!-- CAPEX bar chart -->
+    <div class="chart-section">
+      <div class="chart-header">
+        <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k&#8364;)</span>
+        <span style="font-size:10.5px;color:#5b6b7c;" id="chartSubtitle"></span>
+      </div>
+      <svg id="capexChart" viewBox="0 0 700 192" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+    </div>
+
+    <!-- Cash flow curves -->
+    <div class="chart-section">
+      <div class="chart-header">
+        <span class="chart-title">Curvas de Flujo de Caja Acumulado (k&#8364;)</span>
+        <span style="font-size:10.5px;color:#5b6b7c;">&#9675; Payback · &#9472;&#9472; Simulación · &#9548; Escenario A · sombra = &#177;10%</span>
+      </div>
+      <svg id="cfChart" viewBox="0 0 700 210" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" id="cfLegend"></div>
+    </div>
+
+    <!-- Portfolio matrix -->
+    <div class="chart-section">
+      <div class="chart-header">
+        <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto</span>
+        <span style="font-size:10.5px;color:#5b6b7c;">Tamaño = CAPEX · Línea roja = WACC</span>
+      </div>
+      <svg id="portfolioChart" viewBox="0 0 700 230" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+    </div>
+
+    <!-- P&L Bridge -->
+    <div class="pl-bridge" id="plBridgeSection">
+      <div class="pl-bridge-title">
+        Puente P&amp;L — Vista Previa del Impacto por Unidad de Negocio
+        <span class="pl-bridge-sub">Cifras que se inyectarán al pulsar "Sincronizar SAC"</span>
+      </div>
+      <div id="plBridgeContainer"></div>
+    </div>
+
+    <!-- Scenario comparison -->
+    <div class="scenario-panel" id="scenarioPanel" style="display:none;">
+      <div class="scenario-header" id="scenarioHeader">Comparativa de Escenarios</div>
+      <div id="scenarioTableContainer"></div>
+    </div>
 
     <!-- Help overlay -->
     <div class="overlay-panel" id="helpOverlay">
       <div class="panel-box">
-        <button class="panel-close" id="closeHelp">✕</button>
+        <button class="panel-close" id="closeHelp">&#10005;</button>
         <div id="helpContent"></div>
+      </div>
+    </div>
+
+    <!-- Brief overlay -->
+    <div class="overlay-panel" id="briefOverlay">
+      <div class="panel-box" style="width:540px;">
+        <button class="panel-close" id="closeBrief">&#10005;</button>
+        <h3 style="margin:0 0 14px;font-size:16px;color:#0a2e5c;">Resumen Ejecutivo — Comité de Inversiones</h3>
+        <div class="brief-box" id="briefText">Generando…</div>
+        <button class="btn-copy" id="btnCopyBrief">Copiar al portapapeles</button>
       </div>
     </div>
 
     <!-- Changelog overlay -->
     <div class="overlay-panel" id="changelogOverlay">
       <div class="panel-box">
-        <button class="panel-close" id="closeChangelog">✕</button>
+        <button class="panel-close" id="closeChangelog">&#10005;</button>
         <div id="changelogContent"></div>
       </div>
     </div>
@@ -522,12 +485,14 @@
 
   /* ── Default project data ─────────────────────────────────────────────────── */
   var DEFAULT_PROJECTS = [
-    { id:"PRJ_FLAGSHIP",   name:"Reforma Oficinas Flagship",       bu:"BU1", buName:"Vacacional",      time:"202601", units:4,  maxUnits:15, unitCost:120, maxCost:250, usefulLife:60, ttvPerUnit:800  },
-    { id:"PRJ_CORNER_ECI", name:"Corners Centros El Corte Inglés", bu:"BU1", buName:"Vacacional",      time:"202602", units:10, maxUnits:30, unitCost:45,  maxCost:100, usefulLife:60, ttvPerUnit:450  },
-    { id:"PRJ_MOTOR_WEB",  name:"Motor Reservas Web / App",        bu:"BU3", buName:"Tour Operadores", time:"202601", units:1,  maxUnits:5,  unitCost:280, maxCost:500, usefulLife:36, ttvPerUnit:5000 },
-    { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200 }
+    { id:"PRJ_FLAGSHIP",   name:"Reforma Oficinas Flagship",       bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202601", units:4,  maxUnits:15, unitCost:120, maxCost:250, usefulLife:60, ttvPerUnit:800  },
+    { id:"PRJ_CORNER_ECI", name:"Corners Centros El Corte Inglés", bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202602", units:10, maxUnits:30, unitCost:45,  maxCost:100, usefulLife:60, ttvPerUnit:450  },
+    { id:"PRJ_MOTOR_WEB",  name:"Motor Reservas Web / App",        bu:"BU3", buName:"Tour Operadores", buType:"digital",  time:"202601", units:1,  maxUnits:5,  unitCost:280, maxCost:500, usefulLife:36, ttvPerUnit:5000 },
+    { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200 }
   ];
-  var BU_COLORS = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b" };
+  var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b" };
+  var SLOT_NAMES = ["A","B","C"];
+  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b"];
 
   /* ── Web Component ───────────────────────────────────────────────────────── */
   class VeciCapexSimulatorV2 extends HTMLElement {
@@ -535,10 +500,11 @@
       super();
       this._shadowRoot = this.attachShadow({ mode:"open" });
       this._shadowRoot.appendChild(template.content.cloneNode(true));
-      this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18 };
+      this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0 };
       this._projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
-      this._scenarioA = null;
+      this._scenarios = [null, null, null];
       this._lastChangedProjectId = "PRJ_FLAGSHIP";
+      this._totals = {};
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("helpContent").innerHTML = HELP_CONTENT;
       this._shadowRoot.getElementById("changelogContent").innerHTML = CHANGELOG_CONTENT;
@@ -548,8 +514,11 @@
 
     onCustomWidgetBeforeUpdate(c) { this._props = Object.assign({}, this._props, c); }
     onCustomWidgetAfterUpdate(c) {
-      if (c.budgetCap !== undefined) this._shadowRoot.getElementById("budgetCapInput").value = c.budgetCap;
-      if (c.discountRate !== undefined) this._shadowRoot.getElementById("discRateInput").value = (c.discountRate * 100).toFixed(1);
+      if (c.budgetCap !== undefined)    this._shadowRoot.getElementById("budgetCapInput").value = c.budgetCap;
+      if (c.discountRate !== undefined) this._shadowRoot.getElementById("discRateInput").value = (c.discountRate*100).toFixed(1);
+      if (c.growthRate !== undefined)   this._shadowRoot.getElementById("growthRateInput").value = (c.growthRate*100).toFixed(1);
+      if (c.riskFactor !== undefined)   this._shadowRoot.getElementById("riskFactorInput").value = (c.riskFactor*100).toFixed(0);
+      if (c.opexRate !== undefined)     this._shadowRoot.getElementById("opexRateInput").value = (c.opexRate*100).toFixed(0);
       this._recalculate();
     }
 
@@ -557,78 +526,78 @@
       var self = this;
       var $ = function (id) { return self._shadowRoot.getElementById(id); };
 
-      $("budgetCapInput").addEventListener("input", function (e) { self._props.budgetCap = Number(e.target.value) || 1500; self._recalculate(); });
-      $("discRateInput").addEventListener("input", function (e) { self._props.discountRate = (Number(e.target.value) || 8) / 100; self._recalculate(); });
-      $("paybackTargetInput").addEventListener("input", function (e) { self._props.paybackTarget = Number(e.target.value) || 18; self._recalculate(); });
-      $("netMarginInput").addEventListener("input", function (e) { self._props.netMarginRate = (Number(e.target.value) || 12) / 100; self._recalculate(); });
+      $("budgetCapInput").addEventListener("input",     function(e){ self._props.budgetCap = Number(e.target.value)||1500; self._recalculate(); });
+      $("discRateInput").addEventListener("input",      function(e){ self._props.discountRate = (Number(e.target.value)||8)/100; self._recalculate(); });
+      $("paybackTargetInput").addEventListener("input", function(e){ self._props.paybackTarget = Number(e.target.value)||18; self._recalculate(); });
+      $("netMarginInput").addEventListener("input",     function(e){ self._props.netMarginRate = (Number(e.target.value)||12)/100; self._recalculate(); });
+      $("growthRateInput").addEventListener("input",    function(e){ self._props.growthRate = (Number(e.target.value)||0)/100; self._recalculate(); });
+      $("riskFactorInput").addEventListener("input",    function(e){ self._props.riskFactor = (Number(e.target.value)||0)/100; self._recalculate(); });
+      $("opexRateInput").addEventListener("input",      function(e){ self._props.opexRate = (Number(e.target.value)||0)/100; self._recalculate(); });
 
-      $("btnReset").addEventListener("click", function () {
+      /* Ramp-up pills */
+      [0,6,12].forEach(function(v) {
+        self._shadowRoot.getElementById("rampBtn" + v).addEventListener("click", function() {
+          self._props.rampUpMonths = v;
+          [0,6,12].forEach(function(x){ self._shadowRoot.getElementById("rampBtn"+x).classList.toggle("active", x===v); });
+          self._recalculate();
+        });
+      });
+
+      $("btnReset").addEventListener("click", function(){
         self._projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
-        self._render();
-        self._showToast("Escenario restaurado a Budget Base (1.400 k€)");
+        self._render(); self._showToast("Escenario restaurado a Budget Base (1.400 k€)");
         self._dispatchSacEvent("onChange");
       });
-      $("btnSync").addEventListener("click", function () {
+      $("btnSync").addEventListener("click", function(){
         self._showToast("Sincronizando 4 proyectos con VECI_CAPEX…");
         self._dispatchSacEvent("onSyncToSac");
       });
-      $("btnSaveScenarioA").addEventListener("click", function () { self._saveScenarioA(); });
-      $("btnExportCsv").addEventListener("click", function () { self._exportToCSV(); });
+      $("btnExportCsv").addEventListener("click",    function(){ self._exportToCSV(); });
+      $("btnBrief").addEventListener("click",        function(){ self._openBrief(); });
+      $("btnCopyBrief").addEventListener("click",    function(){ self._copyBrief(); });
+      $("closeBrief").addEventListener("click",      function(){ $("briefOverlay").classList.remove("active"); });
+      $("briefOverlay").addEventListener("click",    function(e){ if(e.target===$("briefOverlay")) $("briefOverlay").classList.remove("active"); });
+      $("btnHelp").addEventListener("click",         function(){ $("helpOverlay").classList.toggle("active"); });
+      $("closeHelp").addEventListener("click",       function(){ $("helpOverlay").classList.remove("active"); });
+      $("helpOverlay").addEventListener("click",     function(e){ if(e.target===$("helpOverlay")) $("helpOverlay").classList.remove("active"); });
+      $("btnVersion").addEventListener("click",      function(){ $("changelogOverlay").classList.toggle("active"); });
+      $("closeChangelog").addEventListener("click",  function(){ $("changelogOverlay").classList.remove("active"); });
+      $("changelogOverlay").addEventListener("click",function(e){ if(e.target===$("changelogOverlay")) $("changelogOverlay").classList.remove("active"); });
 
-      $("btnHelp").addEventListener("click", function () { $("helpOverlay").classList.toggle("active"); });
-      $("closeHelp").addEventListener("click", function () { $("helpOverlay").classList.remove("active"); });
-      $("helpOverlay").addEventListener("click", function (e) { if (e.target === $("helpOverlay")) $("helpOverlay").classList.remove("active"); });
-
-      $("btnVersion").addEventListener("click", function () { $("changelogOverlay").classList.toggle("active"); });
-      $("closeChangelog").addEventListener("click", function () { $("changelogOverlay").classList.remove("active"); });
-      $("changelogOverlay").addEventListener("click", function (e) { if (e.target === $("changelogOverlay")) $("changelogOverlay").classList.remove("active"); });
+      ["A","B","C"].forEach(function(slotName, i){
+        $("btnSlot"+slotName).addEventListener("click", function(){ self._saveScenario(i); });
+      });
     }
 
     _render() {
       var self = this;
       var grid = this._shadowRoot.getElementById("projectsGrid");
       grid.innerHTML = "";
-      this._projects.forEach(function (prj, idx) {
+      this._projects.forEach(function(prj, idx){
         var card = document.createElement("div");
         card.className = "prj-card";
-        card.innerHTML = `
-          <div class="prj-head">
-            <div>
-              <div class="prj-title">${prj.name}</div>
-              <div class="prj-code">${prj.id} · Vida útil: ${prj.usefulLife}m · Inicio: ${prj.time}</div>
-            </div>
-            <span class="bu-badge">${prj.bu} · ${prj.buName}</span>
-          </div>
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>Unidades / Sprints:</span>
-              <strong id="lblUnits_${idx}">${prj.units} uds</strong>
-            </div>
-            <input type="range" min="0" max="${prj.maxUnits}" step="1" value="${prj.units}" data-idx="${idx}" data-type="units" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>Coste unitario:</span>
-              <strong id="lblCost_${idx}">${prj.unitCost} k€</strong>
-            </div>
-            <input type="range" min="10" max="${prj.maxCost}" step="5" value="${prj.unitCost}" data-idx="${idx}" data-type="cost" />
-          </div>
-          <div class="prj-metrics">
-            <div><div class="m-lbl">CAPEX</div><div class="m-val" id="mCapex_${idx}">0 k€</div></div>
-            <div><div class="m-lbl">Amort./mes</div><div class="m-val" id="mAmort_${idx}">0,00 k€</div></div>
-            <div><div class="m-lbl">Payback</div><div class="m-val" id="mPayback_${idx}">— m</div></div>
-            <div><div class="m-lbl">VAN</div><div class="m-val" id="mVan_${idx}">—</div></div>
-            <div><div class="m-lbl">TIR</div><div class="m-val" id="mTir_${idx}">—</div></div>
-          </div>
-        `;
+        card.innerHTML = '<div class="prj-head">'
+          + '<div><div class="prj-title">'+prj.name+'</div>'
+          + '<div class="prj-code">'+prj.id+' · Vida útil: '+prj.usefulLife+'m · '+(prj.buType==="digital"?"🔵 Digital IT":"🏢 Retail Físico")+'</div></div>'
+          + '<span class="bu-badge">'+prj.bu+' · '+prj.buName+'</span></div>'
+          + '<div class="slider-row"><div class="slider-label"><span>Unidades / Sprints:</span><strong id="lblUnits_'+idx+'">'+prj.units+' uds</strong></div>'
+          + '<input type="range" min="0" max="'+prj.maxUnits+'" step="1" value="'+prj.units+'" data-idx="'+idx+'" data-type="units"/></div>'
+          + '<div class="slider-row"><div class="slider-label"><span>Coste unitario:</span><strong id="lblCost_'+idx+'">'+prj.unitCost+' k€</strong></div>'
+          + '<input type="range" min="10" max="'+prj.maxCost+'" step="5" value="'+prj.unitCost+'" data-idx="'+idx+'" data-type="cost"/></div>'
+          + '<div class="prj-metrics">'
+          + '<div><div class="m-lbl">CAPEX</div><div class="m-val" id="mCapex_'+idx+'">0 k€</div></div>'
+          + '<div><div class="m-lbl">Amort./mes</div><div class="m-val" id="mAmort_'+idx+'">0,00 k€</div></div>'
+          + '<div><div class="m-lbl">Payback</div><div class="m-val" id="mPayback_'+idx+'">— m</div></div>'
+          + '<div><div class="m-lbl">VAN</div><div class="m-val" id="mVan_'+idx+'">—</div></div>'
+          + '<div><div class="m-lbl">TIR</div><div class="m-val" id="mTir_'+idx+'">—</div></div>'
+          + '</div>'
+          + '<div class="gateway-badge gate-neutral" id="mGateway_'+idx+'">—</div>';
         grid.appendChild(card);
       });
 
-      grid.querySelectorAll('input[type="range"]').forEach(function (slider) {
-        slider.addEventListener("input", function (e) {
-          var idx = Number(e.target.dataset.idx);
-          var type = e.target.dataset.type;
-          var val = Number(e.target.value);
+      grid.querySelectorAll('input[type="range"]').forEach(function(slider){
+        slider.addEventListener("input", function(e){
+          var idx = Number(e.target.dataset.idx), type = e.target.dataset.type, val = Number(e.target.value);
           if (type === "units") {
             self._projects[idx].units = val;
             self._shadowRoot.getElementById("lblUnits_" + idx).textContent = val + " uds";
@@ -639,264 +608,593 @@
           self._lastChangedProjectId = self._projects[idx].id;
           self._recalculate();
         });
-        slider.addEventListener("change", function () { self._dispatchSacEvent("onChange"); });
+        slider.addEventListener("change", function(){ self._dispatchSacEvent("onChange"); });
       });
-
       this._recalculate();
+    }
+
+    /* Monthly CFs for chart; annual CFs for NPV/IRR */
+    _buildMonthlyCfs(prj, params) {
+      var p = params || this._props;
+      var capex = prj.units * prj.unitCost;
+      var baseMonthlyCF = (prj.units * prj.ttvPerUnit * (1 - (p.riskFactor||0)) * (p.netMarginRate||0.12)) / 12;
+      var g = p.growthRate||0, rm = Math.max(0, p.rampUpMonths||0);
+      var months = [-capex];
+      for (var m = 1; m <= prj.usefulLife; m++) {
+        var year = Math.floor((m - 1) / 12);
+        var ramp = rm > 0 ? Math.min(1, m / rm) : 1;
+        months.push(baseMonthlyCF * Math.pow(1 + g, year) * ramp);
+      }
+      return months;
+    }
+    _buildCfs(prj, params) {
+      var monthly = this._buildMonthlyCfs(prj, params);
+      var capex = prj.units * prj.unitCost;
+      var years = Math.round(prj.usefulLife / 12);
+      var annual = [-capex];
+      for (var y = 0; y < years; y++) {
+        var sum = 0;
+        for (var mo = 1; mo <= 12; mo++) {
+          var idx = y * 12 + mo;
+          if (idx < monthly.length) sum += monthly[idx];
+        }
+        annual.push(sum);
+      }
+      return annual;
     }
 
     _recalculate() {
       var self = this;
-      var totalCapex = 0, totalAmort = 0, totalTtv = 0, totalVan = 0;
+      var dr = this._props.discountRate, target = this._props.paybackTarget;
+      var totalCapex = 0, totalAmort = 0, totalTtv = 0, totalVan = 0, totalOpex = 0;
+      var physicalCapex = 0, digitalCapex = 0;
       var wTirNum = 0, wTirDen = 0;
-      var target = this._props.paybackTarget;
 
-      this._projects.forEach(function (prj, idx) {
+      this._projects.forEach(function(prj, idx){
         var capex = prj.units * prj.unitCost;
         var amort = prj.usefulLife > 0 ? capex / prj.usefulLife : 0;
         var ttv = prj.units * prj.ttvPerUnit;
-        var annualMgn = ttv * self._props.netMarginRate;
-        var monthlyMgn = annualMgn / 12;
+        var cfs = self._buildCfs(prj);
+        var year1CF = cfs.length > 1 ? cfs[1] : 0;
+        var monthlyMgn = year1CF / 12;
         var payback = monthlyMgn > 0 ? capex / monthlyMgn : 0;
-        var years = Math.round(prj.usefulLife / 12);
-        var cfs = [-capex];
-        for (var y = 0; y < years; y++) cfs.push(annualMgn);
-        var van = capex > 0 ? calcNPV(cfs, self._props.discountRate) : 0;
-        var tir = (capex > 0 && annualMgn > 0) ? calcIRR(cfs) : NaN;
+        var van = capex > 0 ? calcNPV(cfs, dr) : 0;
+        var tir = (capex > 0 && year1CF > 0) ? calcIRR(cfs) : NaN;
+        var opexAnn = capex * self._props.opexRate;
 
-        totalCapex += capex; totalAmort += amort; totalTtv += ttv; totalVan += van;
+        totalCapex += capex; totalAmort += amort; totalTtv += ttv; totalVan += van; totalOpex += opexAnn;
+        if (prj.buType === "physical") physicalCapex += capex; else digitalCapex += capex;
         if (!isNaN(tir) && capex > 0) { wTirNum += tir * capex; wTirDen += capex; }
 
         var pbCls = payback === 0 ? "" : payback <= target ? "pb-ok" : payback <= target * 1.35 ? "pb-warn" : "pb-over";
-        var pbTxt = payback > 0 ? fmt(payback, 1) + " m" : "— m";
+        self._shadowRoot.getElementById("mCapex_"   + idx).textContent = fmt(capex) + " k€";
+        self._shadowRoot.getElementById("mAmort_"   + idx).textContent = fmt(amort, 2) + " k€";
+        self._shadowRoot.getElementById("mPayback_" + idx).innerHTML   = '<span class="' + pbCls + '">' + (payback > 0 ? fmt(payback,1) + " m" : "— m") + '</span>';
+        self._shadowRoot.getElementById("mVan_"     + idx).textContent = capex > 0 ? (van >= 0 ? "+" : "") + fmt(van,0) + " k€" : "—";
+        self._shadowRoot.getElementById("mTir_"     + idx).textContent = !isNaN(tir) ? fmt(tir*100,1) + "%" : "—";
 
-        self._shadowRoot.getElementById("mCapex_" + idx).textContent = fmt(capex) + " k€";
-        self._shadowRoot.getElementById("mAmort_" + idx).textContent = fmt(amort, 2) + " k€";
-        self._shadowRoot.getElementById("mPayback_" + idx).innerHTML = '<span class="' + pbCls + '">' + pbTxt + '</span>';
-        self._shadowRoot.getElementById("mVan_" + idx).textContent = capex > 0 ? (van >= 0 ? "+" : "") + fmt(van, 0) + " k€" : "—";
-        self._shadowRoot.getElementById("mTir_" + idx).textContent = !isNaN(tir) ? fmt(tir * 100, 1) + "%" : "—";
-      });
-
-      var totalNetMgn = totalTtv * this._props.netMarginRate;
-      var wPayback = totalNetMgn > 0 ? totalCapex / (totalNetMgn / 12) : 0;
-      var wTir = wTirDen > 0 ? wTirNum / wTirDen : NaN;
-      var delta = totalCapex - 1400;
-      var waccPct = fmt(this._props.discountRate * 100, 1);
-
-      this._shadowRoot.getElementById("kpiTotalCapex").textContent = fmt(totalCapex) + " k€";
-      this._shadowRoot.getElementById("kpiCapexDelta").textContent = delta === 0 ? "En línea con Budget Base" : "Desviación: " + (delta > 0 ? "+" : "") + fmt(delta) + " k€";
-      this._shadowRoot.getElementById("kpiTotalAmort").textContent = fmt(totalAmort, 2) + " k€";
-      this._shadowRoot.getElementById("kpiTotalTtv").textContent = fmt(totalTtv) + " k€";
-      this._shadowRoot.getElementById("kpiMargenNeto").textContent = "Margen Neto (" + fmt(this._props.netMarginRate * 100, 0) + "%): " + fmt(totalNetMgn, 0) + " k€";
-      this._shadowRoot.getElementById("kpiAvgPayback").textContent = fmt(wPayback, 1) + " meses";
-      this._shadowRoot.getElementById("kpiVanTotal").textContent = totalCapex > 0 ? (totalVan >= 0 ? "+" : "") + fmt(totalVan, 0) + " k€" : "—";
-      this._shadowRoot.getElementById("kpiVanSub").textContent = "WACC " + waccPct + "% · " + (totalVan >= 0 ? "Creación de valor" : "Destruye valor");
-      this._shadowRoot.getElementById("kpiTirTotal").textContent = !isNaN(wTir) ? fmt(wTir * 100, 1) + "%" : "—";
-      this._shadowRoot.getElementById("kpiTirSub").textContent = !isNaN(wTir) ? "Spread vs WACC: " + (wTir * 100 >= this._props.discountRate * 100 ? "+" : "") + fmt((wTir - this._props.discountRate) * 100, 1) + " pp" : "Calcula con unidades > 0";
-
-      var cap = this._props.budgetCap || 1500;
-      var realPct = (totalCapex / cap) * 100;
-      var fill = this._shadowRoot.getElementById("capProgressFill");
-      var stxt = this._shadowRoot.getElementById("capStatusText");
-      fill.style.width = Math.min(realPct, 100) + "%";
-      fill.classList.remove("warn", "over");
-      if (realPct > 100) {
-        fill.classList.add("over"); stxt.style.color = "#bb0000";
-        stxt.textContent = "EXCESO (+" + fmt(totalCapex - cap) + " k€ · " + realPct.toFixed(1) + "%)";
-      } else if (realPct >= 90) {
-        fill.classList.add("warn"); stxt.style.color = "#d98200";
-        stxt.textContent = "Cerca del límite (" + realPct.toFixed(1) + "%)";
-      } else {
-        stxt.style.color = "#107e3e";
-        stxt.textContent = "Dentro de Presupuesto (" + realPct.toFixed(1) + "%)";
-      }
-
-      this._renderChart();
-      if (this._scenarioA) this._renderScenarioComparison();
-      this._totals = { totalCapex: totalCapex, totalVan: totalVan, weightedTir: wTir };
-    }
-
-    _renderChart() {
-      var svg = this._shadowRoot.getElementById("capexChart");
-      var W = 700, H = 192, labelW = 188, rightPad = 82, barArea = W - labelW - rightPad;
-      var barH = 22, rowH = 44, topPad = 6;
-      var hasA = !!this._scenarioA;
-
-      var capB = this._projects.map(function (p) { return p.units * p.unitCost; });
-      var capA = hasA ? this._scenarioA.map(function (p) { return p.units * p.unitCost; }) : [];
-      var maxVal = Math.max.apply(null, capB.concat(capA).concat([100]));
-
-      var out = [];
-      this._projects.forEach(function (prj, idx) {
-        var y = topPad + idx * rowH;
-        var color = BU_COLORS[prj.bu] || "#555";
-        var wB = (capB[idx] / maxVal) * barArea;
-        var wA = hasA ? (capA[idx] / maxVal) * barArea : 0;
-        var shortName = prj.name.length > 28 ? prj.name.substring(0, 26) + "…" : prj.name;
-
-        out.push('<text x="' + (labelW - 7) + '" y="' + (y + barH / 2 + 4) + '" text-anchor="end" font-size="11" fill="#222b35" font-family="\'72\',sans-serif">' + shortName + '</text>');
-        out.push('<rect x="0" y="' + (y + 3) + '" width="34" height="16" rx="8" fill="' + color + '" opacity="0.15"/>');
-        out.push('<text x="17" y="' + (y + 14) + '" text-anchor="middle" font-size="9" fill="' + color + '" font-weight="700">' + prj.bu + '</text>');
-        out.push('<rect x="' + labelW + '" y="' + y + '" width="' + barArea + '" height="' + barH + '" rx="3" fill="#f0f4f8"/>');
-        if (hasA && wA > 0) out.push('<rect x="' + labelW + '" y="' + (y + 2) + '" width="' + wA + '" height="' + (barH - 4) + '" rx="2" fill="' + color + '" opacity="0.2"/>');
-        if (wB > 0) out.push('<rect x="' + labelW + '" y="' + y + '" width="' + wB + '" height="' + barH + '" rx="3" fill="' + color + '"/>');
-        out.push('<text x="' + (labelW + wB + 6) + '" y="' + (y + barH / 2 + 4) + '" font-size="11" fill="#0a2e5c" font-weight="700">' + fmt(capB[idx]) + ' k€</text>');
-        if (hasA) {
-          var diff = capB[idx] - capA[idx];
-          if (diff !== 0) {
-            var dc = diff > 0 ? "#bb0000" : "#107e3e";
-            out.push('<text x="' + (W - 4) + '" y="' + (y + barH / 2 + 4) + '" text-anchor="end" font-size="10" fill="' + dc + '">' + (diff > 0 ? "+" : "") + fmt(diff) + '</text>');
+        /* Gateway */
+        var gw = self._shadowRoot.getElementById("mGateway_" + idx);
+        if (gw) {
+          if (capex === 0) {
+            gw.textContent = "Sin inversión asignada"; gw.className = "gateway-badge gate-neutral";
+          } else {
+            var gOk1 = !isNaN(tir) && tir > dr + 0.05;
+            var gOk2 = payback > 0 && payback <= target;
+            var fails = [];
+            if (!gOk1) fails.push(!isNaN(tir) ? "TIR " + fmt(tir*100,1) + "% ≤ WACC+" + fmt((dr+0.05)*100,0) + "pp" : "TIR no calculable");
+            if (!gOk2) fails.push(payback > 0 ? "Payback " + fmt(payback,1) + "m > " + target + "m" : "Payback no calculable");
+            if (gOk1 && gOk2) {
+              gw.textContent = "✓ APROBADO — TIR y Payback superan criterios";
+              gw.className = "gateway-badge gate-ok";
+            } else if (!gOk1 && !gOk2) {
+              gw.textContent = "✗ EXCEDE LÍMITE — " + fails.join(" · ");
+              gw.className = "gateway-badge gate-fail";
+            } else {
+              gw.textContent = "⚠ REVISAR — " + fails.join(" · ");
+              gw.className = "gateway-badge gate-warn";
+            }
           }
         }
       });
 
-      var legY = H - 10;
-      out.push('<rect x="' + labelW + '" y="' + (legY - 10) + '" width="13" height="10" rx="2" fill="#14488a"/>');
-      out.push('<text x="' + (labelW + 17) + '" y="' + legY + '" font-size="10" fill="#444">Simulación (B)</text>');
-      if (hasA) {
-        out.push('<rect x="' + (labelW + 110) + '" y="' + (legY - 7) + '" width="13" height="6" rx="2" fill="#aaa" opacity="0.6"/>');
-        out.push('<text x="' + (labelW + 127) + '" y="' + legY + '" font-size="10" fill="#444">Escenario A</text>');
-      }
-      svg.innerHTML = out.join("");
-      this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = Escenario A · Columna derecha = Δ vs A" : "";
+      var nm = totalTtv * this._props.netMarginRate * (1 - this._props.riskFactor);
+      var wPayback = nm > 0 ? totalCapex / (nm / 12) : 0;
+      var wTir = wTirDen > 0 ? wTirNum / wTirDen : NaN;
+      var delta = totalCapex - 1400;
+      var physPct = totalCapex > 0 ? Math.round(physicalCapex / totalCapex * 100) : 50;
+      var digPct  = 100 - physPct;
+      var tcoAnn = (totalAmort * 12) + totalOpex;
+
+      this._shadowRoot.getElementById("kpiTotalCapex").textContent = fmt(totalCapex) + " k€";
+      this._shadowRoot.getElementById("kpiCapexDelta").textContent = delta === 0 ? "En línea con Budget Base" : (delta > 0 ? "+" : "") + fmt(delta) + " k€ vs Budget Base";
+      this._shadowRoot.getElementById("mixSegF").style.width = physPct + "%";
+      this._shadowRoot.getElementById("mixSegD").style.width = digPct + "%";
+      this._shadowRoot.getElementById("mixLblF").textContent = physPct + "% Físico";
+      this._shadowRoot.getElementById("mixLblD").textContent = digPct + "% Digital";
+      this._shadowRoot.getElementById("kpiTCO").textContent = fmt(tcoAnn, 0) + " k€/a";
+      this._shadowRoot.getElementById("kpiTCOsub").textContent = "Amort. " + fmt(totalAmort*12,0) + " + OPEX " + fmt(totalOpex,0) + " k€";
+      this._shadowRoot.getElementById("kpiTotalTtv").textContent = fmt(totalTtv) + " k€";
+      this._shadowRoot.getElementById("kpiMargenNeto").textContent = "Margen Neto (" + fmt(this._props.netMarginRate*100,0) + "%): " + fmt(nm,0) + " k€";
+      this._shadowRoot.getElementById("kpiAvgPayback").textContent = fmt(wPayback,1) + " meses";
+      this._shadowRoot.getElementById("kpiVanTotal").textContent = totalCapex > 0 ? (totalVan>=0?"+":"") + fmt(totalVan,0) + " k€" : "—";
+      this._shadowRoot.getElementById("kpiVanSub").textContent   = "WACC " + fmt(dr*100,1) + "% · " + (totalVan>=0?"Creación de valor":"Destruye valor");
+      this._shadowRoot.getElementById("kpiTirTotal").textContent = !isNaN(wTir) ? fmt(wTir*100,1) + "%" : "—";
+      this._shadowRoot.getElementById("kpiTirSub").textContent   = !isNaN(wTir) ? "Spread vs WACC: " + (wTir*100>=dr*100?"+":"") + fmt((wTir-dr)*100,1) + " pp" : "Calcula con unidades > 0";
+
+      var cap = this._props.budgetCap || 1500, pct = (totalCapex/cap)*100;
+      var fill = this._shadowRoot.getElementById("capProgressFill");
+      var stxt = this._shadowRoot.getElementById("capStatusText");
+      fill.style.width = Math.min(pct,100) + "%";
+      fill.classList.remove("warn","over");
+      if (pct > 100) { fill.classList.add("over"); stxt.style.color="#bb0000"; stxt.textContent="EXCESO (+" + fmt(totalCapex-cap) + " k€ · " + pct.toFixed(1) + "%)"; }
+      else if (pct >= 90) { fill.classList.add("warn"); stxt.style.color="#d98200"; stxt.textContent="Cerca del límite (" + pct.toFixed(1) + "%)"; }
+      else { stxt.style.color="#107e3e"; stxt.textContent="Dentro de Presupuesto (" + pct.toFixed(1) + "%)"; }
+
+      this._totals = { totalCapex, totalAmort, totalTtv, nm, totalVan, weightedTir:wTir, weightedPayback:wPayback, physicalCapex, digitalCapex, physPct, digPct, tcoAnn, totalOpex };
+
+      var self2 = this;
+      var savedCount = this._scenarios.filter(function(s){ return s!==null; }).length;
+      this._shadowRoot.getElementById("kpiScenarios").textContent = savedCount > 0 ? SLOT_NAMES.filter(function(n,i){ return self2._scenarios[i]!==null; }).join(", ") : "—";
+      this._shadowRoot.getElementById("kpiScenarioSub").textContent = savedCount > 0 ? "Escenarios guardados · ver comparativa" : "Pulsa A / B / C para guardar";
+
+      this._renderChart();
+      this._renderCashFlowChart();
+      this._renderPortfolioMatrix();
+      this._renderPLBridge();
+      if (savedCount > 0) { this._shadowRoot.getElementById("scenarioPanel").style.display=""; this._renderScenarioComparison(); }
     }
 
-    _saveScenarioA() {
-      this._scenarioA = JSON.parse(JSON.stringify(this._projects));
-      var totalA = this._scenarioA.reduce(function (s, p) { return s + p.units * p.unitCost; }, 0);
-      this._shadowRoot.getElementById("kpiScenarioCapex").textContent = fmt(totalA) + " k€";
-      this._shadowRoot.getElementById("kpiScenarioSub").textContent = "Guardado " + new Date().toLocaleTimeString("es-ES");
+    /* ── CAPEX bar chart ── */
+    _renderChart() {
+      var svg = this._shadowRoot.getElementById("capexChart");
+      var W=700,H=192,labelW=188,rightPad=82,barArea=W-labelW-rightPad;
+      var barH=22,rowH=44,topPad=6;
+      var hasA = !!this._scenarios[0];
+      var capB = this._projects.map(function(p){ return p.units*p.unitCost; });
+      var capA = hasA ? this._scenarios[0].projects.map(function(p){ return p.units*p.unitCost; }) : [];
+      var maxVal = Math.max.apply(null, capB.concat(capA).concat([100]));
+      var out = [];
+      this._projects.forEach(function(prj,idx){
+        var y=topPad+idx*rowH, color=BU_COLORS[prj.bu]||"#555";
+        var wB=(capB[idx]/maxVal)*barArea, wA=hasA?(capA[idx]/maxVal)*barArea:0;
+        var shortName = prj.name.length>28?prj.name.substring(0,26)+"…":prj.name;
+        out.push('<text x="'+(labelW-7)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="11" fill="#222b35" font-family="\'72\',sans-serif">'+shortName+'</text>');
+        out.push('<rect x="0" y="'+(y+3)+'" width="34" height="16" rx="8" fill="'+color+'" opacity="0.15"/>');
+        out.push('<text x="17" y="'+(y+14)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-weight="700">'+prj.bu+'</text>');
+        out.push('<rect x="'+labelW+'" y="'+y+'" width="'+barArea+'" height="'+barH+'" rx="3" fill="#f0f4f8"/>');
+        if (hasA && wA>0) out.push('<rect x="'+labelW+'" y="'+(y+2)+'" width="'+wA+'" height="'+(barH-4)+'" rx="2" fill="'+color+'" opacity="0.2"/>');
+        if (wB>0) out.push('<rect x="'+labelW+'" y="'+y+'" width="'+wB+'" height="'+barH+'" rx="3" fill="'+color+'"/>');
+        out.push('<text x="'+(labelW+wB+6)+'" y="'+(y+barH/2+4)+'" font-size="11" fill="#0a2e5c" font-weight="700">'+fmt(capB[idx])+' k€</text>');
+        if (hasA) {
+          var diff=capB[idx]-capA[idx];
+          if (diff!==0) { var dc=diff>0?"#bb0000":"#107e3e"; out.push('<text x="'+(W-4)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="10" fill="'+dc+'">'+(diff>0?"+":"")+fmt(diff)+'</text>'); }
+        }
+      });
+      var legY=H-10;
+      out.push('<rect x="'+labelW+'" y="'+(legY-10)+'" width="13" height="10" rx="2" fill="#14488a"/>');
+      out.push('<text x="'+(labelW+17)+'" y="'+legY+'" font-size="10" fill="#444">Simulación actual</text>');
+      if (hasA) {
+        out.push('<rect x="'+(labelW+120)+'" y="'+(legY-7)+'" width="13" height="6" rx="2" fill="#aaa" opacity="0.6"/>');
+        out.push('<text x="'+(labelW+137)+'" y="'+legY+'" font-size="10" fill="#444">Escenario A</text>');
+      }
+      svg.innerHTML = out.join("");
+      this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = Esc. A · Columna derecha = Δ vs A" : "";
+    }
+
+    /* ── Cash flow curves chart ── */
+    _renderCashFlowChart() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("cfChart");
+      if (!svg) return;
+      var W=700,H=210,padL=62,padR=18,padT=14,padB=36;
+      var cW=W-padL-padR, cH=H-padT-padB;
+      var maxMonths = Math.max.apply(null, this._projects.map(function(p){ return p.usefulLife; }).concat([12]));
+
+      var projectCurves = this._projects.map(function(prj){
+        var capex = prj.units * prj.unitCost;
+        if (capex === 0) return null;
+        var monthly = self._buildMonthlyCfs(prj);
+        var pts = [monthly[0]];
+        for (var m = 1; m <= maxMonths; m++) {
+          pts.push(pts[pts.length-1] + (m < monthly.length ? monthly[m] : 0));
+        }
+        var monthlyMgn0 = monthly.length > 1 ? monthly[1] : 0;
+        var paybackM = monthlyMgn0 > 0 ? Math.ceil(capex / monthlyMgn0) : null;
+        return { prj: prj, pts: pts, capex: capex, paybackM: paybackM };
+      }).filter(Boolean);
+
+      var scenACurves = [];
+      if (this._scenarios[0]) {
+        var scA = this._scenarios[0];
+        scA.projects.forEach(function(sprj) {
+          var capex = sprj.units * sprj.unitCost;
+          if (capex === 0) return;
+          var smonthly = self._buildMonthlyCfs(sprj, scA.params);
+          var spts = [smonthly[0]];
+          for (var m = 1; m <= maxMonths; m++) {
+            spts.push(spts[spts.length-1] + (m < smonthly.length ? smonthly[m] : 0));
+          }
+          scenACurves.push({ prj: sprj, pts: spts });
+        });
+      }
+
+      if (projectCurves.length === 0) {
+        svg.innerHTML = '<text x="350" y="105" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos — ajusta los sliders a valores > 0</text>';
+        return;
+      }
+
+      var allVals = [];
+      projectCurves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); });
+      scenACurves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); });
+      var yMin=Math.min.apply(null,allVals.concat([0])), yMax=Math.max.apply(null,allVals.concat([0]));
+      var yRange=(yMax-yMin)||1;
+      yMin-=yRange*0.07; yMax+=yRange*0.07; yRange=yMax-yMin;
+
+      var step = niceStep(yRange,5);
+      var gStart = Math.ceil(yMin/step)*step;
+
+      function xP(m){ return padL+(m/maxMonths)*cW; }
+      function yP(v){ return padT+cH-((v-yMin)/yRange)*cH; }
+
+      var out = [];
+
+      for (var gv=gStart; gv<=yMax+step*0.01; gv+=step) {
+        if (gv<yMin-step*0.01) continue;
+        var gy=yP(gv), isZ=Math.abs(gv)<step*0.01;
+        out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(padL+cW)+'" y2="'+gy+'" stroke="'+(isZ?"#6b8299":"#e9eef3")+'" stroke-width="'+(isZ?1.5:1)+'" '+(isZ?'':'stroke-dasharray="4,3"')+'/>');
+        var yLbl=Math.abs(gv)>=10000?fmt(gv/1000,1)+"M":fmt(gv,0);
+        out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?"#3b4a5c":"#8899aa")+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
+      }
+
+      var xTickStep=maxMonths<=24?6:12;
+      for (var m=0; m<=maxMonths; m+=xTickStep) {
+        var mx=xP(m);
+        out.push('<line x1="'+mx+'" y1="'+(padT+cH)+'" x2="'+mx+'" y2="'+(padT+cH+5)+'" stroke="#b0bec5" stroke-width="1"/>');
+        out.push('<text x="'+mx+'" y="'+(padT+cH+15)+'" text-anchor="middle" font-size="9" fill="#8899aa" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
+      }
+      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="#5b6b7c" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
+
+      /* Confidence bands ±10% */
+      projectCurves.forEach(function(d){
+        var color=BU_COLORS[d.prj.bu]||"#555";
+        var upper=d.pts.map(function(v){ return v*1.1; });
+        var lower=d.pts.map(function(v){ return v*0.9; });
+        var polyPts = upper.map(function(v,mi){ return xP(mi)+","+yP(v); }).concat(
+          lower.slice().reverse().map(function(v,mi){ return xP(lower.length-1-mi)+","+yP(v); })
+        ).join(" ");
+        out.push('<polygon points="'+polyPts+'" fill="'+color+'" opacity="0.08"/>');
+      });
+
+      /* Scenario A dashed lines */
+      scenACurves.forEach(function(d){
+        var color=BU_COLORS[d.prj.bu]||"#555";
+        var pts=d.pts.map(function(v,mi){ return xP(mi)+","+yP(v); }).join(" ");
+        out.push('<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.5"/>');
+      });
+
+      /* Current simulation curves */
+      projectCurves.forEach(function(d){
+        var color=BU_COLORS[d.prj.bu]||"#555";
+        var pts=d.pts.map(function(v,mi){ return xP(mi)+","+yP(v); }).join(" ");
+        out.push('<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>');
+        out.push('<circle cx="'+xP(0)+'" cy="'+yP(d.pts[0])+'" r="4" fill="'+color+'"/>');
+        if (d.paybackM && d.paybackM<=maxMonths && d.paybackM>0) {
+          var pbX=xP(d.paybackM), yZ=yP(0);
+          out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="5.5" fill="white" stroke="'+color+'" stroke-width="2"/>');
+          if (yZ-padT>18) {
+            out.push('<line x1="'+pbX+'" y1="'+(yZ-8)+'" x2="'+pbX+'" y2="'+(padT+2)+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>');
+            out.push('<text x="'+(pbX+4)+'" y="'+(padT+11)+'" font-size="8.5" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
+          }
+        }
+        var lastV=d.pts[d.pts.length-1], endX=xP(d.pts.length-1), endY=yP(lastV);
+        out.push('<circle cx="'+endX+'" cy="'+endY+'" r="4" fill="'+color+'"/>');
+        out.push('<text x="'+(endX+5)+'" y="'+(endY+4)+'" font-size="9" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+(lastV>=0?"+":"")+fmt(lastV,0)+'</text>');
+      });
+
+      svg.innerHTML = out.join("");
+
+      var legendEl = this._shadowRoot.getElementById("cfLegend");
+      if (legendEl) {
+        var legendHtml = projectCurves.map(function(d){
+          return '<div class="legend-item"><div class="legend-swatch" style="background:'+BU_COLORS[d.prj.bu]+'"></div>'+d.prj.name+'</div>';
+        }).join("");
+        if (scenACurves.length) legendHtml += '<div class="legend-item"><div class="legend-dash"></div>Escenario A</div>';
+        legendHtml += '<div class="legend-item"><div class="legend-swatch" style="background:#cdd9e5;border:none;height:8px;border-radius:3px;opacity:0.6;"></div>Banda confianza ±10%</div>';
+        legendEl.innerHTML = legendHtml;
+      }
+    }
+
+    /* ── Portfolio matrix ── */
+    _renderPortfolioMatrix() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("portfolioChart");
+      if (!svg) return;
+      var W=700,H=230,padL=68,padR=24,padT=22,padB=42;
+      var cW=W-padL-padR, cH=H-padT-padB;
+      var dr = this._props.discountRate;
+
+      var pts = this._projects.map(function(prj){
+        var capex=prj.units*prj.unitCost; if(capex===0) return null;
+        var cfs=self._buildCfs(prj);
+        var van=calcNPV(cfs,dr), tir=(cfs.length>1&&cfs[1]>0)?calcIRR(cfs):NaN;
+        return { prj: prj, capex: capex, van: van, tir: tir };
+      }).filter(Boolean);
+
+      if (!pts.length) { svg.innerHTML='<text x="350" y="115" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos</text>'; return; }
+
+      var validTirs=pts.filter(function(d){return !isNaN(d.tir);}).map(function(d){return d.tir*100;});
+      var xMax=validTirs.length>0?Math.max.apply(null,validTirs)*1.25:dr*100*3;
+      xMax=Math.max(xMax,dr*100*2,15);
+      var vans=pts.map(function(d){return d.van;});
+      var yMin=Math.min.apply(null,vans.concat([0])), yMax=Math.max.apply(null,vans.concat([0]));
+      var yRange=(yMax-yMin)||1;
+      yMin-=yRange*0.22; yMax+=yRange*0.22; yRange=yMax-yMin;
+      var maxCapex=Math.max.apply(null,pts.map(function(d){return d.capex;}));
+
+      function xP(t){ return padL+((t-0)/(xMax-0))*cW; }
+      function yP(v){ return padT+cH-((v-yMin)/yRange)*cH; }
+      function bR(c){ return 10+Math.sqrt(c/maxCapex)*28; }
+
+      var out=[], yStep=niceStep(yRange,5), ygS=Math.ceil(yMin/yStep)*yStep;
+      for (var yg=ygS; yg<=yMax+yStep*0.01; yg+=yStep) {
+        if (yg<yMin-yStep*0.01) continue;
+        var yGpos=yP(yg), isY0=Math.abs(yg)<yStep*0.01;
+        out.push('<line x1="'+padL+'" y1="'+yGpos+'" x2="'+(padL+cW)+'" y2="'+yGpos+'" stroke="'+(isY0?"#a0b4c8":"#e9eef3")+'" stroke-width="'+(isY0?1.5:1)+'" '+(isY0?'':'stroke-dasharray="4,3"')+'/>');
+        out.push('<text x="'+(padL-5)+'" y="'+(yGpos+4)+'" text-anchor="end" font-size="9" fill="'+(isY0?"#3b4a5c":"#8899aa")+'" font-family="\'72\',sans-serif">'+(Math.abs(yg)>=10000?fmt(yg/1000,1)+"M":fmt(yg,0))+'</text>');
+      }
+      var xStep=niceStep(xMax,6);
+      for (var xg=0; xg<=xMax+xStep*0.01; xg+=xStep) {
+        var xGpos=xP(xg); if(xGpos<padL||xGpos>padL+cW) continue;
+        out.push('<line x1="'+xGpos+'" y1="'+padT+'" x2="'+xGpos+'" y2="'+(padT+cH+5)+'" stroke="#e9eef3" stroke-width="1" stroke-dasharray="4,3"/>');
+        out.push('<text x="'+xGpos+'" y="'+(padT+cH+15)+'" text-anchor="middle" font-size="9" fill="#8899aa" font-family="\'72\',sans-serif">'+xg.toFixed(0)+'%</text>');
+      }
+      var waccX=xP(dr*100);
+      if (waccX>=padL&&waccX<=padL+cW) {
+        out.push('<line x1="'+waccX+'" y1="'+padT+'" x2="'+waccX+'" y2="'+(padT+cH)+'" stroke="#bb0000" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.75"/>');
+        out.push('<text x="'+(waccX+4)+'" y="'+(padT+11)+'" font-size="9" fill="#bb0000" font-weight="700" font-family="\'72\',sans-serif">WACC '+fmt(dr*100,1)+'%</text>');
+      }
+      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">TIR (%)</text>');
+      out.push('<text transform="rotate(-90,'+(padL-52)+','+(padT+cH/2)+')" x="'+(padL-52)+'" y="'+(padT+cH/2+4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">VAN (k€)</text>');
+
+      pts.forEach(function(d){
+        var color=BU_COLORS[d.prj.bu]||"#555", r=bR(d.capex);
+        var tirPct=!isNaN(d.tir)?d.tir*100:2;
+        var bx=Math.max(padL+r,Math.min(padL+cW-r,xP(tirPct)));
+        var by=Math.max(padT+r,Math.min(padT+cH-r,yP(d.van)));
+        out.push('<circle cx="'+bx+'" cy="'+by+'" r="'+r+'" fill="'+color+'" opacity="0.88"/>');
+        out.push('<text x="'+bx+'" y="'+(by-2)+'" text-anchor="middle" font-size="10.5" fill="white" font-weight="700" font-family="\'72\',sans-serif">'+d.prj.bu+'</text>');
+        out.push('<text x="'+bx+'" y="'+(by+10)+'" text-anchor="middle" font-size="8.5" fill="white" font-family="\'72\',sans-serif">'+(!isNaN(d.tir)?fmt(d.tir*100,1)+'%':'N/D')+'</text>');
+        var shortN=d.prj.name.length>22?d.prj.name.substring(0,20)+"…":d.prj.name;
+        out.push('<text x="'+bx+'" y="'+(by+r+12)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-family="\'72\',sans-serif">'+shortN+'</text>');
+        out.push('<text x="'+bx+'" y="'+(by+r+23)+'" text-anchor="middle" font-size="8.5" fill="#8899aa" font-family="\'72\',sans-serif">VAN: '+(d.van>=0?"+":"")+fmt(d.van,0)+' k€</text>');
+      });
+      svg.innerHTML=out.join("");
+    }
+
+    /* ── P&L Bridge table ── */
+    _renderPLBridge() {
+      var self = this;
+      var buGroups = {};
+      this._projects.forEach(function(prj){
+        if (!buGroups[prj.bu]) buGroups[prj.bu] = { bu:prj.bu, name:prj.buName, capex:0, amort:0, ttv:0, opex:0 };
+        var g = buGroups[prj.bu];
+        var capex=prj.units*prj.unitCost, amort=prj.usefulLife>0?capex/prj.usefulLife:0;
+        g.capex+=capex; g.amort+=amort; g.ttv+=prj.units*prj.ttvPerUnit; g.opex+=capex*self._props.opexRate;
+      });
+      var rows = Object.keys(buGroups).map(function(k){ return buGroups[k]; });
+      var totC=0,totA=0,totT=0,totO=0;
+      rows.forEach(function(r){ totC+=r.capex; totA+=r.amort; totT+=r.ttv; totO+=r.opex; });
+
+      var html = '<table class="pl-table"><thead><tr>'
+        + '<th>Unidad de Negocio</th>'
+        + '<th>CAPEX (k€)<span class="pl-dest">→ VECI_CAPEX</span></th>'
+        + '<th>Amort./mes (k€)<span class="pl-dest">→ VECI_FIN_PNL</span></th>'
+        + '<th>TTV Incr./año (k€)<span class="pl-dest">→ Presupuesto P×Q</span></th>'
+        + '<th>OPEX Inducido/año<span class="pl-dest">→ OPEX_DIRECTO</span></th>'
+        + '</tr></thead><tbody>';
+      rows.forEach(function(r){
+        html += '<tr><td>'+r.bu+' · '+r.name+'</td><td>'+fmt(r.capex)+'</td><td>'+fmt(r.amort,2)+'</td><td>'+fmt(r.ttv)+'</td><td>'+(self._props.opexRate>0?fmt(r.opex,0):"—")+'</td></tr>';
+      });
+      html += '<tr><td>TOTAL PORTFOLIO</td><td>'+fmt(totC)+'</td><td>'+fmt(totA,2)+'</td><td>'+fmt(totT)+'</td><td>'+(this._props.opexRate>0?fmt(totO,0):"—")+'</td></tr>';
+      html += '</tbody></table>';
+      this._shadowRoot.getElementById("plBridgeContainer").innerHTML = html;
+    }
+
+    /* ── Executive brief ── */
+    _openBrief() {
+      var text = this._generateBrief();
+      this._shadowRoot.getElementById("briefText").textContent = text;
+      this._shadowRoot.getElementById("briefOverlay").classList.add("active");
+    }
+    _copyBrief() {
+      var text = this._shadowRoot.getElementById("briefText").textContent;
+      var el = document.createElement("textarea");
+      el.value = text; document.body.appendChild(el); el.select();
+      document.execCommand("copy"); document.body.removeChild(el);
+      this._showToast("Resumen Ejecutivo copiado al portapapeles");
+    }
+    _generateBrief() {
+      var t = this._totals, dr = this._props.discountRate;
+      var capLabel = t.totalCapex <= this._props.budgetCap
+        ? (this._props.budgetCap - t.totalCapex === 0 ? "ajustado al Budget Cap" : fmt(this._props.budgetCap - t.totalCapex) + " k€ bajo el Budget Cap de " + fmt(this._props.budgetCap) + " k€")
+        : "+" + fmt(t.totalCapex - this._props.budgetCap) + " k€ por encima del Budget Cap de " + fmt(this._props.budgetCap) + " k€";
+
+      var rampLabel = this._props.rampUpMonths === 0 ? "inmediata (100% desde mes 1)" : "rampa de maduración de " + this._props.rampUpMonths + " meses";
+      var opexNote  = this._props.opexRate > 0 ? "\nEl OPEX recurrente inducido ("+fmt(this._props.opexRate*100,0)+"%/año sobre CAPEX) alcanza "+fmt(t.totalOpex,0)+" k€/año, elevando el TCO total anual a "+fmt(t.tcoAnn,0)+" k€." : "";
+
+      var lines = [
+        "RESUMEN EJECUTIVO — VECI CAPEX Investment Simulator v" + VERSION,
+        "Fecha: " + new Date().toLocaleDateString("es-ES") + " · Preparado por: SAP Analytics Cloud / VECI_CAPEX",
+        "",
+        "INVERSIÓN SIMULADA",
+        "La simulación actual requiere " + fmt(t.totalCapex) + " k€ de CAPEX total (" + capLabel + "), con un mix estratégico de " + t.physPct + "% Retail Físico (BU1) y " + t.digPct + "% Transformación Digital (BU3/BU4).",
+        opexNote,
+        "",
+        "RETORNO FINANCIERO (WACC " + fmt(dr*100,1) + "%)",
+        "• VAN Total @ " + fmt(dr*100,1) + "% WACC: " + (t.totalVan>=0?"+":"") + fmt(t.totalVan,0) + " k€  → " + (t.totalVan>=0?"Creación de valor para VECI":"Destruye valor — revisar hipótesis"),
+        "• TIR Media Ponderada: " + (!isNaN(t.weightedTir) ? fmt(t.weightedTir*100,1)+"% (spread vs WACC: "+(t.weightedTir*100>=dr*100?"+":"")+fmt((t.weightedTir-dr)*100,1)+" pp)" : "No calculable"),
+        "• Payback Medio Ponderado: " + fmt(t.weightedPayback,1) + " meses (objetivo: " + this._props.paybackTarget + " m)",
+        "• TTV Incremental Anual: " + fmt(t.totalTtv) + " k€ → Margen Neto Estimado: " + fmt(t.nm,0) + " k€",
+        "• Perfil de desembolso y maduración: " + rampLabel,
+      ];
+
+      var self = this;
+      var savedSlots = this._scenarios.map(function(s,i){ return s?{s:s,i:i}:null; }).filter(Boolean);
+      if (savedSlots.length > 0) {
+        lines.push("", "COMPARATIVA CON ESCENARIOS GUARDADOS");
+        savedSlots.forEach(function(x) {
+          var sc = x.s, tot = self._calcTotals(sc.projects, sc.params);
+          var dCap = t.totalCapex - tot.totalCapex, dVan = t.totalVan - tot.totalVan;
+          var dTir = !isNaN(t.weightedTir)&&!isNaN(tot.weightedTir)?(t.weightedTir-tot.weightedTir)*100:null;
+          lines.push("vs " + sc.name + " (guardado: " + sc.savedAt + "):");
+          lines.push("  CAPEX: " + (dCap>0?"+":"") + fmt(dCap) + " k€  ·  VAN: " + (dVan>=0?"+":"") + fmt(dVan,0) + " k€" + (dTir!==null?"  ·  TIR: "+(dTir>=0?"+":"")+fmt(dTir,1)+" pp":""));
+        });
+      }
+
+      var approved = 0, total = 0;
+      this._projects.forEach(function(prj) {
+        var capex=prj.units*prj.unitCost; if(capex===0) return; total++;
+        var cfs=self._buildCfs(prj), year1CF=cfs.length>1?cfs[1]:0, monthlyMgn=year1CF/12;
+        var payback=monthlyMgn>0?capex/monthlyMgn:0, tir=calcIRR(cfs);
+        if (!isNaN(tir)&&tir>dr+0.05&&payback>0&&payback<=self._props.paybackTarget) approved++;
+      });
+      lines.push("", "CRITERIOS DE APROBACIÓN (Investment Gateways)");
+      lines.push("• " + approved + " de " + total + " proyectos superan TIR > WACC+" + fmt((dr+0.05)*100,0) + "pp y Payback ≤ " + this._props.paybackTarget + " meses.");
+      lines.push("• Presupuesto: " + (t.totalCapex <= this._props.budgetCap ? "✓ Dentro del Budget Cap" : "✗ EXCEDE el Budget Cap en " + fmt(t.totalCapex-this._props.budgetCap) + " k€"));
+
+      return lines.join("\n");
+    }
+
+    /* ── Save scenario ── */
+    _saveScenario(slotIdx) {
+      var slotName = SLOT_NAMES[slotIdx];
+      this._scenarios[slotIdx] = { name:"Escenario "+slotName, projects:JSON.parse(JSON.stringify(this._projects)), params:Object.assign({},this._props), savedAt:new Date().toLocaleTimeString("es-ES") };
+      var btn = this._shadowRoot.getElementById("btnSlot"+slotName);
+      btn.classList.add("saved"); btn.textContent = "✓"+slotName;
       this._shadowRoot.getElementById("scenarioPanel").style.display = "";
-      var btn = this._shadowRoot.getElementById("btnSaveScenarioA");
-      btn.classList.add("saved"); btn.textContent = "✓ Escenario A";
       this._renderScenarioComparison();
       this._renderChart();
-      this._showToast("Escenario A guardado. Modifica los sliders para comparar.");
+      this._renderCashFlowChart();
+      this._showToast("Escenario " + slotName + " guardado — modifica para comparar");
     }
 
     _renderScenarioComparison() {
-      if (!this._scenarioA) return;
-      var totA = this._calcTotals(this._scenarioA);
-      var totB = this._calcTotals(this._projects);
+      var self = this;
+      var savedSlots = this._scenarios.map(function(s,i){return s?{s:s,i:i}:null;}).filter(Boolean);
+      if (!savedSlots.length) return;
+      var simTotals = this._calcTotals(this._projects, this._props);
+      var colData = savedSlots.map(function(x){ return { label:x.s.name, totals:self._calcTotals(x.s.projects,x.s.params), color:SLOT_COLORS[x.i] }; });
+
       var rows = [
-        { label:"CAPEX Total (k€)",    a:totA.totalCapex,     b:totB.totalCapex,     d:0, pos:false },
-        { label:"Amort. Mensual (k€)", a:totA.totalAmort,     b:totB.totalAmort,     d:2, pos:false },
-        { label:"TTV Anual Est. (k€)", a:totA.totalTtv,       b:totB.totalTtv,       d:0, pos:true  },
-        { label:"Margen Neto (k€)",    a:totA.totalNetMargin, b:totB.totalNetMargin, d:0, pos:true  },
-        { label:"Payback Medio (m)",   a:totA.weightedPayback,b:totB.weightedPayback,d:1, pos:false },
-        { label:"VAN Total (k€)",      a:totA.totalVan,       b:totB.totalVan,       d:0, pos:true  },
-        { label:"TIR Media (%)",       a:isNaN(totA.weightedTir)?null:totA.weightedTir*100, b:isNaN(totB.weightedTir)?null:totB.weightedTir*100, d:1, pos:true, pct:true }
+        { key:"totalCapex",     label:"CAPEX Total (k€)",    d:0, pos:false },
+        { key:"totalAmort",     label:"Amort. Mensual (k€)", d:2, pos:false },
+        { key:"totalTtv",       label:"TTV Anual Est. (k€)", d:0, pos:true  },
+        { key:"totalNetMargin", label:"Margen Neto (k€)",    d:0, pos:true  },
+        { key:"weightedPayback",label:"Payback Medio (m)",         d:1, pos:false },
+        { key:"totalVan",       label:"VAN Total (k€)",      d:0, pos:true  },
+        { key:"tirPct",         label:"TIR Media (%)",             d:1, pos:true,  pct:true }
       ];
-      var html = '<table class="scenario-table"><thead><tr><th>Métrica</th><th>Escenario A</th><th>Simulación (B)</th><th>Δ (B − A)</th></tr></thead><tbody>';
-      rows.forEach(function (row) {
-        var aS = row.a == null ? "—" : fmt(Math.abs(row.a), row.d) + (row.pct ? "%" : "");
-        var bS = row.b == null ? "—" : fmt(Math.abs(row.b), row.d) + (row.pct ? "%" : "");
-        var diff = (row.b == null || row.a == null) ? null : row.b - row.a;
-        var cls = "delta-neut", dS = "—";
-        if (diff !== null && diff !== 0) {
-          var better = row.pos ? diff > 0 : diff < 0;
-          cls = better ? "delta-pos" : "delta-neg";
-          dS = (diff > 0 ? "+" : "") + fmt(Math.abs(diff), row.d) + (row.pct ? "%" : "") + " " + (better ? "▲" : "▼");
+      colData.forEach(function(c){ c.totals.tirPct = isNaN(c.totals.weightedTir)?null:c.totals.weightedTir*100; });
+      simTotals.tirPct = isNaN(simTotals.weightedTir)?null:simTotals.weightedTir*100;
+
+      var th = '<th>Métrica</th>' + colData.map(function(c){ return '<th style="color:'+c.color+'">'+c.label+'</th>'; }).join("") + '<th>Sim. Actual</th>';
+      var tbody = rows.map(function(row){
+        var cells = colData.map(function(c){
+          var v=c.totals[row.key]; return '<td style="color:#5b6b7c;">'+(v==null?"—":fmt(Math.abs(v),row.d)+(row.pct?"%":""))+'</td>';
+        }).join("");
+        var sv=simTotals[row.key];
+        var simCell='<td style="font-weight:700;color:#0a2e5c;">'+(sv==null?"—":fmt(Math.abs(sv),row.d)+(row.pct?"%":""))+'</td>';
+        if (colData.length>0) {
+          var refV=colData[0].totals[row.key];
+          if (sv!=null&&refV!=null&&sv!==refV) {
+            var diff=sv-refV, better=row.pos?diff>0:diff<0;
+            simCell='<td class="'+(better?"delta-pos":"delta-neg")+'">'+(diff>0?"+":"")+fmt(Math.abs(diff),row.d)+(row.pct?"%":"")+" "+(better?"▲":"▼")+'</td>';
+          }
         }
-        html += '<tr><td class="metric-label">' + row.label + '</td><td class="val-a">' + aS + '</td><td class="val-b">' + bS + '</td><td class="' + cls + '">' + dS + '</td></tr>';
-      });
-      html += '</tbody></table>';
-      this._shadowRoot.getElementById("scenarioTableContainer").innerHTML = html;
+        return '<tr><td class="metric-label">'+row.label+'</td>'+cells+simCell+'</tr>';
+      }).join("");
+
+      this._shadowRoot.getElementById("scenarioTableContainer").innerHTML = '<table class="scenario-table"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
+      this._shadowRoot.getElementById("scenarioHeader").textContent = "Comparativa: " + savedSlots.map(function(x){return x.s.name;}).join(", ") + " vs Simulación actual";
     }
 
-    _calcTotals(projects) {
-      var totalCapex = 0, totalAmort = 0, totalTtv = 0, totalVan = 0, wN = 0, wD = 0;
-      var nmr = this._props.netMarginRate, dr = this._props.discountRate;
-      projects.forEach(function (prj) {
-        var capex = prj.units * prj.unitCost;
-        var amort = prj.usefulLife > 0 ? capex / prj.usefulLife : 0;
-        var ttv = prj.units * prj.ttvPerUnit;
-        var am = ttv * nmr;
-        var years = Math.round(prj.usefulLife / 12);
-        var cfs = [-capex]; for (var y = 0; y < years; y++) cfs.push(am);
-        var van = capex > 0 ? calcNPV(cfs, dr) : 0;
-        var tir = (capex > 0 && am > 0) ? calcIRR(cfs) : NaN;
-        totalCapex += capex; totalAmort += amort; totalTtv += ttv; totalVan += van;
-        if (!isNaN(tir) && capex > 0) { wN += tir * capex; wD += capex; }
+    _calcTotals(projects, params) {
+      var p=params||this._props, totalCapex=0,totalAmort=0,totalTtv=0,totalVan=0,wN=0,wD=0;
+      projects.forEach(function(prj){
+        var capex=prj.units*prj.unitCost, amort=prj.usefulLife>0?capex/prj.usefulLife:0, ttv=prj.units*prj.ttvPerUnit;
+        var cfs=[-capex], baseMonthly=(ttv*(1-(p.riskFactor||0))*(p.netMarginRate||0.12))/12, g=p.growthRate||0, rm=p.rampUpMonths||0, years=Math.round(prj.usefulLife/12);
+        for (var y=1;y<=years;y++){ var ySum=0; for(var mo=1;mo<=12;mo++){ var m=(y-1)*12+mo; ySum+=baseMonthly*Math.pow(1+g,y-1)*(rm>0?Math.min(1,m/rm):1); } cfs.push(ySum); }
+        var van=capex>0?calcNPV(cfs,p.discountRate||0.08):0, tir=(capex>0&&cfs.length>1&&cfs[1]>0)?calcIRR(cfs):NaN;
+        totalCapex+=capex; totalAmort+=amort; totalTtv+=ttv; totalVan+=van;
+        if (!isNaN(tir)&&capex>0){ wN+=tir*capex; wD+=capex; }
       });
-      var nm = totalTtv * nmr;
-      return { totalCapex:totalCapex, totalAmort:totalAmort, totalTtv:totalTtv, totalNetMargin:nm, totalVan:totalVan, weightedTir:wD>0?wN/wD:NaN, weightedPayback:nm>0?totalCapex/(nm/12):0 };
+      var nm=totalTtv*(1-(p.riskFactor||0))*(p.netMarginRate||0.12);
+      return { totalCapex: totalCapex, totalAmort: totalAmort, totalTtv: totalTtv, totalNetMargin: nm, totalVan: totalVan, weightedTir: wD>0?wN/wD:NaN, weightedPayback: nm>0?totalCapex/(nm/12):0 };
     }
 
     _exportToCSV() {
-      var now = new Date().toLocaleDateString("es-ES");
-      var totB = this._calcTotals(this._projects);
-      var dr = this._props.discountRate;
-      var lines = ['"VECI CAPEX Investment Simulator v' + VERSION + ' · Exportado: ' + now + '"', '""',
-        '"Proyecto","BU","Unidades","Coste Unit (k€)","CAPEX (k€)","Amort. Mensual (k€)","TTV Anual (k€)","Payback (m)","VAN (k€)","TIR (%)"'];
-      this._projects.forEach(function (prj) {
-        var c = prj.units * prj.unitCost, am = prj.usefulLife > 0 ? (c / prj.usefulLife).toFixed(2) : "0";
-        var t = prj.units * prj.ttvPerUnit, annM = t * this._props.netMarginRate, mM = annM / 12;
-        var pb = mM > 0 ? (c / mM).toFixed(1) : "—";
-        var years = Math.round(prj.usefulLife / 12), cfs = [-c];
-        for (var y = 0; y < years; y++) cfs.push(annM);
-        var van = c > 0 ? calcNPV(cfs, dr).toFixed(0) : "—";
-        var tir = (c > 0 && annM > 0) ? (calcIRR(cfs) * 100).toFixed(1) + "%" : "—";
-        lines.push('"' + prj.name + '","' + prj.bu + ' ' + prj.buName + '","' + prj.units + '","' + prj.unitCost + '","' + c + '","' + am + '","' + t + '","' + pb + '","' + van + '","' + tir + '"');
-      }, this);
-      lines.push('""', '"KPI","Simulación (B)"',
-        '"CAPEX Total (k€)","' + totB.totalCapex + '"',
-        '"Amort. Mensual (k€)","' + totB.totalAmort.toFixed(2) + '"',
-        '"TTV Anual (k€)","' + totB.totalTtv + '"',
-        '"Margen Neto (k€)","' + totB.totalNetMargin.toFixed(0) + '"',
-        '"Payback Medio (m)","' + totB.weightedPayback.toFixed(1) + '"',
-        '"VAN Total (k€)","' + totB.totalVan.toFixed(0) + '"',
-        '"TIR Media (%)","' + (!isNaN(totB.weightedTir) ? (totB.weightedTir*100).toFixed(1)+"%" : "—") + '"');
-      if (this._scenarioA) {
-        var totA = this._calcTotals(this._scenarioA);
-        lines.push('""', '"Comparativa","A","B","Δ"',
-          '"CAPEX Total (k€)","' + totA.totalCapex + '","' + totB.totalCapex + '","' + (totB.totalCapex - totA.totalCapex) + '"',
-          '"TTV Anual (k€)","' + totA.totalTtv + '","' + totB.totalTtv + '","' + (totB.totalTtv - totA.totalTtv) + '"',
-          '"VAN Total (k€)","' + totA.totalVan.toFixed(0) + '","' + totB.totalVan.toFixed(0) + '","' + (totB.totalVan - totA.totalVan).toFixed(0) + '"');
-      }
-      lines.push('""', '"Parámetros","Valor"',
-        '"Budget Cap (k€)","' + this._props.budgetCap + '"',
-        '"WACC (%)","' + (dr*100).toFixed(1) + '"',
-        '"Payback Objetivo (m)","' + this._props.paybackTarget + '"',
-        '"Margen Neto/TTV (%)","' + (this._props.netMarginRate*100).toFixed(0) + '"');
-      var blob = new Blob(["﻿" + lines.join("\n")], { type:"text/csv;charset=utf-8;" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url; a.download = "VECI_CAPEX_" + new Date().toISOString().slice(0,10) + ".csv";
+      var self=this, now=new Date().toLocaleDateString("es-ES"), t=this._totals;
+      var lines=['"VECI CAPEX Investment Simulator v'+VERSION+' · Exportado: '+now+'"','""','"Proyecto","BU","Unidades","Coste Unit (k€)","CAPEX (k€)","Amort. Mensual (k€)","TTV Anual (k€)","OPEX Inducido/año (k€)","Payback (m)","VAN (k€)","TIR (%)"'];
+      this._projects.forEach(function(prj){
+        var c=prj.units*prj.unitCost, am=(prj.usefulLife>0?c/prj.usefulLife:0).toFixed(2);
+        var cfs=self._buildCfs(prj), year1CF=cfs.length>1?cfs[1]:0, mM=year1CF/12;
+        var pb=mM>0?(c/mM).toFixed(1):"—", van=c>0?calcNPV(cfs,self._props.discountRate).toFixed(0):"—";
+        var tir=(c>0&&year1CF>0)?(calcIRR(cfs)*100).toFixed(1)+"%":"—";
+        var opex=(c*self._props.opexRate).toFixed(0);
+        lines.push('"'+prj.name+'","'+prj.bu+' '+prj.buName+'","'+prj.units+'","'+prj.unitCost+'","'+c+'","'+am+'","'+(prj.units*prj.ttvPerUnit)+'","'+opex+'","'+pb+'","'+van+'","'+tir+'"');
+      });
+      lines.push('""','"KPI","Simulación actual"',
+        '"CAPEX Total (k€)","'+t.totalCapex+'"','"VAN Total (k€)","'+(t.totalVan||0).toFixed(0)+'"',
+        '"TIR Media (%)","'+(!isNaN(t.weightedTir)?(t.weightedTir*100).toFixed(1)+"%":"—")+'"',
+        '"Payback Medio (m)","'+(t.weightedPayback||0).toFixed(1)+'"',
+        '"TCO Anual (k€)","'+(t.tcoAnn||0).toFixed(0)+'"',
+        '"Mix Físico (%)","'+(t.physPct||0)+'"');
+      lines.push('""','"Parámetros","Valor"',
+        '"WACC (%)","'+(this._props.discountRate*100).toFixed(1)+'"',
+        '"Payback Objetivo (m)","'+this._props.paybackTarget+'"',
+        '"Margen Neto/TTV (%)","'+(this._props.netMarginRate*100).toFixed(0)+'"',
+        '"Budget Cap (k€)","'+this._props.budgetCap+'"',
+        '"Crec. TTV (%/año)","'+(this._props.growthRate*100).toFixed(1)+'"',
+        '"Factor Riesgo (%)","'+(this._props.riskFactor*100).toFixed(0)+'"',
+        '"OPEX Recurrente (%)","'+(this._props.opexRate*100).toFixed(0)+'"',
+        '"Rampa Maduración (m)","'+this._props.rampUpMonths+'"');
+      var blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
+      var url=URL.createObjectURL(blob), a=document.createElement("a");
+      a.href=url; a.download="VECI_CAPEX_"+new Date().toISOString().slice(0,10)+".csv";
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
       this._showToast("CSV exportado correctamente");
     }
 
     _showToast(msg) {
-      var t = this._shadowRoot.getElementById("toastMsg");
-      t.textContent = msg; t.classList.add("show");
-      setTimeout(function () { t.classList.remove("show"); }, 2800);
+      var t=this._shadowRoot.getElementById("toastMsg");
+      t.textContent=msg; t.classList.add("show");
+      setTimeout(function(){ t.classList.remove("show"); }, 2800);
     }
     _dispatchSacEvent(eventName) {
-      this.dispatchEvent(new CustomEvent(eventName, { detail:{ projectId:this._lastChangedProjectId } }));
+      this.dispatchEvent(new CustomEvent(eventName,{detail:{projectId:this._lastChangedProjectId}}));
     }
 
     /* ── SAC Scripting methods ── */
     getLastChangedProjectId() { return this._lastChangedProjectId; }
-    getProjectUnits(id)      { var p = this._projects.find(function(x){return x.id===id;}); return p ? p.units : 0; }
-    getProjectUnitCost(id)   { var p = this._projects.find(function(x){return x.id===id;}); return p ? p.unitCost : 0; }
-    getTotalCapex()          { return this._projects.reduce(function(a,p){return a+p.units*p.unitCost;}, 0); }
+    getProjectUnits(id)      { var p=this._projects.find(function(x){return x.id===id;}); return p?p.units:0; }
+    getProjectUnitCost(id)   { var p=this._projects.find(function(x){return x.id===id;}); return p?p.unitCost:0; }
+    getTotalCapex()          { return this._projects.reduce(function(a,p){return a+p.units*p.unitCost;},0); }
     getProjectVAN(id) {
-      var p = this._projects.find(function(x){return x.id===id;}); if (!p) return 0;
-      var c=p.units*p.unitCost, am=p.units*p.ttvPerUnit*this._props.netMarginRate, years=Math.round(p.usefulLife/12);
-      var cfs=[-c]; for(var y=0;y<years;y++) cfs.push(am);
-      return c > 0 ? calcNPV(cfs, this._props.discountRate) : 0;
+      var p=this._projects.find(function(x){return x.id===id;}); if(!p||p.units*p.unitCost===0) return 0;
+      return calcNPV(this._buildCfs(p), this._props.discountRate);
     }
     getProjectTIR(id) {
-      var p = this._projects.find(function(x){return x.id===id;}); if (!p) return 0;
-      var c=p.units*p.unitCost, am=p.units*p.ttvPerUnit*this._props.netMarginRate;
-      if (c<=0||am<=0) return 0;
-      var years=Math.round(p.usefulLife/12), cfs=[-c]; for(var y=0;y<years;y++) cfs.push(am);
-      var tir=calcIRR(cfs); return isNaN(tir) ? 0 : tir;
+      var p=this._projects.find(function(x){return x.id===id;}); if(!p) return 0;
+      var cfs=this._buildCfs(p); if(cfs[0]>=0||cfs.length<2||cfs[1]<=0) return 0;
+      var tir=calcIRR(cfs); return isNaN(tir)?0:tir;
     }
-    getScenarioACapex() { return this._scenarioA ? this._scenarioA.reduce(function(a,p){return a+p.units*p.unitCost;},0) : 0; }
-    getTotalVAN()       { return this._totals ? this._totals.totalVan : 0; }
-    getWeightedTIR()    { return (this._totals && !isNaN(this._totals.weightedTir)) ? this._totals.weightedTir : 0; }
+    getScenarioCapex(slotIdx) { var s=this._scenarios[slotIdx||0]; return s?s.projects.reduce(function(a,p){return a+p.units*p.unitCost;},0):0; }
+    getScenarioACapex() { return this.getScenarioCapex(0); }
+    getScenarioBCapex() { return this.getScenarioCapex(1); }
+    getScenarioCCapex() { return this.getScenarioCapex(2); }
+    getTotalVAN()       { return this._totals?this._totals.totalVan||0:0; }
+    getWeightedTIR()    { return (this._totals&&!isNaN(this._totals.weightedTir))?this._totals.weightedTir:0; }
   }
 
   customElements.define("com-veci-capex-simulator", VeciCapexSimulatorV2);

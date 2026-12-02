@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "Simulador interactivo de inversiones CAPEX (Oficinas, Corners, Web, API XML) con VAN/TIR, comparador de escenarios A vs B, gráfica SVG y exportación CSV. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
+  "description": "Simulador interactivo de inversiones CAPEX con VAN/TIR, curvas de flujo de caja, matriz VAN vs TIR, variables de análisis (crecimiento TTV + factor riesgo), comparador multi-escenario A/B/C, gateway de criterios de aprobación y exportación CSV. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
@@ -36,6 +36,26 @@
       "type": "number",
       "description": "Umbral de payback objetivo en meses para el semáforo verde/ámbar/rojo",
       "default": 18
+    },
+    "growthRate": {
+      "type": "number",
+      "description": "Tasa de crecimiento anual del TTV (ej. 0.05 = 5%/año). Hace las curvas de caja no lineales.",
+      "default": 0
+    },
+    "riskFactor": {
+      "type": "number",
+      "description": "Factor de riesgo / haircut sobre TTV estimado (ej. 0.1 = 10% de descuento conservador)",
+      "default": 0
+    },
+    "opexRate": {
+      "type": "number",
+      "description": "OPEX recurrente inducido como % del CAPEX por año (ej. 0.15 = 15% para IT, 0.04 para obra civil). Se suma al coste de amortización en el TCO.",
+      "default": 0
+    },
+    "rampUpMonths": {
+      "type": "number",
+      "description": "Meses de rampa de maduración comercial: 0 = Inmediata, 6 = Estándar, 12 = Gradual. Modela que un proyecto no genera el 100% del TTV desde el día 1.",
+      "default": 0
     }
   },
   "methods": {
@@ -78,6 +98,14 @@
     "getScenarioACapex": {
       "returnType": "number",
       "description": "Devuelve el CAPEX total del Escenario A guardado (0 si no hay escenario guardado)"
+    },
+    "getScenarioBCapex": {
+      "returnType": "number",
+      "description": "Devuelve el CAPEX total del Escenario B guardado (0 si no hay escenario guardado)"
+    },
+    "getScenarioCCapex": {
+      "returnType": "number",
+      "description": "Devuelve el CAPEX total del Escenario C guardado (0 si no hay escenario guardado)"
     },
     "getTotalVAN": {
       "returnType": "number",

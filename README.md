@@ -1,38 +1,40 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v2.0.0**
+**SAP Analytics Cloud Custom Widget — v2.1.0**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
 
 ---
 
-## Características v2.0.0
+## Características v2.1.0
 
 | Funcionalidad | Descripción |
 |---|---|
 | **Sliders interactivos** | Unidades/sprints y coste unitario por proyecto en tiempo real |
 | **Control presupuestario** | Barra verde/ámbar/rojo vs techo aprobado configurable |
-| **KPIs ejecutivos** | CAPEX Total, Amortización Mensual, TTV Anual, Payback Medio |
+| **KPIs ejecutivos** | CAPEX Total con mix Físico/Digital, TCO, TTV Anual, Payback Medio |
 | **VAN / TIR** | Valor Actual Neto y TIR por proyecto y para el portfolio |
-| **Semáforo de payback** | Verde/ámbar/rojo por proyecto vs objetivo configurable |
-| **Comparador escenarios A vs B** | Guarda un snapshot y compara deltas automáticamente |
-| **Gráfica SVG nativa** | CAPEX por proyecto y BU, sin dependencias externas |
-| **Exportación CSV** | Métricas, escenarios y parámetros en un solo archivo |
-| **Panel de ayuda** | Documentación contextual accesible desde el widget |
-| **Versiones & Roadmap** | Historial de cambios y planificación futura integrados |
-| **SAP logo integrado** | Branding corporativo en la cabecera del widget |
-| **Parámetros configurables** | WACC, payback objetivo y margen neto sobre TTV |
+| **Semáforo Investment Gateway** | APROBADO/REVISAR/EXCEDE LÍMITE por proyecto (TIR > WACC+5pp AND Payback ≤ objetivo) |
+| **OPEX recurrente inducido** | % del CAPEX como gasto operativo anual; impacta en TCO y Brief ejecutivo |
+| **Rampa de maduración** | Pills Inmediata / 6m / 12m — modela que proyectos no generan TTV desde el día 1 |
+| **Curvas de caja SVG** | Flujo acumulado mensual con payback visual, Escenario A discontinuo y banda ±10% |
+| **Matriz VAN vs TIR** | Bubble chart SVG por proyecto (tamaño = CAPEX), línea WACC |
+| **Comparador escenarios A/B/C** | Tres slots de guardado; tabla comparativa con deltas coloreados |
+| **Resumen Ejecutivo** | Auto-generado en español para Comité de Inversiones, copiable al portapapeles |
+| **Puente P&L por BU** | Vista previa de impacto en VECI_CAPEX / VECI_FIN_PNL / OPEX_DIRECTO por BU |
+| **Exportación CSV** | Métricas, escenarios y parámetros incluyendo OPEX y rampa de maduración |
+| **Logo SAP integrado** | Branding corporativo vectorial en azul SAP `#005BD3` |
 
 ---
 
 ## Proyectos incluidos
 
-| ID | Nombre | BU | Vida útil |
-|---|---|---|---|
-| `PRJ_FLAGSHIP` | Reforma Oficinas Flagship | BU1 Vacacional | 60 meses |
-| `PRJ_CORNER_ECI` | Corners Centros El Corte Inglés | BU1 Vacacional | 60 meses |
-| `PRJ_MOTOR_WEB` | Motor Reservas Web / App | BU3 Tour Operadores | 36 meses |
-| `PRJ_API_XML` | Integración XML Proveedores | BU4 Banco de Camas | 36 meses |
+| ID | Nombre | BU | Tipo | Vida útil |
+|---|---|---|---|---|
+| `PRJ_FLAGSHIP` | Reforma Oficinas Flagship | BU1 Vacacional | Físico | 60 meses |
+| `PRJ_CORNER_ECI` | Corners Centros El Corte Inglés | BU1 Vacacional | Físico | 60 meses |
+| `PRJ_MOTOR_WEB` | Motor Reservas Web / App | BU3 Tour Operadores | Digital IT | 36 meses |
+| `PRJ_API_XML` | Integración XML Proveedores | BU4 Banco de Camas | Digital IT | 36 meses |
 
 ---
 
@@ -57,6 +59,10 @@ Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), 
 | `netMarginRate` | number | 0.12 | Margen neto sobre TTV (0.12 = 12%) |
 | `discountRate` | number | 0.08 | WACC para VAN/TIR (0.08 = 8%) |
 | `paybackTarget` | number | 18 | Payback objetivo en meses |
+| `growthRate` | number | 0 | Crecimiento anual del TTV (0.05 = 5%/año) |
+| `riskFactor` | number | 0 | Haircut sobre TTV (0.10 = 10% de descuento) |
+| `opexRate` | number | 0 | OPEX recurrente/año como % del CAPEX (0.15 = 15%) |
+| `rampUpMonths` | number | 0 | Meses de rampa: 0 = inmediata, 6 = estándar, 12 = gradual |
 
 ---
 
@@ -64,15 +70,17 @@ Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), 
 
 ```javascript
 // Leer datos del widget en SAC Application Builder
-var capexTotal = CapexSimulator_1.getTotalCapex();         // → 1400 k€
-var units = CapexSimulator_1.getProjectUnits("PRJ_FLAGSHIP"); // → 4
+var capexTotal = CapexSimulator_1.getTotalCapex();              // → 1400 k€
+var units = CapexSimulator_1.getProjectUnits("PRJ_FLAGSHIP");   // → 4
 var cost  = CapexSimulator_1.getProjectUnitCost("PRJ_CORNER_ECI"); // → 45 k€
-var van   = CapexSimulator_1.getProjectVAN("PRJ_MOTOR_WEB"); // → k€ VAN
-var tir   = CapexSimulator_1.getProjectTIR("PRJ_API_XML");   // → 0.22 (22%)
-var vanTotal = CapexSimulator_1.getTotalVAN();              // → VAN portfolio k€
-var tirMedia = CapexSimulator_1.getWeightedTIR();          // → TIR ponderada
-var scenA    = CapexSimulator_1.getScenarioACapex();       // → CAPEX Escenario A
-var lastProj = CapexSimulator_1.getLastChangedProjectId(); // → "PRJ_FLAGSHIP"
+var van   = CapexSimulator_1.getProjectVAN("PRJ_MOTOR_WEB");    // → k€ VAN
+var tir   = CapexSimulator_1.getProjectTIR("PRJ_API_XML");      // → 0.22 (22%)
+var vanTotal = CapexSimulator_1.getTotalVAN();                  // → VAN portfolio k€
+var tirMedia = CapexSimulator_1.getWeightedTIR();               // → TIR ponderada
+var scenA    = CapexSimulator_1.getScenarioACapex();            // → CAPEX Escenario A
+var scenB    = CapexSimulator_1.getScenarioBCapex();            // → CAPEX Escenario B
+var scenC    = CapexSimulator_1.getScenarioCCapex();            // → CAPEX Escenario C
+var lastProj = CapexSimulator_1.getLastChangedProjectId();      // → "PRJ_FLAGSHIP"
 ```
 
 ## Eventos SAC
