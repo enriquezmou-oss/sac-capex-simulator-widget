@@ -4,7 +4,7 @@
   "name": "VECI CAPEX Investment Simulator",
   "description": "Simulador interactivo de inversiones CAPEX (Oficinas, Corners, Web, API XML) con VAN/TIR, comparador de escenarios A vs B, gráfica SVG y exportación CSV. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
   "newInstancePrefix": "CapexSimulator",
-  "vendor": "SAP EPM Architecture",
+  "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
   "license": "MIT",
   "webcomponents": [
