@@ -5,6 +5,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.7.1] — Diciembre 2026
+
+### UX polish — Copilot FAB flotante, leyendas y contexto en todas las gráficas
+
+- **VECI AI Copilot como FAB flotante**: el panel de chat inline se ha reemplazado por un botón flotante redondo (✦) sticky al borde inferior derecho del widget. Al pulsarlo se abre un popup overlay con historial de mensajes, pills de sugerencia rápida, campo de texto y respuestas con mini-SVG embebido (barras TIR, barras VAN, tablas PI/EVA, donut mix, progress bar presupuesto, Gantt inline, distribución gaussiana Monte Carlo).
+- **Respuestas visuales del copilot**: `_answerCopilotQuery` ahora devuelve HTML con gráficas SVG miniaturas directamente embebidas en el mensaje según el patrón: TIR → bar chart por BU; VAN → barras positivo/negativo; Ranking → tabla PI+EVA+semáforo; Payback → listado con colores; Resumen → donut mix + KPIs; Presupuesto → progress bar; Monte Carlo → campana P10/P50/P90; Gantt → mini gantt inline.
+- **Párrafos de contexto en 8 secciones**: se añade un `<p class="chart-ctx">` debajo de cada título de sección explicando qué muestra la gráfica y cómo interpretarla (CAPEX, CF, Portfolio, Heatmap, Tornado, Monte Carlo, Gantt, Ranking PI&EVA).
+- **Leyendas en todas las gráficas**: cada sección dispone ahora de un `<div class="chart-legend">` con elementos color + etiqueta. Las leyendas de CAPEX y Portfolio son dinámicas (una entrada por BU presente); las del Heatmap, Tornado, Monte Carlo, Gantt y Ranking son estáticas.
+- **Tamaños de gráficas uniformes**: clase `svg-chart` añadida a todos los SVG de gráficas en el template HTML. Elimina el `width="700"` hardcoded heredado de versiones anteriores.
+
+---
+
 ## [2.7.0] — Diciembre 2026
 
 ### Añadido — Forecasting avanzado, Monte Carlo configurable, ayuda contextual y VECI AI Copilot
@@ -224,6 +236,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+[2.7.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.5.0...v2.7.0
 [2.5.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.4...v2.4.0

@@ -1,8 +1,19 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v2.7.0**
+**SAP Analytics Cloud Custom Widget — v2.7.1**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
+
+---
+
+## Novedades v2.7.1
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Copilot FAB flotante** | El chat inline se reemplaza por un botón redondo ✦ sticky. Al pulsarlo se abre un popup overlay con respuestas visuales embebidas (mini-SVG de barras TIR/VAN, tablas PI&EVA, donut mix, Gantt, campana MC). |
+| **Contexto en cada gráfica** | Párrafo descriptivo bajo cada título de sección explicando qué muestra la gráfica y cómo leerla. |
+| **Leyendas en todas las gráficas** | 8 secciones disponen de leyendas con swatch + etiqueta. CAPEX y Portfolio son dinámicas por BU; el resto estáticas. |
+| **Gráficas responsivas uniformes** | Clase `svg-chart` unifica el comportamiento responsivo de todos los SVG. |
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "2.7.0",
+  "version": "2.7.1",
   "name": "VECI CAPEX Investment Simulator",
   "description": "Simulador CAPEX con 8 algoritmos de Forecasting, Monte Carlo configurable (hasta 10.000 iter.), ayuda contextual, VECI AI Copilot y diseño uniforme de gráficas. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
   "newInstancePrefix": "CapexSimulator",

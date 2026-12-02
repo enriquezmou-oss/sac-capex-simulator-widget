@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.7.0";
+  var VERSION = "2.7.1";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -585,6 +585,49 @@
       :host([data-theme="dark"]) .ai-msg.assistant { background:#0d1a28; color:#e2eaf4; }
       :host([data-theme="dark"]) .ai-input { background:#0d1a28; color:#e2eaf4; border-color:#2d3f56; }
       :host([data-theme="dark"]) .ai-suggestion-pill { border-color:#2d3f56; color:#94a3b8; }
+
+      /* ── v2.7.1 chart context + legend helpers ── */
+      .chart-ctx { font-size:11.5px; color:#5b6b7c; margin:0 0 8px 0; line-height:1.5; padding:0 2px; }
+      .legend-item { display:flex; align-items:center; gap:5px; font-size:10.5px; color:#5b6b7c; }
+      .legend-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+      .legend-line { width:20px; height:3px; border-radius:2px; flex-shrink:0; }
+      .legend-dash { width:20px; border-top:2px dashed; flex-shrink:0; }
+      .legend-rect { width:14px; height:10px; border-radius:2px; flex-shrink:0; }
+      :host([data-theme="dark"]) .chart-ctx { color:#94a3b8; }
+      :host([data-theme="dark"]) .legend-item { color:#94a3b8; }
+
+      /* ── v2.7.1 Copilot FAB ── */
+      .copilot-fab-wrap { position:sticky; bottom:20px; display:flex; justify-content:flex-end; padding-right:12px; pointer-events:none; z-index:100; }
+      .copilot-fab { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#005BD3,#107e3e); color:#fff; border:none; font-size:20px; cursor:pointer; box-shadow:0 4px 16px rgba(0,91,211,0.4); display:flex; align-items:center; justify-content:center; pointer-events:all; transition:transform 0.2s,box-shadow 0.2s; }
+      .copilot-fab:hover { transform:scale(1.08); box-shadow:0 6px 24px rgba(0,91,211,0.5); }
+
+      /* ── v2.7.1 Copilot popup ── */
+      .copilot-popup { position:fixed; bottom:80px; right:20px; width:340px; background:#fff; border-radius:14px; box-shadow:0 8px 40px rgba(0,0,0,0.22); z-index:9999; display:flex; flex-direction:column; overflow:hidden; border:1px solid #dde3ea; max-height:520px; }
+      .copilot-popup-header { background:linear-gradient(135deg,#005BD3,#107e3e); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:8px; }
+      .copilot-icon { font-size:16px; }
+      .copilot-title { font-size:13px; font-weight:700; flex:1; }
+      .copilot-close { background:transparent; border:none; color:#fff; font-size:14px; cursor:pointer; padding:2px 6px; border-radius:4px; }
+      .copilot-close:hover { background:rgba(255,255,255,0.2); }
+      .copilot-messages { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; min-height:200px; max-height:300px; background:#f8fafc; }
+      .copilot-msg { max-width:88%; padding:9px 12px; border-radius:10px; font-size:12px; line-height:1.5; }
+      .copilot-msg.user { background:#005BD3; color:#fff; align-self:flex-end; border-radius:10px 10px 2px 10px; }
+      .copilot-msg.assistant { background:#fff; color:#1d2d3e; align-self:flex-start; border:1px solid #e2e8f0; border-radius:10px 10px 10px 2px; }
+      .copilot-msg svg { display:block; margin-top:8px; border-radius:6px; overflow:hidden; }
+      .copilot-suggestions { display:flex; flex-wrap:wrap; gap:5px; padding:8px 12px; background:#fff; border-top:1px solid #edf0f4; }
+      .copilot-pill { font-size:10.5px; padding:4px 10px; border-radius:20px; border:1px solid #c5d0de; background:#f1f5f9; color:#3b4a5c; cursor:pointer; transition:all 0.15s; }
+      .copilot-pill:hover { background:#005BD3; color:#fff; border-color:#005BD3; }
+      .copilot-input-row { display:flex; gap:6px; padding:10px 12px; border-top:1px solid #edf0f4; background:#fff; }
+      .copilot-input { flex:1; border:1px solid #c5d0de; border-radius:7px; padding:7px 10px; font-size:12px; outline:none; }
+      .copilot-input:focus { border-color:#005BD3; }
+      .copilot-send { background:#005BD3; color:#fff; border:none; border-radius:7px; padding:7px 12px; font-size:13px; cursor:pointer; }
+      :host([data-theme="dark"]) .copilot-popup { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-messages { background:#0f172a; }
+      :host([data-theme="dark"]) .copilot-msg.assistant { background:#1e293b; color:#e2e8f0; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-suggestions { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-input-row { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-input { background:#0f172a; color:#e2e8f0; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-pill { background:#334155; color:#94a3b8; border-color:#475569; }
+      .svg-chart { width:100%; height:auto; display:block; }
     </style>
 
     <!-- Header -->
@@ -775,7 +818,9 @@
           <button class="btn-expand" id="btnExpandCapex" title="Pantalla completa">&#10022;</button>
         </span>
       </div>
-      <svg id="capexChart" viewBox="0 0 700 172" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <p class="chart-ctx">Cada barra muestra la inversi&#243;n total del proyecto (Unidades &#215; Coste unitario). Las barras difuminadas representan el primer escenario guardado para comparaci&#243;n directa.</p>
+      <svg id="capexChart" class="svg-chart" viewBox="0 0 700 172" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" id="capexLegend"></div>
     </div>
 
     <!-- Cash flow curves -->
@@ -786,6 +831,7 @@
           <button class="btn-expand" id="btnExpandCf" title="Pantalla completa">&#10022;</button>
         </span>
       </div>
+      <p class="chart-ctx">El flujo acumulado muestra mes a mes cu&#225;nto ha recuperado la inversi&#243;n. Cuando la curva cruza el eje cero, el proyecto ha alcanzado su payback. Curvas por encima de cero generan valor neto positivo.</p>
       <div class="cf-ctrl-row">
         <div class="range-pills">
           <button class="range-pill" data-range="12" id="rangeBtn12">12m</button>
@@ -810,7 +856,7 @@
         </select>
         <span class="mape-badge" id="mapeBadge">MAPE: —</span>
       </div>
-      <svg id="cfChart" viewBox="0 0 700 185" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <svg id="cfChart" class="svg-chart" viewBox="0 0 700 185" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" id="cfLegend"></div>
       <!-- Projection panel -->
       <div class="proj-panel" id="projPanel">
@@ -848,11 +894,13 @@
       <div class="chart-header">
         <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto<button class="help-btn" data-help-id="scenarios">?</button></span>
         <span>
-          <span style="font-size:10.5px;color:#5b6b7c;">Tamaño = CAPEX · Línea roja = WACC</span>
+          <span style="font-size:10.5px;color:#5b6b7c;">Tama&#241;o = CAPEX · L&#237;nea roja = WACC</span>
           <button class="btn-expand" id="btnExpandPortfolio" title="Pantalla completa">&#10022;</button>
         </span>
       </div>
-      <svg id="portfolioChart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <p class="chart-ctx">Cada burbuja es un proyecto. El eje X muestra la TIR (rentabilidad), el eje Y el VAN (valor creado). El tama&#241;o de la burbuja es proporcional al CAPEX invertido. La l&#237;nea roja marca el WACC — proyectos a su derecha crean valor.</p>
+      <svg id="portfolioChart" class="svg-chart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" id="portfolioLegend"></div>
     </div>
 
     <!-- P&L Bridge -->
@@ -873,24 +921,31 @@
     <!-- Sensitivity heatmap -->
     <div class="heatmap-section" id="heatmapSection">
       <div class="heatmap-title">Sensibilidad: VAN Portfolio — Demanda TTV × Puesta en Marcha<button class="help-btn" data-help-id="heatmap">?</button></div>
+      <p class="chart-ctx">Cada celda simula el VAN del portfolio combinando un nivel de demanda TTV (filas) con un retraso en la puesta en marcha (columnas). Verde = crea valor, rojo = destruye valor. La celda central es el escenario base actual.</p>
       <div id="heatmapContainer"></div>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#107e3e"></span>VAN positivo</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#ffa726"></span>VAN neutral</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#bb0000"></span>VAN negativo</span></div>
     </div>
 
     <!-- Ranking PI & EVA -->
     <div class="ranking-section" id="rankingSection">
-      <div class="ranking-title">Ranking de Proyectos — Índice de Rentabilidad (PI) &amp; EVA</div>
-      <svg id="rankingChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="ranking-title">Ranking de Proyectos — &#205;ndice de Rentabilidad (PI) &amp; EVA</div>
+      <p class="chart-ctx">PI (&#205;ndice de Rentabilidad) = VAN / CAPEX. PI &gt; 0 crea valor por euro invertido. EVA = (TIR &#8722; WACC) &#215; CAPEX mide el valor econ&#243;mico a&#241;adido. Proyectos ordenados de mayor a menor PI.</p>
+      <svg id="rankingChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#107e3e"></span>PI positivo (crea valor)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#bb0000"></span>PI negativo (destruye valor)</span></div>
     </div>
 
     <!-- Tornado Chart -->
     <div class="tornado-section" id="tornadoSection">
-      <div class="tornado-title">Análisis de Sensibilidad — Tornado Chart (±10% por parámetro)<button class="help-btn" data-help-id="tornado">?</button></div>
-      <svg id="tornadoChart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="tornado-title">An&#225;lisis de Sensibilidad — Tornado Chart (&#177;10% por par&#225;metro)<button class="help-btn" data-help-id="tornado">?</button></div>
+      <p class="chart-ctx">Sensibilidad del VAN portfolio a una variaci&#243;n de &#177;10% en cada par&#225;metro. Las barras m&#225;s largas indican los drivers de mayor riesgo. Izquierda = impacto negativo (&#8722;10%), derecha = impacto positivo (+10%).</p>
+      <svg id="tornadoChart" class="svg-chart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#107e3e"></span>+10% (optimista)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#bb0000"></span>&#8722;10% (pesimista)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-dash" style="border-color:#3b4a5c"></span>Valor base VAN</span></div>
     </div>
 
     <!-- Monte Carlo -->
     <div class="montecarlo-section" id="montecarloSection">
-      <div class="montecarlo-title">Simulación Monte Carlo — VAN Portfolio (hasta 10.000 iteraciones)<button class="help-btn" data-help-id="montecarlo">?</button></div>
+      <div class="montecarlo-title">Simulaci&#243;n Monte Carlo — VAN Portfolio (hasta 10.000 iteraciones)<button class="help-btn" data-help-id="montecarlo">?</button></div>
+      <p class="chart-ctx">Distribuci&#243;n del VAN portfolio sobre iteraciones con perturbaci&#243;n gaussiana. P10/P50/P90 marcan los percentiles de riesgo. P(VAN&gt;0) indica la probabilidad de que el portfolio cree valor.</p>
       <div class="mc-profile-row">
         <span style="font-size:11px;color:#5b6b7c;font-weight:600;">Perfil:</span>
         <button class="mc-profile-pill" data-profile="pesimista">Pesimista</button>
@@ -902,36 +957,42 @@
         <input type="number" class="mc-iter-input" id="mcIterInput" value="1000" min="100" max="10000" step="100"/>
       </div>
       <button class="btn-mc-run" id="btnMcRun">▶ Ejecutar Simulación</button>
-      <svg id="montecarloChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <svg id="montecarloChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="mc-percentiles" id="mcPercentiles"></div>
       <div class="mc-kpi-chips" id="mcKpiChips"></div>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-line" style="background:#e53935"></span>P10 (pesimista)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-line" style="background:#005BD3"></span>P50 (mediana)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-line" style="background:#107e3e"></span>P90 (optimista)</span></div>
     </div>
 
     <!-- Mini-Gantt + Despliegue -->
     <div class="gantt-section" id="ganttSection">
-      <div class="gantt-title">Planificación — Inicio y Perfil de Desembolso por Proyecto</div>
-      <svg id="ganttChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="gantt-title">Planificaci&#243;n — Inicio y Perfil de Desembolso por Proyecto</div>
+      <p class="chart-ctx">Planificaci&#243;n temporal de cada proyecto. La barra muestra la duraci&#243;n de vida &#250;til desde el mes de inicio. La zona sombreada indica el periodo de rampa de maduraci&#243;n comercial.</p>
+      <svg id="ganttChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#005BD3;opacity:0.7"></span>Vida &#250;til</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#ffa726;opacity:0.5"></span>Rampa comercial</span></div>
     </div>
 
-    <!-- VECI AI Copilot -->
-    <div id="aiCopilotPanel" class="ai-copilot-panel">
-      <div class="ai-copilot-header" id="aiCopilotHeaderBtn">
-        <span class="ai-copilot-icon">&#10022;</span>
-        <span>VECI AI Copilot</span>
-        <button id="aiCopilotToggle" class="ai-toggle-btn">&#9660;</button>
+    <!-- AI Copilot FAB -->
+    <div class="copilot-fab-wrap">
+      <button id="copilotFab" class="copilot-fab" title="VECI AI Copilot">&#10022;</button>
+    </div>
+
+    <!-- AI Copilot popup panel -->
+    <div id="copilotPopup" class="copilot-popup" style="display:none">
+      <div class="copilot-popup-header">
+        <span class="copilot-icon">&#10022;</span>
+        <span class="copilot-title">VECI AI Copilot</span>
+        <button id="copilotClose" class="copilot-close">&#10005;</button>
       </div>
-      <div id="aiCopilotBody" class="ai-copilot-body" style="display:none">
-        <div id="aiCopilotMessages" class="ai-messages"></div>
-        <div class="ai-input-row">
-          <input type="text" id="aiCopilotInput" placeholder="Pregunta sobre tu portfolio CAPEX..." class="ai-input"/>
-          <button id="aiCopilotSend" class="ai-send-btn">Enviar</button>
-        </div>
-        <div class="ai-suggestions-row">
-          <button class="ai-suggestion-pill" data-prompt="&#191;Cu&#225;l es el proyecto con mejor TIR?">Mejor TIR</button>
-          <button class="ai-suggestion-pill" data-prompt="&#191;Qu&#233; proyectos superan el payback objetivo?">Payback OK</button>
-          <button class="ai-suggestion-pill" data-prompt="Resumen ejecutivo del portfolio">Resumen</button>
-          <button class="ai-suggestion-pill" data-prompt="&#191;C&#243;mo mejorar&#237;a el VAN si aumentamos la rampa a 6 meses?">Impacto rampa</button>
-        </div>
+      <div id="copilotMessages" class="copilot-messages"></div>
+      <div class="copilot-suggestions">
+        <button class="copilot-pill" data-prompt="&#191;Cu&#225;l es el proyecto con mejor TIR?">Mejor TIR</button>
+        <button class="copilot-pill" data-prompt="&#191;Qu&#233; proyectos superan el payback objetivo?">Payback OK</button>
+        <button class="copilot-pill" data-prompt="Resumen ejecutivo del portfolio">Resumen</button>
+        <button class="copilot-pill" data-prompt="&#191;Cu&#225;l es el ranking de proyectos por VAN?">Ranking VAN</button>
+      </div>
+      <div class="copilot-input-row">
+        <input type="text" id="copilotInput" class="copilot-input" placeholder="Pregunta sobre tu portfolio..."/>
+        <button id="copilotSend" class="copilot-send">&#9654;</button>
       </div>
     </div>
 
@@ -1326,28 +1387,22 @@
         helpTooltip.classList.remove("visible");
       });
 
-      /* AI Copilot */
-      $("aiCopilotHeaderBtn").addEventListener("click", function(){
-        var body = $("aiCopilotBody");
-        var toggle = $("aiCopilotToggle");
-        var open = body.style.display === "none" || body.style.display === "";
-        body.style.display = open ? "block" : "none";
-        toggle.textContent = open ? "▲" : "▼";
+      /* AI Copilot FAB */
+      $("copilotFab").addEventListener("click", function(){
+        var popup = $("copilotPopup");
+        var isOpen = popup.style.display !== "none";
+        popup.style.display = isOpen ? "none" : "flex";
+        if (!isOpen && $("copilotMessages").children.length === 0) {
+          self._copilotAddMessage("assistant", "Hola &#128075; Soy tu asistente de inversiones VECI. Puedes preguntarme sobre los proyectos del portfolio, TIR, VAN, payback o pedirme un resumen ejecutivo.");
+        }
       });
-      $("aiCopilotSend").addEventListener("click", function(){
-        var input = $("aiCopilotInput");
-        var prompt = input.value.trim();
-        if (!prompt) return;
-        self._copilotChat(prompt);
-        input.value = "";
-      });
-      $("aiCopilotInput").addEventListener("keydown", function(e){
-        if (e.key === "Enter") { $("aiCopilotSend").click(); }
-      });
-      self._shadowRoot.querySelectorAll(".ai-suggestion-pill").forEach(function(pill){
+      $("copilotClose").addEventListener("click", function(){ $("copilotPopup").style.display = "none"; });
+      $("copilotSend").addEventListener("click", function(){ self._copilotHandleInput(); });
+      $("copilotInput").addEventListener("keydown", function(e){ if (e.key === "Enter") self._copilotHandleInput(); });
+      self._shadowRoot.querySelectorAll(".copilot-pill").forEach(function(pill){
         pill.addEventListener("click", function(){
-          $("aiCopilotInput").value = this.dataset.prompt;
-          $("aiCopilotSend").click();
+          $("copilotInput").value = this.dataset.prompt;
+          self._copilotHandleInput();
         });
       });
     }
@@ -2146,6 +2201,21 @@
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
       this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = "+firstActiveScen.name+" · Columna derecha = Δ vs "+firstActiveScen.name : "";
 
+      /* Dynamic CAPEX legend by BU */
+      var capexLegend = this._shadowRoot.getElementById("capexLegend");
+      if (capexLegend) {
+        var legendItems = [];
+        var buSeen2 = {};
+        this._projects.forEach(function(prj){
+          if (!buSeen2[prj.bu]) {
+            buSeen2[prj.bu] = true;
+            var c = BU_COLORS[prj.bu] || "#555";
+            legendItems.push('<span class="legend-item" style="margin-right:14px;"><span class="legend-dot" style="background:' + c + '"></span>' + prj.bu + ' ' + prj.buName + '</span>');
+          }
+        });
+        capexLegend.innerHTML = legendItems.join("");
+      }
+
       /* Store for tooltip */
       var self = this;
       var capexData = { projects: this._projects, capB: capB, capA: capA, hasA: hasA, totalCapex: totalCapex, labelW: labelW, rowH: rowH, topPad: topPad, W: W, H: H };
@@ -2489,6 +2559,23 @@
       svg.innerHTML=out.join("");
       this._portHoverData = { bubbles:bubbles, W:W, H:H, padL:padL, padT:padT, cW:cW, cH:cH };
       this._attachPortMouseEvents();
+
+      /* Dynamic portfolio legend by BU */
+      var portLegend = this._shadowRoot.getElementById("portfolioLegend");
+      if (portLegend) {
+        var portLegItems = [];
+        var portBuSeen = {};
+        this._projects.forEach(function(prj){
+          if (prj.enabled !== false && !portBuSeen[prj.bu]) {
+            portBuSeen[prj.bu] = true;
+            var c = BU_COLORS[prj.bu] || "#555";
+            portLegItems.push('<span class="legend-item" style="margin-right:14px;"><span class="legend-dot" style="background:' + c + '"></span>' + prj.bu + ' ' + prj.buName + '</span>');
+          }
+        });
+        portLegItems.push('<span class="legend-item" style="margin-right:14px;"><span style="display:inline-block;width:14px;height:3px;background:#bb0000;border-radius:2px;vertical-align:middle;margin-right:4px;"></span>WACC</span>');
+        portLegItems.push('<span class="legend-item"><span class="legend-item" style="font-size:10px;color:#5b6b7c;">Tama&#241;o burbuja = CAPEX</span></span>');
+        portLegend.innerHTML = portLegItems.join("");
+      }
     }
 
     /* ── P&L Bridge waterfall chart ── */
@@ -2637,60 +2724,208 @@
     }
 
     /* ── VECI AI Copilot ── */
-    _copilotChat(prompt) {
-      var msgs = this._shadowRoot.getElementById("aiCopilotMessages");
+    _copilotAddMessage(role, html) {
+      var msgs = this._shadowRoot.getElementById("copilotMessages");
       if (!msgs) return;
-      var userDiv = document.createElement("div");
-      userDiv.className = "ai-msg user";
-      userDiv.textContent = prompt;
-      msgs.appendChild(userDiv);
+      var div = document.createElement("div");
+      div.className = "copilot-msg " + role;
+      div.innerHTML = html;
+      msgs.appendChild(div);
       msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    _copilotHandleInput() {
+      var input = this._shadowRoot.getElementById("copilotInput");
+      var text = (input.value || "").trim();
+      if (!text) return;
+      input.value = "";
+      this._copilotAddMessage("user", text);
       var self = this;
       setTimeout(function(){
-        var resp = self._answerCopilotQuery(prompt);
-        var aDiv = document.createElement("div");
-        aDiv.className = "ai-msg assistant";
-        aDiv.textContent = resp;
-        msgs.appendChild(aDiv);
-        msgs.scrollTop = msgs.scrollHeight;
+        var resp = self._answerCopilotQuery(text);
+        self._copilotAddMessage("assistant", resp);
       }, 320);
     }
+
+    _copilotBarSvg(items, maxVal, colorFn) {
+      var W = 260, barH = 14, rowH = 22, labelW = 90, pad = 8;
+      var h = items.length * rowH + 20;
+      var parts = ['<svg viewBox="0 0 ' + W + ' ' + h + '" width="260" height="' + h + '" xmlns="http://www.w3.org/2000/svg">'];
+      items.forEach(function(item, i) {
+        var y = pad + i * rowH;
+        var barW = maxVal > 0 ? Math.abs(item.value) / maxVal * (W - labelW - 40) : 2;
+        var color = colorFn ? colorFn(item) : "#005BD3";
+        var shortLabel = item.label.length > 14 ? item.label.substring(0, 13) + "…" : item.label;
+        parts.push('<text x="' + (labelW - 4) + '" y="' + (y + barH / 2 + 4) + '" text-anchor="end" font-size="10" fill="#3b4a5c" font-family="sans-serif">' + shortLabel + '</text>');
+        parts.push('<rect x="' + labelW + '" y="' + y + '" width="' + Math.max(2, parseFloat(barW.toFixed(1))) + '" height="' + barH + '" rx="3" fill="' + color + '"/>');
+        parts.push('<text x="' + (labelW + barW + 4) + '" y="' + (y + barH / 2 + 4) + '" font-size="9" fill="#6b7c8d" font-family="sans-serif">' + item.formatted + '</text>');
+      });
+      parts.push('</svg>');
+      return parts.join('');
+    }
+
     _answerCopilotQuery(prompt) {
       var t = this._totals, p = this._props;
       var q = prompt.toLowerCase();
-      if (q.indexOf("tir") !== -1 || q.indexOf("mejor") !== -1) {
-        var best = null, bestTir = -Infinity;
-        this._projects.forEach(function(prj){ if (prj.enabled !== false && prj._tir > bestTir) { bestTir = prj._tir; best = prj; } });
-        if (best) return "El proyecto con mejor TIR es " + best.name + " (" + best.id + ") con una TIR del " + fmt(bestTir*100,1) + "%. Supera el WACC (" + fmt(p.discountRate*100,1) + "%) en " + fmt((bestTir-p.discountRate)*100,1) + "pp.";
-        return "No hay proyectos activos para analizar.";
+      var self = this;
+
+      if (q.indexOf("tir") !== -1 || q.indexOf("rentabilidad") !== -1 || (q.indexOf("mejor") !== -1 && q.indexOf("proyecto") !== -1)) {
+        var prjList = [];
+        this._projects.forEach(function(prj){ if (prj.enabled !== false && !isNaN(prj._tir)) prjList.push(prj); });
+        if (!prjList.length) return "No hay proyectos activos para analizar.";
+        prjList.sort(function(a, b){ return b._tir - a._tir; });
+        var best = prjList[0];
+        var items = prjList.map(function(prj){ return { label: prj.name, value: prj._tir, formatted: fmt(prj._tir * 100, 1) + "%" }; });
+        var maxTir = Math.max.apply(null, prjList.map(function(pr){ return pr._tir; }));
+        var buColors = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
+        var svg = self._copilotBarSvg(items, maxTir, function(item){
+          var prj = prjList.filter(function(pr){ return pr.name === item.label; })[0];
+          return prj ? (buColors[prj.bu] || "#005BD3") : "#005BD3";
+        });
+        return "El proyecto con mejor TIR es <b>" + best.name + "</b> con un <b>" + fmt(best._tir * 100, 1) + "%</b>, superando el WACC en " + fmt((best._tir - p.discountRate) * 100, 1) + "pp.<br>" + svg;
       }
-      if (q.indexOf("payback") !== -1) {
-        var okProjs = [], koProjs = [];
-        this._projects.forEach(function(prj){ if (prj.enabled !== false) { if (prj._payback && prj._payback <= p.paybackTarget) okProjs.push(prj.name); else koProjs.push(prj.name); } });
-        return okProjs.length + " proyecto(s) cumplen el payback objetivo (" + p.paybackTarget + "m): " + (okProjs.join(", ") || "ninguno") + ". " + (koProjs.length ? "No cumplen: " + koProjs.join(", ") + "." : "");
+
+      if (q.indexOf("van") !== -1 || q.indexOf("valor actual") !== -1 || q.indexOf("creaci") !== -1) {
+        var vanList = [];
+        this._projects.forEach(function(prj){ if (prj.enabled !== false) vanList.push(prj); });
+        if (!vanList.length) return "No hay proyectos activos.";
+        vanList.sort(function(a, b){ return b._van - a._van; });
+        var maxVan = Math.max.apply(null, vanList.map(function(pr){ return Math.abs(pr._van || 0); })) || 1;
+        var items2 = vanList.map(function(prj){ return { label: prj.name, value: prj._van || 0, formatted: fmt(prj._van || 0, 0) + " k€" }; });
+        var svg2 = self._copilotBarSvg(items2, maxVan, function(item){ return item.value >= 0 ? "#107e3e" : "#bb0000"; });
+        return "VAN portfolio total: <b>" + fmt(t.totalVan, 0) + " k&#8364;</b> al WACC " + fmt(p.discountRate * 100, 1) + "%. " + (t.totalVan > 0 ? "El portfolio crea valor." : "El portfolio destruye valor.") + "<br>" + svg2;
       }
-      if (q.indexOf("resumen") !== -1 || q.indexOf("ejecutivo") !== -1) {
-        return "Portfolio CAPEX: " + fmt(t.totalCapex) + " k€ (" + (t.totalCapex <= p.budgetCap ? "dentro del presupuesto" : "excede el presupuesto en " + fmt(t.totalCapex - p.budgetCap) + " k€") + "). VAN total: " + fmt(t.totalVan) + " k€. TIR media: " + fmt((t.weightedTir||0)*100,1) + "%. Payback medio: " + fmt(t.weightedPayback||0,1) + " meses.";
+
+      if (q.indexOf("ranking") !== -1 || q.indexOf("prioridad") !== -1 || q.indexOf(" pi ") !== -1 || q.indexOf("eva") !== -1) {
+        var rows = [];
+        this._projects.forEach(function(prj){
+          if (prj.enabled === false) return;
+          var capex = prj.units * prj.unitCost;
+          var pi = capex > 0 ? (prj._van || 0) / capex : 0;
+          var eva = ((prj._tir || 0) - p.discountRate) * capex;
+          rows.push({ name: prj.name, pi: pi, eva: eva });
+        });
+        rows.sort(function(a, b){ return b.pi - a.pi; });
+        var tbl = '<table style="font-size:11px;border-collapse:collapse;width:100%;margin-top:6px;">'
+          + '<tr style="background:#e8f2ff;"><th style="padding:3px 6px;text-align:left;">Proyecto</th><th style="padding:3px 6px;">PI</th><th style="padding:3px 6px;">EVA (k&#8364;)</th><th style="padding:3px 6px;"></th></tr>';
+        rows.forEach(function(r){
+          var sem = r.pi > 0 ? '<span style="color:#107e3e;">&#9679;</span>' : '<span style="color:#bb0000;">&#9679;</span>';
+          tbl += '<tr style="border-top:1px solid #edf0f4;"><td style="padding:3px 6px;">' + r.name + '</td><td style="padding:3px 6px;text-align:center;">' + fmt(r.pi, 2) + '</td><td style="padding:3px 6px;text-align:center;">' + fmt(r.eva, 0) + '</td><td style="padding:3px 6px;text-align:center;">' + sem + '</td></tr>';
+        });
+        tbl += '</table>';
+        return "Ranking de proyectos por PI (VAN / CAPEX):" + tbl;
       }
-      if (q.indexOf("van") !== -1 || q.indexOf("valor actual") !== -1) {
-        return "El VAN total del portfolio es " + fmt(t.totalVan) + " k€ al WACC del " + fmt(p.discountRate*100,1) + "%. " + (t.totalVan > 0 ? "El portfolio crea valor." : "El portfolio destruye valor — revisa los parámetros.");
+
+      if (q.indexOf("payback") !== -1 || q.indexOf("recuperaci") !== -1) {
+        var okPs = [], koPs = [];
+        this._projects.forEach(function(prj){
+          if (prj.enabled !== false) {
+            if (prj._payback && prj._payback <= p.paybackTarget) okPs.push(prj.name + " (" + fmt(prj._payback, 1) + "m)");
+            else koPs.push(prj.name + " (" + (prj._payback ? fmt(prj._payback, 1) + "m" : "no recupera") + ")");
+          }
+        });
+        return "<b>" + okPs.length + " proyecto(s)</b> cumplen el payback objetivo (" + p.paybackTarget + "m):<br>"
+          + (okPs.length ? "<span style='color:#107e3e;'>&#10003; " + okPs.join("<br>&#10003; ") + "</span>" : "<i>ninguno</i>")
+          + (koPs.length ? "<br><span style='color:#bb0000;'>&#10007; " + koPs.join("<br>&#10007; ") + "</span>" : "");
       }
+
+      if (q.indexOf("resumen") !== -1 || q.indexOf("ejecutivo") !== -1 || q.indexOf("informe") !== -1) {
+        var mixDig = t.digPct || 0;
+        var mixFis = 100 - mixDig;
+        var cx = 50, cy = 50, r = 36;
+        var angle = (mixFis / 100) * 2 * Math.PI;
+        var x1 = cx + r * Math.sin(0), y1 = cy - r * Math.cos(0);
+        var x2 = cx + r * Math.sin(angle), y2 = cy - r * Math.cos(angle);
+        var large = mixFis > 50 ? 1 : 0;
+        var donut = '<svg viewBox="0 0 100 100" width="80" height="80" style="float:right;margin-left:8px;" xmlns="http://www.w3.org/2000/svg">'
+          + '<circle cx="50" cy="50" r="36" fill="none" stroke="#e2e8f0" stroke-width="14"/>'
+          + (mixFis > 0 && mixFis < 100 ? '<path d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' A' + r + ',' + r + ' 0 ' + large + ',1 ' + x2.toFixed(1) + ',' + y2.toFixed(1) + '" fill="none" stroke="#14488a" stroke-width="14"/>' : '')
+          + (mixFis === 0 ? '<circle cx="50" cy="50" r="36" fill="none" stroke="#008282" stroke-width="14"/>' : '')
+          + (mixFis === 100 ? '<circle cx="50" cy="50" r="36" fill="none" stroke="#14488a" stroke-width="14"/>' : '')
+          + '<text x="50" y="47" text-anchor="middle" font-size="10" fill="#1d2d3e" font-family="sans-serif" font-weight="700">' + fmt(mixDig, 0) + '%</text>'
+          + '<text x="50" y="58" text-anchor="middle" font-size="7" fill="#5b6b7c" font-family="sans-serif">Digital</text>'
+          + '</svg>';
+        return donut
+          + "<b>Portfolio CAPEX: " + fmt(t.totalCapex, 0) + " k&#8364;</b> ("
+          + (t.totalCapex <= p.budgetCap ? "<span style='color:#107e3e;'>dentro del presupuesto</span>" : "<span style='color:#bb0000;'>excede en " + fmt(t.totalCapex - p.budgetCap, 0) + " k&#8364;</span>")
+          + ")<br><b>VAN portfolio:</b> " + fmt(t.totalVan, 0) + " k&#8364;<br>"
+          + "<b>TIR media ponderada:</b> " + fmt((t.weightedTir || 0) * 100, 1) + "%<br>"
+          + "<b>Payback medio:</b> " + fmt(t.weightedPayback || 0, 1) + " meses<br>"
+          + "<b>Mix Digital / F&#237;sico:</b> " + mixDig + "% / " + mixFis + "%<div style='clear:both;'></div>";
+      }
+
       if (q.indexOf("capex") !== -1 || q.indexOf("presupuesto") !== -1 || q.indexOf("budget") !== -1) {
-        return "CAPEX total simulado: " + fmt(t.totalCapex) + " k€ de un techo de " + fmt(p.budgetCap) + " k€ (" + fmt(t.totalCapex/p.budgetCap*100,0) + "% del presupuesto). Mix: " + t.physPct + "% Físico / " + t.digPct + "% Digital.";
+        var pct = p.budgetCap > 0 ? Math.min(100, t.totalCapex / p.budgetCap * 100) : 0;
+        var barColor = pct > 100 ? "#bb0000" : pct > 85 ? "#ffa726" : "#107e3e";
+        var progressSvg = '<svg viewBox="0 0 240 32" width="240" height="32" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:6px;">'
+          + '<rect x="0" y="10" width="200" height="12" rx="6" fill="#e2e8f0"/>'
+          + '<rect x="0" y="10" width="' + Math.min(200, (pct / 100 * 200).toFixed(1)) + '" height="12" rx="6" fill="' + barColor + '"/>'
+          + '<text x="205" y="21" font-size="9" fill="#3b4a5c" font-family="sans-serif">' + fmt(pct, 0) + '%</text>'
+          + '</svg>';
+        return "CAPEX total: <b>" + fmt(t.totalCapex, 0) + " k&#8364;</b> de <b>" + fmt(p.budgetCap, 0) + " k&#8364;</b> aprobados.<br>Mix: " + t.physPct + "% F&#237;sico / " + t.digPct + "% Digital." + progressSvg;
       }
+
       if (q.indexOf("forecast") !== -1 || q.indexOf("predicci") !== -1 || q.indexOf("algoritmo") !== -1) {
-        return "Algoritmo de forecasting activo: " + this._forecastMethod + ". MAPE vs línea base: " + (this._forecastMAPE > 0 ? this._forecastMAPE + "%" : "—") + ". Puedes cambiarlo con el selector de Forecast en la sección de Curvas de Caja.";
+        var algoDesc = {
+          "holt_winters": "Holt-Winters: suavizado exponencial triple con tendencia y estacionalidad. Ideal para series con ciclos.",
+          "base": "Base lineal: extrapolaci&#243;n lineal simple. Referencia conservadora.",
+          "damped": "Damped trend: tendencia amortiguada que converge a largo plazo. M&#225;s prudente que Holt-Winters.",
+          "wma": "WMA 3p: media ponderada de los &#250;ltimos 3 periodos. R&#225;pido y reactivo.",
+          "arima_seas": "ARIMA seasonal: combina AR, integraci&#243;n y MA con estacionalidad. M&#225;s preciso en datos irregulares.",
+          "log_sat": "Log&#237;stico S: modelo de saturaci&#243;n de mercado. Ideal para productos con l&#237;mite de demanda.",
+          "exp_aggr": "Exponencial agresivo: crecimiento acelerado. Optimista para mercados en expansi&#243;n.",
+          "ensemble": "Ensemble: media ponderada de los 8 algoritmos. Balance entre precisi&#243;n y robustez."
+        };
+        var desc = algoDesc[this._forecastMethod] || this._forecastMethod;
+        return "<b>Algoritmo activo:</b> " + this._forecastMethod + "<br>" + desc + "<br><b>MAPE vs l&#237;nea base:</b> " + (this._forecastMAPE > 0 ? this._forecastMAPE + "%" : "— (ejecuta un recalculo)");
       }
-      if (q.indexOf("montecarlo") !== -1 || q.indexOf("simulaci") !== -1 || q.indexOf("riesgo") !== -1) {
-        if (this._mcP50 !== 0) return "Monte Carlo (" + this._mcProfile + "): P10=" + fmt(this._mcP10,0) + " k€, P50=" + fmt(this._mcP50,0) + " k€, P90=" + fmt(this._mcP90,0) + " k€. P(VAN>0)=" + fmt(this._mcProbPos*100,1) + "%. " + (this._mcProbPos >= 0.7 ? "Alta probabilidad de éxito." : "Riesgo elevado — considera reducir la exposición.");
-        return "Ejecuta primero la simulación Monte Carlo para ver los resultados de riesgo.";
+
+      if (q.indexOf("montecarlo") !== -1 || q.indexOf("monte carlo") !== -1 || q.indexOf("probabilidad") !== -1 || q.indexOf("riesgo") !== -1) {
+        if (this._mcP50 !== 0) {
+          var gaussSvg = '<svg viewBox="0 0 200 60" width="200" height="60" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:6px;">'
+            + '<path d="M10,55 Q50,5 100,5 Q150,5 190,55" fill="none" stroke="#94a3b8" stroke-width="1.5"/>'
+            + '<line x1="45" y1="10" x2="45" y2="55" stroke="#e53935" stroke-width="1.5" stroke-dasharray="3,2"/>'
+            + '<line x1="100" y1="5" x2="100" y2="55" stroke="#005BD3" stroke-width="1.5"/>'
+            + '<line x1="155" y1="10" x2="155" y2="55" stroke="#107e3e" stroke-width="1.5" stroke-dasharray="3,2"/>'
+            + '<text x="45" y="8" text-anchor="middle" font-size="7" fill="#e53935" font-family="sans-serif">P10</text>'
+            + '<text x="100" y="4" text-anchor="middle" font-size="7" fill="#005BD3" font-family="sans-serif">P50</text>'
+            + '<text x="155" y="8" text-anchor="middle" font-size="7" fill="#107e3e" font-family="sans-serif">P90</text>'
+            + '</svg>';
+          return "Monte Carlo (<b>" + this._mcProfile + "</b>): "
+            + "<span style='color:#e53935;'>P10=" + fmt(this._mcP10, 0) + " k&#8364;</span> | "
+            + "<span style='color:#005BD3;'>P50=" + fmt(this._mcP50, 0) + " k&#8364;</span> | "
+            + "<span style='color:#107e3e;'>P90=" + fmt(this._mcP90, 0) + " k&#8364;</span><br>"
+            + "P(VAN&gt;0) = <b>" + fmt(this._mcProbPos * 100, 1) + "%</b>. "
+            + (this._mcProbPos >= 0.7 ? "Alta probabilidad de &#233;xito." : "Riesgo elevado — considera reducir la exposici&#243;n.")
+            + gaussSvg;
+        }
+        return "Ejecuta primero la simulaci&#243;n Monte Carlo pulsando <b>&#9654; Ejecutar Simulaci&#243;n</b> para ver los resultados de riesgo.";
       }
-      if (q.indexOf("rampa") !== -1) {
-        var currentRamp = p.rampUpMonths || 0;
-        var rampLabel = currentRamp === 0 ? "inmediata" : currentRamp + " meses";
-        return "Con una rampa " + rampLabel + " el VAN portfolio es " + fmt(t.totalVan) + " k€. Una rampa de 6 meses retarda la maduración comercial pero es más realista para proyectos IT. El impacto en VAN depende del growthRate y la vida útil de cada proyecto.";
+
+      if (q.indexOf("gantt") !== -1 || q.indexOf("calendario") !== -1 || q.indexOf("cronograma") !== -1) {
+        var active = this._projects.filter(function(prj){ return prj.enabled !== false; });
+        if (!active.length) return "No hay proyectos activos para mostrar el calendario.";
+        var maxLife = Math.max.apply(null, active.map(function(pr){ return (pr.startMonth || 1) + (pr.usefulLife || 36); }));
+        var gW = 240, gLabelW = 80, barAreaW = 160, rowH = 18, padT = 10;
+        var gH = active.length * rowH + padT + 10;
+        var gParts = ['<svg viewBox="0 0 ' + gW + ' ' + gH + '" width="240" height="' + gH + '" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:6px;">'];
+        var buColors2 = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
+        active.forEach(function(prj, i) {
+          var y = padT + i * rowH;
+          var start = prj.startMonth || 1;
+          var life = prj.usefulLife || 36;
+          var x1g = gLabelW + ((start - 1) / maxLife) * barAreaW;
+          var w1g = (life / maxLife) * barAreaW;
+          var shortN = prj.name.length > 11 ? prj.name.substring(0, 10) + "…" : prj.name;
+          var col = buColors2[prj.bu] || "#14488a";
+          gParts.push('<text x="' + (gLabelW - 4) + '" y="' + (y + 11) + '" text-anchor="end" font-size="8" fill="#3b4a5c" font-family="sans-serif">' + shortN + '</text>');
+          gParts.push('<rect x="' + x1g.toFixed(1) + '" y="' + (y + 2) + '" width="' + Math.max(4, w1g.toFixed(1)) + '" height="12" rx="3" fill="' + col + '" opacity="0.7"/>');
+        });
+        gParts.push('</svg>');
+        return "Planificaci&#243;n temporal de proyectos activos:" + gParts.join('');
       }
-      return "Puedo ayudarte con análisis de TIR, Payback, VAN, CAPEX/presupuesto, Forecasting, Monte Carlo o un Resumen Ejecutivo del portfolio. ¿Qué quieres analizar?";
+
+      return "No tengo ese dato disponible. Prueba: <i>mejor TIR</i>, <i>resumen ejecutivo</i>, <i>ranking VAN</i>, <i>payback objetivo</i>, <i>Monte Carlo</i> o <i>gantt</i>.";
     }
 
     /* ── Tooltip event handlers ── */
@@ -3070,9 +3305,11 @@
     runAutoOptimize() { this._autoOptimize(); }
     setTheme(theme) { this._applyTheme(theme); }
     askAiCopilot(promptText) {
-      var body=this._shadowRoot.getElementById("aiCopilotBody"); if(body)body.style.display="block";
-      var toggle=this._shadowRoot.getElementById("aiCopilotToggle"); if(toggle)toggle.textContent="▲";
-      this._copilotChat(promptText);
+      var popup = this._shadowRoot.getElementById("copilotPopup");
+      if (popup) popup.style.display = "flex";
+      var input = this._shadowRoot.getElementById("copilotInput");
+      if (input) { input.value = promptText || ""; }
+      if (promptText) this._copilotHandleInput();
     }
     runMonteCarlo(iterations, profile) {
       if(profile){var valid2=["pesimista","base","optimista"]; if(valid2.indexOf(profile)!==-1)this._mcProfile=profile; }
