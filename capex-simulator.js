@@ -514,11 +514,20 @@
 
     onCustomWidgetBeforeUpdate(c) { this._props = Object.assign({}, this._props, c); }
     onCustomWidgetAfterUpdate(c) {
-      if (c.budgetCap !== undefined)    this._shadowRoot.getElementById("budgetCapInput").value = c.budgetCap;
-      if (c.discountRate !== undefined) this._shadowRoot.getElementById("discRateInput").value = (c.discountRate*100).toFixed(1);
-      if (c.growthRate !== undefined)   this._shadowRoot.getElementById("growthRateInput").value = (c.growthRate*100).toFixed(1);
-      if (c.riskFactor !== undefined)   this._shadowRoot.getElementById("riskFactorInput").value = (c.riskFactor*100).toFixed(0);
-      if (c.opexRate !== undefined)     this._shadowRoot.getElementById("opexRateInput").value = (c.opexRate*100).toFixed(0);
+      if (c.budgetCap !== undefined)      this._shadowRoot.getElementById("budgetCapInput").value = c.budgetCap;
+      if (c.discountRate !== undefined)   this._shadowRoot.getElementById("discRateInput").value = (c.discountRate*100).toFixed(1);
+      if (c.paybackTarget !== undefined)  this._shadowRoot.getElementById("paybackTargetInput").value = c.paybackTarget;
+      if (c.netMarginRate !== undefined)  this._shadowRoot.getElementById("netMarginInput").value = (c.netMarginRate*100).toFixed(1);
+      if (c.growthRate !== undefined)     this._shadowRoot.getElementById("growthRateInput").value = (c.growthRate*100).toFixed(1);
+      if (c.riskFactor !== undefined)     this._shadowRoot.getElementById("riskFactorInput").value = (c.riskFactor*100).toFixed(0);
+      if (c.opexRate !== undefined)       this._shadowRoot.getElementById("opexRateInput").value = (c.opexRate*100).toFixed(0);
+      if (c.rampUpMonths !== undefined) {
+        var sr = this._shadowRoot;
+        [0,6,12].forEach(function(v) {
+          var btn = sr.getElementById("rampBtn"+v);
+          if (btn) btn.classList.toggle("active", v===c.rampUpMonths);
+        });
+      }
       this._recalculate();
     }
 
@@ -799,8 +808,10 @@
         for (var m = 1; m <= maxMonths; m++) {
           pts.push(pts[pts.length-1] + (m < monthly.length ? monthly[m] : 0));
         }
-        var monthlyMgn0 = monthly.length > 1 ? monthly[1] : 0;
-        var paybackM = monthlyMgn0 > 0 ? Math.ceil(capex / monthlyMgn0) : null;
+        var paybackM = null;
+        for (var pm = 1; pm < pts.length; pm++) {
+          if (pts[pm - 1] < 0 && pts[pm] >= 0) { paybackM = pm; break; }
+        }
         return { prj: prj, pts: pts, capex: capex, paybackM: paybackM };
       }).filter(Boolean);
 
@@ -1109,7 +1120,7 @@
           var refV=colData[0].totals[row.key];
           if (sv!=null&&refV!=null&&sv!==refV) {
             var diff=sv-refV, better=row.pos?diff>0:diff<0;
-            simCell='<td class="'+(better?"delta-pos":"delta-neg")+'">'+(diff>0?"+":"")+fmt(Math.abs(diff),row.d)+(row.pct?"%":"")+" "+(better?"▲":"▼")+'</td>';
+            simCell='<td class="'+(better?"delta-pos":"delta-neg")+'">'+(diff>0?"+":"")+fmt(diff,row.d)+(row.pct?"%":"")+" "+(better?"▲":"▼")+'</td>';
           }
         }
         return '<tr><td class="metric-label">'+row.label+'</td>'+cells+simCell+'</tr>';

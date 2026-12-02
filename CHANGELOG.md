@@ -8,26 +8,55 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 ## [2.1.0] — Diciembre 2026
 
 ### Añadido
-- **Curvas de flujo de caja acumulado (SVG)**: Gráfica de líneas por proyecto con intervalos de tiempo mensuales, marcador visual del punto de payback (cruce del eje 0) y etiquetas de valor final. Las curvas se vuelven no lineales cuando se activa la tasa de crecimiento de TTV.
-- **Matriz de portfolio VAN vs TIR (bubble chart SVG)**: Cada proyecto es una burbuja (tamaño = CAPEX), con línea vertical roja para el WACC y línea horizontal para VAN=0. Permite identificar de un vistazo qué proyectos crean valor por encima del coste de capital.
-- **Variable: Crecimiento TTV %/año**: Tasa de crecimiento anual de los ingresos TTV — afecta al cálculo de flujos de caja año a año y hace las curvas más realistas.
-- **Variable: Factor de riesgo %**: Haircut sobre el TTV estimado para escenarios conservadores. Reduce proporcionalmente el margen neto sin modificar los sliders.
-- **Comparador multi-escenario A/B/C**: Tres slots de guardado (botones A, B, C en la cabecera). Tabla comparativa dinámica con todos los escenarios guardados como columnas y deltas vs. simulación actual coloreados en verde/rojo.
-- **Semáforo de criterios de aprobación (Investment Gateways)**: Cada tarjeta de proyecto muestra automáticamente APROBADO (verde), REVISAR (ámbar) o EXCEDE LÍMITE (rojo) según cumpla: TIR > WACC + 5pp y Payback ≤ payback objetivo.
-- **Logo SAP corporativo**: Corregido y renderizado correctamente con texto vectorial en azul SAP (`#005BD3`).
+
+#### Análisis financiero
+- **OPEX recurrente inducido**: nuevo parámetro `OPEX rec. %` configurable en la barra de parámetros. Modela el gasto operativo anual inducido como porcentaje del CAPEX (referencia: ~15% para proyectos IT, ~4% para obra civil). Impacta directamente en el TCO, el CSV exportado y el Resumen Ejecutivo.
+- **KPI TCO (Total Cost of Ownership)**: nuevo KPI ejecutivo que suma amortización anual + OPEX inducido anual, mostrando el impacto total en P&L más allá de la inversión inicial.
+
+#### Gestión de la maduración comercial
+- **Rampa de maduración — pills Inmediata / 6m / 12m**: reemplaza el enfoque de maduración inmediata por un selector visual con tres perfiles:
+  - *Inmediata*: 100% del TTV desde el mes 1 (proyectos IT con lanzamiento abrupto)
+  - *Estándar 6m*: curva lineal 0% → 100% en 6 meses (reformas físicas de oficinas y corners)
+  - *Gradual 12m*: maduración lenta, adecuada para integraciones de alto alcance (XML, motor reservas)
+
+#### Visualización
+- **Curvas de caja — Escenario A discontinuo**: cuando hay un Escenario A guardado, sus curvas aparecen en línea punteada sobre la gráfica de flujo acumulado, permitiendo comparación visual inmediata.
+- **Curvas de caja — Banda de confianza ±10%**: área sombreada semitransparente alrededor de cada curva de simulación. Representa el rango pesimista/optimista de un ±10% sobre el TTV estimado.
+- **Mix Físico / Digital en KPI CAPEX**: barra segmentada dentro de la tarjeta KPI de CAPEX Total que muestra en tiempo real el % de Retail Físico (BU1, azul navy) vs Transformación Digital (BU3+BU4, teal).
+
+#### Resumen Ejecutivo
+- **Panel "Brief" con generación automática**: botón en la cabecera que despliega un diagnóstico financiero completo en español natural, listo para presentar en Comité de Inversiones. Incluye: inversión simulada, mix Físico/Digital, retorno financiero (VAN/TIR/Payback), impacto OPEX, comparativa con escenarios guardados y estado de los Investment Gateways.
+- **Copiar al portapapeles**: botón de un clic para pegar el texto directamente en el acta del comité o en una Story de SAC.
+
+#### Puente P&L por Unidad de Negocio
+- **Tabla Puente P&L**: panel inferior con desglose por BU (BU1 Vacacional, BU3 Tour Operadores, BU4 Banco de Camas) mostrando: CAPEX, Amort./mes, TTV Incremental/año y OPEX Inducido/año. Cada columna indica el modelo SAC de destino (`→ VECI_CAPEX`, `→ VECI_FIN_PNL`, `→ OPEX_DIRECTO`) para facilitar el writeback.
+
+#### Curvas y gráficas (entregadas en iteración anterior de v2.1.0)
+- **Curvas de flujo de caja acumulado (SVG)**: gráfica de líneas por proyecto con resolución mensual, marcador visual del payback (círculo en cruce del eje 0) y etiquetas de valor final.
+- **Matriz de portfolio VAN vs TIR (bubble chart SVG)**: cada proyecto es una burbuja (tamaño = CAPEX), con línea vertical roja en el WACC. Permite identificar de un vistazo qué proyectos crean valor sobre el coste de capital.
+
+#### Parámetros y semáforo (entregados en iteración anterior de v2.1.0)
+- **Variable: Crecimiento TTV %/año**: tasa de crecimiento anual de los ingresos, hace las curvas no lineales.
+- **Variable: Factor de riesgo %**: haircut conservador sobre TTV sin modificar los sliders.
+- **Comparador multi-escenario A/B/C**: tres slots de guardado; tabla comparativa dinámica con deltas coloreados.
+- **Semáforo Investment Gateway**: APROBADO / REVISAR / EXCEDE LÍMITE por proyecto según TIR > WACC+5pp y Payback ≤ objetivo.
+- **Logo SAP corporativo**: texto vectorial en azul SAP `#005BD3`, renderizado fiable en todos los navegadores.
+
+### Nuevas propiedades SAC Builder
+- `growthRate` (default 0): tasa de crecimiento anual del TTV
+- `riskFactor` (default 0): factor de riesgo / haircut sobre TTV
+- `opexRate` (default 0): OPEX recurrente inducido como % del CAPEX por año
+- `rampUpMonths` (default 0): perfil de maduración — 0 = inmediata, 6 = estándar, 12 = gradual
 
 ### Nuevos métodos SAC Scripting
 - `getScenarioBCapex()` → CAPEX total del Escenario B guardado
 - `getScenarioCCapex()` → CAPEX total del Escenario C guardado
 
-### Nuevas propiedades SAC Builder
-- `growthRate` (default 0): tasa de crecimiento anual del TTV
-- `riskFactor` (default 0): factor de riesgo / haircut sobre TTV
-
 ### Mejorado
-- KPI "Escenario de referencia (A)" ampliado a 3 slots (A, B, C) con estado visual en la cabecera
-- Curvas de caja usan crecimiento y factor de riesgo para mayor realismo
-- CSV exportado incluye `growthRate` y `riskFactor` como parámetros
+- KPI "Escenario de referencia (A)" ampliado a 3 slots (A, B, C) con estado visual en cabecera
+- Curvas de caja usan `growthRate`, `riskFactor` y `rampUpMonths` para mayor realismo
+- CSV exportado incluye `opexRate` y `rampUpMonths` en sección de parámetros
+- `_buildMonthlyCfs()` separado de `_buildCfs()` para alimentar tanto la gráfica mensual como el cálculo anual de VAN/TIR
 
 ---
 
@@ -36,13 +65,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 ### Añadido
 - **KPIs financieros avanzados**: VAN (Valor Actual Neto) y TIR (Tasa Interna de Retorno) calculados por proyecto y para el portfolio completo mediante bisección numérica (sin dependencias externas)
 - **Comparador de escenarios A vs B**: botón "Guardar Escenario A" que fija un snapshot del estado actual; modificar los sliders activa automáticamente la tabla de comparativa con deltas y flechas de tendencia
-- **Gráfica SVG nativa**: barras horizontales por proyecto, agrupadas por BU, con visualización simultánea del Escenario A (barra difuminada) y delta numérico en columna derecha
-- **Exportación a CSV**: descarga con un clic de todos los datos (proyectos, KPIs, comparativa A vs B, parámetros) en formato UTF-8 con BOM para compatibilidad Excel
-- **Semáforo de payback por proyecto**: indicador verde/ámbar/rojo en cada tarjeta de proyecto respecto al payback objetivo configurable
-- **Parámetros financieros configurables desde el widget**: WACC (tasa de descuento), payback objetivo en meses, margen neto sobre TTV
-- **Panel de ayuda contextual**: botón `?` en la cabecera con documentación de todas las secciones y métodos
-- **Panel de versiones y roadmap**: botón de versión en la cabecera con historial completo y roadmap planificado
-- **Budget Cap integrado**: el techo presupuestario se edita en la barra de parámetros
+- **Gráfica CAPEX SVG nativa**: barras horizontales por proyecto agrupadas por BU, con visualización simultánea del Escenario A (barra difuminada) y delta numérico en columna derecha
+- **Exportación a CSV**: descarga con un clic de todos los datos en formato UTF-8 con BOM para compatibilidad Excel
+- **Semáforo de payback por proyecto**: indicador verde/ámbar/rojo vs objetivo configurable
+- **Parámetros financieros configurables**: WACC, payback objetivo en meses, margen neto sobre TTV, Budget Cap
+- **Panel de ayuda contextual**: botón `?` con documentación de todas las secciones y métodos
+- **Panel de versiones y roadmap**: historial completo y planificación futura accesibles desde el widget
 
 ---
 
@@ -61,16 +89,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 ## Roadmap
 
 ### [2.2.0] — Q1 2027 (Planificado)
-- **Optimizador automático de cartera**: botón "Ajustar al Budget Cap" que recorta unidades de proyectos con menor índice VAN/CAPEX hasta alcanzar el techo exacto
-- **Curva de maduración comercial (Ramp-Up)**: selector Rápida/Estándar/Gradual para simular que una oficina reformada o un motor web no generan el 100% del TTV desde el día 1
-- **Selector de perfil de desembolso (Curva S)**: Contado / 3 Hitos Trimestrales / Curva S 6 meses — ajusta la curva de caja y el VAN real según el calendario de pagos
-- **Writeback directo a `VECI_FIN_PNL`** vía Planning API de SAC
-
-### [2.3.0] — Q2 2027 (Planificado)
+- **Optimizador automático de cartera**: botón "Ajustar al Budget Cap" que recorta unidades de proyectos con menor índice VAN/CAPEX hasta alcanzar el techo exacto en un clic
 - **Matriz de sensibilidad 2D**: mapa de calor (estacionalidad turística ±15% × retraso en puesta en marcha +1/+2 trimestres) → impacto en VAN Total
-- **Banda de confianza (Caso Pesimista / Base / Optimista)**: sombra ±10% en TTV alrededor de la curva principal de cash-flow
-- **Desglose CAPEX Físico vs Digital**: indicador donut/barra segmentada con % en Red Física (BU1) vs Transformación Digital (BU3+BU4), comparativa entre escenarios
-- **Alerta automática a Microsoft Teams / correo** si se supera el Budget Cap
+- **Writeback directo a `VECI_FIN_PNL`** vía Planning API de SAC
 
 ### [3.0.0] — H2 2027 (Futuro)
 - Modo multi-modelo: VECI_CAPEX + VECI_OPEX en un único widget integrado
