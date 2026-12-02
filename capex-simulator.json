@@ -1,0 +1,69 @@
+{
+  "id": "com.veci.capex.simulator",
+  "version": "1.0.0",
+  "name": "VECI CAPEX Investment Simulator",
+  "description": "Simulador interactivo de inversiones (Oficinas, Corners, Web y API XML) conectado a VECI_CAPEX",
+  "newInstancePrefix": "CapexSimulator",
+  "vendor": "SAP EPM Architecture",
+  "eula": "",
+  "license": "MIT",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "com-veci-capex-simulator",
+      "url": "https://enriquezmou-oss.github.io/sac-capex-simulator-widget/capex-simulator.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    }
+  ],
+  "properties": {
+    "budgetCap": {
+      "type": "number",
+      "description": "Techo presupuestario aprobado en k€",
+      "default": 1500
+    },
+    "netMarginRate": {
+      "type": "number",
+      "description": "Tasa media de Margen Neto sobre TTV (ej. 0.12 = 12%)",
+      "default": 0.12
+    }
+  },
+  "methods": {
+    "getLastChangedProjectId": {
+      "returnType": "string",
+      "description": "Devuelve el ID del último proyecto modificado"
+    },
+    "getProjectUnits": {
+      "returnType": "number",
+      "description": "Devuelve las unidades simuladas para un proyecto",
+      "parameters": [
+        {
+          "name": "projectId",
+          "type": "string"
+        }
+      ]
+    },
+    "getProjectUnitCost": {
+      "returnType": "number",
+      "description": "Devuelve el coste unitario simulado (k€) para un proyecto",
+      "parameters": [
+        {
+          "name": "projectId",
+          "type": "string"
+        }
+      ]
+    },
+    "getTotalCapex": {
+      "returnType": "number",
+      "description": "Devuelve el CAPEX total simulado (k€)"
+    }
+  },
+  "events": {
+    "onChange": {
+      "description": "Se dispara al mover cualquier slider de unidades o coste"
+    },
+    "onSyncToSac": {
+      "description": "Se dispara al pulsar el botón Sincronizar con Modelo SAC"
+    }
+  }
+}
