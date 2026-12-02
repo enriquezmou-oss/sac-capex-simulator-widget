@@ -1,0 +1,99 @@
+{
+  "id": "com.veci.capex.simulator",
+  "version": "2.0.0",
+  "name": "VECI CAPEX Investment Simulator",
+  "description": "Simulador interactivo de inversiones CAPEX (Oficinas, Corners, Web, API XML) con VAN/TIR, comparador de escenarios A vs B, gráfica SVG y exportación CSV. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
+  "newInstancePrefix": "CapexSimulator",
+  "vendor": "SAP EPM Architecture",
+  "eula": "",
+  "license": "MIT",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "com-veci-capex-simulator",
+      "url": "https://enriquezmou-oss.github.io/sac-capex-simulator-widget/capex-simulator.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    }
+  ],
+  "properties": {
+    "budgetCap": {
+      "type": "number",
+      "description": "Techo presupuestario aprobado en k€",
+      "default": 1500
+    },
+    "netMarginRate": {
+      "type": "number",
+      "description": "Tasa media de Margen Neto sobre TTV (ej. 0.12 = 12%)",
+      "default": 0.12
+    },
+    "discountRate": {
+      "type": "number",
+      "description": "Tasa de descuento WACC para cálculo de VAN/TIR (ej. 0.08 = 8%)",
+      "default": 0.08
+    },
+    "paybackTarget": {
+      "type": "number",
+      "description": "Umbral de payback objetivo en meses para el semáforo verde/ámbar/rojo",
+      "default": 18
+    }
+  },
+  "methods": {
+    "getLastChangedProjectId": {
+      "returnType": "string",
+      "description": "Devuelve el ID del último proyecto modificado por el usuario"
+    },
+    "getProjectUnits": {
+      "returnType": "number",
+      "description": "Devuelve las unidades/sprints simulados para un proyecto",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getProjectUnitCost": {
+      "returnType": "number",
+      "description": "Devuelve el coste unitario simulado (k€) para un proyecto",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getTotalCapex": {
+      "returnType": "number",
+      "description": "Devuelve el CAPEX total simulado en k€"
+    },
+    "getProjectVAN": {
+      "returnType": "number",
+      "description": "Devuelve el Valor Actual Neto (k€) del proyecto al WACC configurado",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getProjectTIR": {
+      "returnType": "number",
+      "description": "Devuelve la Tasa Interna de Retorno del proyecto (valor decimal, ej. 0.22 = 22%)",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getScenarioACapex": {
+      "returnType": "number",
+      "description": "Devuelve el CAPEX total del Escenario A guardado (0 si no hay escenario guardado)"
+    },
+    "getTotalVAN": {
+      "returnType": "number",
+      "description": "Devuelve el VAN total del portfolio en k€"
+    },
+    "getWeightedTIR": {
+      "returnType": "number",
+      "description": "Devuelve la TIR media ponderada del portfolio (valor decimal)"
+    }
+  },
+  "events": {
+    "onChange": {
+      "description": "Se dispara al mover cualquier slider de unidades o coste"
+    },
+    "onSyncToSac": {
+      "description": "Se dispara al pulsar el botón Sincronizar con Modelo SAC"
+    }
+  }
+}
