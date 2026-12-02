@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.3.3";
+  var VERSION = "2.3.4";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -1310,7 +1310,7 @@
     /* ── P&L Bridge waterfall chart ── */
     _renderPLBridge() {
       var self = this;
-      var W=700, H=165, padL=18, padR=18, padT=16, padB=48;
+      var W=700, H=165, padL=28, padR=16, padT=20, padB=52;
       var cW=W-padL-padR, cH=H-padT-padB;
 
       var buGroups = {};
@@ -1325,63 +1325,58 @@
       var rows = Object.keys(buGroups).map(function(k){ return buGroups[k]; });
       var totalNet = rows.reduce(function(a,r){ return a+r.net; }, 0);
 
-      var bars = [], cumulative = 0;
-      rows.forEach(function(r){
-        bars.push({ label:r.bu, sublabel:r.name, value:r.net, from:cumulative, color:BU_COLORS[r.bu]||"#555" });
-        cumulative += r.net;
+      var bars = rows.map(function(r){
+        return { label:r.bu, sublabel:r.name, value:r.net, color:BU_COLORS[r.bu]||"#555" };
       });
-      bars.push({ label:"Total", sublabel:"Portfolio", value:totalNet, from:0, isTotal:true, color:"#0a2e5c" });
+      bars.push({ label:"Total", sublabel:"Portfolio", value:totalNet, isTotal:true, color:"#0a2e5c" });
 
-      var allTops = bars.map(function(b){ return b.isTotal?Math.max(b.value,0):Math.max(b.from+b.value,b.from); });
-      var allBots = bars.map(function(b){ return b.isTotal?Math.min(b.value,0):Math.min(b.from+b.value,b.from); });
-      var yMax=Math.max.apply(null,allTops.concat([0]));
-      var yMin=Math.min.apply(null,allBots.concat([0]));
-      var yRange=(yMax-yMin)||1;
-      yMin-=yRange*0.08; yMax+=yRange*0.14; yRange=yMax-yMin;
+      var maxVal = Math.max.apply(null, bars.map(function(b){ return Math.abs(b.value); }).concat([1]));
+      var yMax = maxVal * 1.22;
+      var yMin = Math.min(0, Math.min.apply(null, bars.map(function(b){ return b.value; })) * 1.1);
+      var yRange = (yMax - yMin) || 1;
 
-      var slotW=cW/bars.length, barW=Math.floor(slotW*0.68);
-      function yP2(v){ return padT+cH-((v-yMin)/yRange)*cH; }
-      function barCX(i){ return padL+slotW*i+slotW/2; }
+      var slotW = cW / bars.length, barW = Math.floor(slotW * 0.60);
+      function yP2(v){ return padT + cH - ((v - yMin) / yRange) * cH; }
+      function barCX(i){ return padL + slotW * i + slotW / 2; }
 
       var defs=[], body=[];
-      var yZ=yP2(0);
+      var yZ = yP2(0);
 
-      body.push('<line x1="'+padL+'" y1="'+yZ.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+yZ.toFixed(1)+'" stroke="#b8c8d8" stroke-width="1.5"/>');
-
-      var gstep=niceStep(yRange,4), gStart2=Math.ceil(yMin/gstep)*gstep;
-      for (var gv=gStart2; gv<=yMax+gstep*0.01; gv+=gstep) {
-        if (gv<yMin-gstep*0.01||Math.abs(gv)<gstep*0.01) continue;
-        var gy=yP2(gv);
-        body.push('<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+gy.toFixed(1)+'" stroke="#eaecf0" stroke-width="0.75" stroke-dasharray="3,4"/>');
-        body.push('<text x="'+(padL-5)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">'+(Math.abs(gv)>=1000?fmt(gv/1000,0)+"k":fmt(gv,0))+'</text>');
-      }
-
-      for (var ci=0; ci<bars.length-2; ci++) {
-        var b0=bars[ci], top2=b0.from+b0.value, ty=yP2(top2).toFixed(1);
-        var x1=(barCX(ci)+barW/2).toFixed(1), x2=(barCX(ci+1)-barW/2).toFixed(1);
-        body.push('<line x1="'+x1+'" y1="'+ty+'" x2="'+x2+'" y2="'+ty+'" stroke="#c8d5e0" stroke-width="1" stroke-dasharray="4,3"/>');
+      /* gridlines + y-axis labels */
+      var gstep = niceStep(yMax - yMin, 4);
+      var gStart2 = Math.ceil(yMin / gstep) * gstep;
+      for (var gv = gStart2; gv <= yMax + gstep * 0.01; gv += gstep) {
+        var gy = yP2(gv);
+        if (gy < padT - 2 || gy > padT + cH + 2) continue;
+        var isZero = Math.abs(gv) < gstep * 0.01;
+        body.push('<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+gy.toFixed(1)+'" stroke="'+(isZero?"#b8c8d8":"#eaecf0")+'" stroke-width="'+(isZero?"1.5":"0.75")+'" '+(isZero?"":"stroke-dasharray=\"3,4\"")+'/>' );
+        body.push('<text x="'+(padL-5)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">'+(Math.abs(gv)>=1000?fmt(gv/1000,1)+"k":fmt(gv,0))+'</text>');
       }
 
       bars.forEach(function(b, i){
-        var top2, bot2;
-        if (b.isTotal) { top2=Math.max(b.value,0); bot2=Math.min(b.value,0); }
-        else { top2=Math.max(b.from+b.value,b.from); bot2=Math.min(b.from+b.value,b.from); }
-        var y1=yP2(top2), y2=yP2(bot2), barH=Math.max(3,y2-y1);
-        var color=b.isTotal?"#0a2e5c":(b.value>=0?b.color:"#bb0000");
-        var bx=(barCX(i)-barW/2).toFixed(1);
-        var gradId="wfG"+i;
+        var top2 = Math.max(b.value, 0), bot2 = Math.min(b.value, 0);
+        var y1 = yP2(top2), y2 = yP2(bot2);
+        var barH = Math.max(3, y2 - y1);
+        var color = b.value >= 0 ? b.color : "#bb0000";
+        var bx = (barCX(i) - barW / 2).toFixed(1);
+        var gradId = "wfG" + i;
         defs.push('<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1">'
           +'<stop offset="0%" stop-color="'+color+'" stop-opacity="1"/>'
-          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.70"/>'
+          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.68"/>'
           +'</linearGradient>');
         body.push('<rect x="'+bx+'" y="'+y1.toFixed(1)+'" width="'+barW+'" height="'+barH.toFixed(1)+'" rx="5" fill="url(#'+gradId+')"/>');
-        var sign=b.value>=0?"+":"";
-        var labelY=y1-7;
-        if (labelY<padT+10) labelY=y1+barH+15;
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+labelY.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'" font-family="\'72\',sans-serif">'+sign+fmt(b.value,0)+' k€</text>');
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+16)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(b.isTotal?"#0a2e5c":b.color)+'" font-family="\'72\',sans-serif">'+b.label+'</text>');
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+28)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">'+b.sublabel+'</text>');
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+41)+'" text-anchor="middle" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">Margen neto/año</text>');
+
+        /* value label: above the bar, clamped to padT+12 */
+        var sign = b.value >= 0 ? "+" : "";
+        var valLabelY = y1 - 7;
+        if (valLabelY < padT + 10) valLabelY = padT + 12;
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+valLabelY.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'" font-family="\'72\',sans-serif">'+sign+fmt(b.value,0)+' k€</text>');
+
+        /* axis labels below the zero line */
+        var labelBase = Math.max(yZ, padT + cH) + 14;
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+labelBase.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(b.isTotal?"#0a2e5c":b.color)+'" font-family="\'72\',sans-serif">'+b.label+'</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(labelBase+13)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">'+b.sublabel+'</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(labelBase+25)+'" text-anchor="middle" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">Margen neto/año</text>');
       });
 
       var svgEl=this._shadowRoot.getElementById("plBridgeContainer");

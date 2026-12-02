@@ -5,6 +5,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.3.4] — Diciembre 2026
+
+### Corregido — Puente P&L por BU
+
+- **Gráfico desproporcionado**: el chart Puente P&L usaba barras flotantes en cascada (waterfall), lo que hacía que BU3 (+507 k€) apareciera visualmente más alto que BU1 (+766 k€) por arrancar a nivel 766. Reemplazado por barras verticales simples desde cero — cada BU muestra su margen neto anual directamente proporcional a su valor.
+- **Texto superpuesto en columna Total**: el label del valor "+1.497 k€" se solapaba con la etiqueta "Total" / "Portfolio". Corregido anclando los labels de eje por debajo de la línea cero en vez de relativo a `yZ+16`.
+
+---
+
 ## [2.3.3] — Diciembre 2026
 
 ### Añadido / Mejorado — Escenarios con nombre libre
