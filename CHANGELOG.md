@@ -5,6 +5,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.3.2] — Diciembre 2026
+
+### Corregido (audit v2.3.1)
+
+- **Bug A**: `_autoOptimize()` llamaba a `_recalculate()` en vez de `_render()` → los sliders de las tarjetas de proyecto no reflejaban las unidades reducidas tras optimizar.
+- **Bug B**: `_autoOptimize()` no disparaba el evento `onChange` hacia SAC → scripts vinculados no se enteraban del cambio de portfolio.
+- **Bug C**: El nombre por defecto de una proyección personalizada usaba `$("projList").children.length` (siempre 0) en vez de `self._projections.length` → proyecciones 2, 3 y 4 se llamaban todas "Proyección 1".
+- **README `onSyncToSac`**: el snippet de ejemplo usaba `applicationProxy` (inexistente en SAC Designer) y dimensiones ficticias. Corregido a `Table_Capex.getDataSource()` con dimensiones reales del modelo (`PROYECTO_CAPEX`, `CAPEX_UNIDADES`, `CAPEX_COSTE_UNIT`).
+
+### Añadido — Animaciones de gráficos y mejoras UX
+
+- **KPI counters con easing**: los 6 KPIs ejecutivos (CAPEX, TCO, TTV, Payback, VAN, TIR) animan suavemente desde el valor anterior al nuevo en 320ms con easing cúbico cada vez que cambia un slider. Implementado con `requestAnimationFrame` en `_animateKpi()`.
+- **Barras CAPEX — entrada escalonada**: cada barra crece desde 0 hasta su ancho final con una animación SVG `<animate>` de 380ms (easing `cubic-bezier(0.4,0,0.2,1)`). Las 4 barras arrancan con un stagger de 70ms entre ellas para crear un efecto cascada.
+- **Curvas CF — trazado progresivo**: las curvas de flujo acumulado se dibujan de izquierda a derecha usando la técnica `pathLength="1"` + `stroke-dashoffset` con CSS `@keyframes cfDraw` (650ms, cubic-bezier). Cada curva arranca 120ms después de la anterior.
+- **Budget Cap editable inline**: campo azul directamente en la barra de progreso presupuestario, sincronizado con el input de la barra de parámetros. Cambiar el techo en cualquier punto actualiza inmediatamente la barra y todos los indicadores.
+- **Descripciones en variables**: cada parámetro financiero muestra una línea descriptiva bajo el input (WACC, Payback objetivo, Margen neto, Crec. TTV, Riesgo, OPEX, Maduración).
+
+---
+
 ## [2.3.1] — Diciembre 2026
 
 ### Corregido

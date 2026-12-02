@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.3.1";
+  var VERSION = "2.3.2";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -141,6 +141,13 @@
       .ver-badge:hover { background:rgba(255,255,255,0.25); }
       .btn-optimize { font-size:11px; font-weight:700; padding:3px 10px; background:#bb0000; color:#fff; border:none; border-radius:10px; cursor:pointer; margin-left:8px; transition:background 0.15s; display:none; }
       .btn-optimize:hover { background:#990000; }
+
+      /* ── Animaciones ── */
+      @keyframes kpiPop { 0%{transform:scale(1)} 40%{transform:scale(1.06)} 100%{transform:scale(1)} }
+      .kpi-value { transition:color 0.2s; }
+      .kpi-anim  { animation:kpiPop 0.28s ease-out; }
+      @keyframes cfDraw { from{stroke-dashoffset:1} to{stroke-dashoffset:0} }
+      .cf-draw { stroke-dasharray:1; animation:cfDraw 0.65s cubic-bezier(0.4,0,0.2,1) forwards; }
       .btn { border:none; border-radius:6px; padding:7px 12px; font-size:11px; font-weight:600; cursor:pointer; transition:all 0.15s; }
       .btn-icon { width:32px; height:32px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:15px; border:none; cursor:pointer; transition:background 0.15s; background:rgba(255,255,255,0.15); color:#fff; }
       .btn-icon:hover { background:rgba(255,255,255,0.28); }
@@ -161,12 +168,16 @@
       .btn-slot:hover { background:rgba(255,255,255,0.22); }
 
       /* Fin params bar */
-      .fin-params-bar { display:flex; gap:11px; align-items:center; flex-wrap:wrap; background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:8px 14px; margin-bottom:10px; font-size:12px; }
-      .fin-params-bar label { display:flex; align-items:center; gap:5px; color:#3b4a5c; font-weight:600; white-space:nowrap; }
+      .fin-params-bar { display:flex; gap:11px; align-items:flex-start; flex-wrap:wrap; background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:8px 14px; margin-bottom:10px; font-size:12px; }
+      .fin-params-bar label { display:flex; flex-direction:column; gap:2px; color:#3b4a5c; font-weight:600; white-space:nowrap; }
+      .param-row { display:flex; align-items:center; gap:5px; }
+      .param-hint { font-size:9.5px; color:#8899aa; font-weight:400; line-height:1.2; max-width:90px; white-space:normal; }
       .param-input { width:60px; padding:3px 7px; border:1px solid #b0bec5; border-radius:5px; font-weight:700; text-align:right; color:#0a2e5c; font-size:12px; }
       .param-input:focus { outline:2px solid #0070f2; border-color:transparent; }
-      .param-sep { color:#d9e0e8; font-size:18px; }
-      .analysis-badge { background:#e8f2ff; color:#0070f2; font-size:9.5px; font-weight:700; padding:1px 7px; border-radius:8px; white-space:nowrap; }
+      .param-sep { color:#d9e0e8; font-size:18px; align-self:center; }
+      .analysis-badge { background:#e8f2ff; color:#0070f2; font-size:9.5px; font-weight:700; padding:1px 7px; border-radius:8px; white-space:nowrap; align-self:center; }
+      .cap-limit-wrap { display:flex; align-items:center; gap:5px; font-size:12px; color:#3b4a5c; font-weight:600; }
+      .cap-limit-input { width:70px; padding:2px 7px; border:1.5px solid #0070f2; border-radius:5px; font-weight:700; text-align:right; color:#0a2e5c; font-size:12px; background:#f0f8ff; }
 
       /* Ramp-up pills */
       .ramp-grp { display:flex; gap:3px; }
@@ -362,39 +373,47 @@
 
     <!-- Fin params bar -->
     <div class="fin-params-bar">
-      <label>WACC:
-        <input type="number" id="discRateInput" class="param-input" value="8" min="1" max="50" step="0.5"/>%
+      <label>WACC
+        <div class="param-row"><input type="number" id="discRateInput" class="param-input" value="8" min="1" max="50" step="0.5"/>%</div>
+        <span class="param-hint">Coste de capital para VAN/TIR</span>
       </label>
       <span class="param-sep">|</span>
-      <label>Payback obj.:
-        <input type="number" id="paybackTargetInput" class="param-input" value="18" min="1" max="120" step="1"/>m
+      <label>Payback obj.
+        <div class="param-row"><input type="number" id="paybackTargetInput" class="param-input" value="18" min="1" max="120" step="1"/>m</div>
+        <span class="param-hint">Meses máx. para semáforo verde</span>
       </label>
       <span class="param-sep">|</span>
-      <label>Margen neto:
-        <input type="number" id="netMarginInput" class="param-input" value="12" min="1" max="80" step="0.5"/>%
+      <label>Margen neto
+        <div class="param-row"><input type="number" id="netMarginInput" class="param-input" value="12" min="1" max="80" step="0.5"/>%</div>
+        <span class="param-hint">% del TTV que se convierte en margen</span>
       </label>
       <span class="param-sep">|</span>
-      <label>Budget Cap:
-        <input type="number" id="budgetCapInput" class="param-input" value="1500" step="50" min="100"/>k&#8364;
+      <label>Budget Cap
+        <div class="param-row"><input type="number" id="budgetCapInput" class="param-input" value="1500" step="50" min="100"/>k&#8364;</div>
+        <span class="param-hint">Techo presupuestario aprobado</span>
       </label>
       <span class="param-sep">|</span>
       <span class="analysis-badge">Análisis</span>
-      <label>Crec. TTV:
-        <input type="number" id="growthRateInput" class="param-input" value="0" min="-20" max="50" step="0.5"/>%/a
+      <label>Crec. TTV
+        <div class="param-row"><input type="number" id="growthRateInput" class="param-input" value="0" min="-20" max="50" step="0.5"/>%/a</div>
+        <span class="param-hint">Crecimiento anual de ingresos</span>
       </label>
-      <label>Riesgo:
-        <input type="number" id="riskFactorInput" class="param-input" value="0" min="0" max="80" step="1"/>%
+      <label>Riesgo
+        <div class="param-row"><input type="number" id="riskFactorInput" class="param-input" value="0" min="0" max="80" step="1"/>%</div>
+        <span class="param-hint">Haircut conservador sobre TTV</span>
       </label>
-      <label>OPEX rec.:
-        <input type="number" id="opexRateInput" class="param-input" value="0" min="0" max="50" step="1"/>%
+      <label>OPEX rec.
+        <div class="param-row"><input type="number" id="opexRateInput" class="param-input" value="0" min="0" max="50" step="1"/>%</div>
+        <span class="param-hint">Gasto operativo anual / CAPEX</span>
       </label>
       <span class="param-sep">|</span>
-      <label style="gap:6px;">Maduración:
+      <label style="gap:4px;">Maduración
         <div class="ramp-grp">
           <button class="pill-btn active" data-ramp="0"  id="rampBtn0">Inmediata</button>
           <button class="pill-btn"        data-ramp="6"  id="rampBtn6">6m</button>
           <button class="pill-btn"        data-ramp="12" id="rampBtn12">12m</button>
         </div>
+        <span class="param-hint">Meses hasta alcanzar el 100% del TTV</span>
       </label>
     </div>
 
@@ -448,9 +467,12 @@
     <!-- Budget progress bar -->
     <div class="budget-cap-box">
       <div class="cap-top">
-        <span>Control de Techo Presupuestario:
+        <span>Techo Presupuestario:
           <span id="capStatusText" style="color:#107e3e;">Dentro de Presupuesto</span>
           <button class="btn-optimize" id="btnOptimize">⚡ Optimizar al Budget Cap</button>
+        </span>
+        <span class="cap-limit-wrap">
+          Límite: <input type="number" id="capLimitInline" class="cap-limit-input" value="1500" step="50" min="100"/> k€
         </span>
       </div>
       <div class="progress-track">
@@ -584,6 +606,7 @@
       this._scenarios = [null, null, null];
       this._projections = [];
       this._activeProj = { name:"", ttvMult:1.15, color:"#f59e0b" };
+      this._prevKpis = {};
       this._lastChangedProjectId = "PRJ_FLAGSHIP";
       this._totals = {};
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
@@ -595,7 +618,7 @@
 
     onCustomWidgetBeforeUpdate(c) { this._props = Object.assign({}, this._props, c); }
     onCustomWidgetAfterUpdate(c) {
-      if (c.budgetCap !== undefined)      this._shadowRoot.getElementById("budgetCapInput").value = c.budgetCap;
+      if (c.budgetCap !== undefined) { this._shadowRoot.getElementById("budgetCapInput").value = c.budgetCap; this._shadowRoot.getElementById("capLimitInline").value = c.budgetCap; }
       if (c.discountRate !== undefined)   this._shadowRoot.getElementById("discRateInput").value = (c.discountRate*100).toFixed(1);
       if (c.paybackTarget !== undefined)  this._shadowRoot.getElementById("paybackTargetInput").value = c.paybackTarget;
       if (c.netMarginRate !== undefined)  this._shadowRoot.getElementById("netMarginInput").value = (c.netMarginRate*100).toFixed(1);
@@ -616,7 +639,8 @@
       var self = this;
       var $ = function (id) { return self._shadowRoot.getElementById(id); };
 
-      $("budgetCapInput").addEventListener("input",     function(e){ self._props.budgetCap = Number(e.target.value)||1500; self._recalculate(); });
+      $("budgetCapInput").addEventListener("input",     function(e){ self._props.budgetCap = Number(e.target.value)||1500; $("capLimitInline").value = self._props.budgetCap; self._recalculate(); });
+      $("capLimitInline").addEventListener("input",     function(e){ self._props.budgetCap = Number(e.target.value)||1500; $("budgetCapInput").value = self._props.budgetCap; self._recalculate(); });
       $("discRateInput").addEventListener("input",      function(e){ self._props.discountRate = (Number(e.target.value)||8)/100; self._recalculate(); });
       $("paybackTargetInput").addEventListener("input", function(e){ self._props.paybackTarget = Number(e.target.value)||18; self._recalculate(); });
       $("netMarginInput").addEventListener("input",     function(e){ self._props.netMarginRate = (Number(e.target.value)||12)/100; self._recalculate(); });
@@ -684,7 +708,7 @@
         });
       });
       $("btnProjConfirm").addEventListener("click", function(){
-        var name = ($("projNameInput").value||"").trim() || ("Proyección "+($("projList").children.length+1));
+        var name = ($("projNameInput").value||"").trim() || ("Proyección "+(self._projections.length+1));
         self._activeProj.name = name;
         self._activeProj.id = "proj_"+Date.now();
         self._projections.push(JSON.parse(JSON.stringify(self._activeProj)));
@@ -887,16 +911,17 @@
       this._shadowRoot.getElementById("mixSegD").style.width = digPct + "%";
       this._shadowRoot.getElementById("mixLblF").textContent = physPct + "% Físico";
       this._shadowRoot.getElementById("mixLblD").textContent = digPct + "% Digital";
-      this._shadowRoot.getElementById("kpiTCO").textContent = fmt(tcoAnn, 0) + " k€/a";
       this._shadowRoot.getElementById("kpiTCOsub").textContent = "Amort. " + fmt(totalAmort*12,0) + " + OPEX " + fmt(totalOpex,0) + " k€";
-      this._shadowRoot.getElementById("kpiTotalTtv").textContent = fmt(totalTtv) + " k€";
+      this._animateKpi("kpiTotalCapex", totalCapex,  function(v){ return fmt(v)+" k€"; });
+      this._animateKpi("kpiTCO",        tcoAnn,      function(v){ return fmt(v,0)+" k€/a"; });
+      this._animateKpi("kpiTotalTtv",   totalTtv,    function(v){ return fmt(v)+" k€"; });
+      this._animateKpi("kpiAvgPayback", wPayback,    function(v){ return fmt(v,1)+" meses"; });
+      this._animateKpi("kpiVanTotal",   totalVan,    function(v){ return totalCapex>0?((v>=0?"+":"")+fmt(v,0)+" k€"):"—"; });
+      this._animateKpi("kpiTirTotal",   isNaN(wTir)?null:wTir*100, function(v){ return v===null?("—"):(fmt(v,1)+"%"); });
       this._shadowRoot.getElementById("kpiMargenNeto").textContent = this._props.opexRate > 0
         ? "Margen neto OPEX (" + fmt(this._props.netMarginRate*100,0) + "% − OPEX): " + fmt(nm,0) + " k€"
         : "Margen Neto (" + fmt(this._props.netMarginRate*100,0) + "%): " + fmt(nm,0) + " k€";
-      this._shadowRoot.getElementById("kpiAvgPayback").textContent = fmt(wPayback,1) + " meses";
-      this._shadowRoot.getElementById("kpiVanTotal").textContent = totalCapex > 0 ? (totalVan>=0?"+":"") + fmt(totalVan,0) + " k€" : "—";
       this._shadowRoot.getElementById("kpiVanSub").textContent   = "WACC " + fmt(dr*100,1) + "% · " + (totalVan>=0?"Creación de valor":"Destruye valor");
-      this._shadowRoot.getElementById("kpiTirTotal").textContent = !isNaN(wTir) ? fmt(wTir*100,1) + "%" : "—";
       this._shadowRoot.getElementById("kpiTirSub").textContent   = !isNaN(wTir) ? "Spread vs WACC: " + (wTir*100>=dr*100?"+":"") + fmt((wTir-dr)*100,1) + " pp" : "Calcula con unidades > 0";
 
       var cap = this._props.budgetCap || 1500, pct = (totalCapex/cap)*100;
@@ -958,7 +983,9 @@
         out.push('<text x="17" y="'+(y+14)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-weight="700">'+prj.bu+'</text>');
         out.push('<rect x="'+labelW+'" y="'+y+'" width="'+barArea+'" height="'+barH+'" rx="3" fill="#f0f4f8"/>');
         if (hasA && wA>0) out.push('<rect x="'+labelW+'" y="'+(y+2)+'" width="'+wA+'" height="'+(barH-4)+'" rx="2" fill="'+color+'" opacity="0.2"/>');
-        if (wB>0) out.push('<rect x="'+labelW+'" y="'+y+'" width="'+wB.toFixed(1)+'" height="'+barH+'" rx="3" fill="url(#barGrad_'+prj.bu+')"/>');
+        if (wB>0) out.push('<rect x="'+labelW+'" y="'+y+'" width="'+wB.toFixed(1)+'" height="'+barH+'" rx="3" fill="url(#barGrad_'+prj.bu+')">'
+          +'<animate attributeName="width" from="0" to="'+wB.toFixed(1)+'" dur="0.38s" begin="'+(idx*0.07).toFixed(2)+'s" calcMode="spline" keySplines="0.4 0 0.2 1" fill="freeze"/>'
+          +'</rect>');
         out.push('<text x="'+(labelW+wB+6)+'" y="'+(y+barH/2+4)+'" font-size="11" fill="#0a2e5c" font-weight="700">'+fmt(capB[idx])+' k€</text>');
         if (hasA) {
           var diff=capB[idx]-capA[idx];
@@ -1126,7 +1153,7 @@
       projectCurves.forEach(function(d, di){
         var color=BU_COLORS[d.prj.bu]||"#555";
         var coordPts = toPts(d.pts);
-        out.push('<path id="cfCurvePath'+di+'" d="'+smoothBezier(coordPts)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>');
+        out.push('<path id="cfCurvePath'+di+'" d="'+smoothBezier(coordPts)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="cf-draw" style="animation-delay:'+(di*0.12).toFixed(2)+'s"/>');
         out.push('<circle cx="'+xP(0).toFixed(2)+'" cy="'+yP(d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'"/>');
         if (d.paybackM && d.paybackM<=maxMonths && d.paybackM>0) {
           var pbX=xP(d.paybackM).toFixed(2), yZ=yP(0).toFixed(2);
@@ -1589,7 +1616,6 @@
       if (totalCapex <= cap) return;
       var maxIter = 200;
       while (totalCapex > cap && maxIter-- > 0) {
-        /* Find active project with lowest VAN/CAPEX ratio */
         var worst = null, worstRatio = Infinity;
         this._projects.forEach(function(prj) {
           if (prj.units <= 0) return;
@@ -1603,8 +1629,9 @@
         worst.units = Math.max(0, worst.units - 1);
         totalCapex = this._projects.reduce(function(s,p){ return s + p.units * p.unitCost; }, 0);
       }
-      this._recalculate();
-      this._showToast("Portfolio optimizado al Budget Cap (" + (this._props.budgetCap) + " k€)");
+      this._render();
+      this._dispatchSacEvent("onChange");
+      this._showToast("Portfolio optimizado al Budget Cap (" + cap + " k€)");
     }
 
     /* ── Save scenario ── */
@@ -1708,6 +1735,27 @@
       a.href=url; a.download="VECI_CAPEX_"+new Date().toISOString().slice(0,10)+".csv";
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
       this._showToast("CSV exportado correctamente");
+    }
+
+    _animateKpi(elId, toVal, formatter) {
+      var el = this._shadowRoot.getElementById(elId);
+      if (!el) return;
+      var fromVal = this._prevKpis[elId] !== undefined ? this._prevKpis[elId] : toVal;
+      this._prevKpis[elId] = toVal;
+      if (toVal === null || toVal === fromVal) { el.textContent = formatter(toVal); return; }
+      var start = null, dur = 320;
+      var raf = window.requestAnimationFrame || function(cb){ setTimeout(cb,16); };
+      el.classList.remove("kpi-anim");
+      void el.offsetWidth;
+      el.classList.add("kpi-anim");
+      function step(ts) {
+        if (!start) start = ts;
+        var prog = Math.min((ts-start)/dur, 1);
+        var ease = 1-Math.pow(1-prog,3);
+        el.textContent = formatter(fromVal + (toVal-fromVal)*ease);
+        if (prog < 1) raf(step); else el.textContent = formatter(toVal);
+      }
+      raf(step);
     }
 
     _showToast(msg) {
