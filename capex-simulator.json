@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "2.3.4",
+  "version": "2.4.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "Simulador interactivo de inversiones CAPEX con VAN/TIR, curvas de flujo de caja, matriz VAN vs TIR, variables de análisis (crecimiento TTV + factor riesgo), comparador multi-escenario A/B/C, gateway de criterios de aprobación y exportación CSV. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
+  "description": "Simulador interactivo de inversiones CAPEX con VAN/TIR, curvas de flujo de caja con zoom temporal, 3 temas visuales, comparador multi-escenario, Matriz de Sensibilidad 2D (heatmap VAN), modal pantalla completa por gráfica, y exportación CSV. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
@@ -114,6 +114,13 @@
     "getWeightedTIR": {
       "returnType": "number",
       "description": "Devuelve la TIR media ponderada del portfolio (valor decimal)"
+    },
+    "getScenarioName": {
+      "returnType": "string",
+      "description": "Devuelve el nombre del escenario guardado en el índice i (0-based); cadena vacía si no existe",
+      "parameters": [
+        { "name": "idx", "type": "number" }
+      ]
     }
   },
   "events": {

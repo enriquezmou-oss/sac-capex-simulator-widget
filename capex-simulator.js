@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.3.4";
+  var VERSION = "2.4.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -344,6 +344,110 @@
       .cl-list li { margin-bottom:3px; }
       .cl-current { background:#f8fafc; border-radius:8px; padding:12px 14px; }
 
+      /* ── Theme switcher ── */
+      .theme-switcher { display:flex; gap:3px; align-items:center; margin-left:4px; }
+      .theme-btn { width:20px; height:20px; border-radius:50%; border:2px solid rgba(255,255,255,0.3); cursor:pointer; transition:all 0.15s; padding:0; }
+      .theme-btn.active { border-color:#fff; transform:scale(1.25); }
+      .theme-btn:hover:not(.active) { border-color:rgba(255,255,255,0.7); transform:scale(1.1); }
+
+      /* ── Chart expand button ── */
+      .btn-expand { background:none; border:1px solid #d0dae5; color:#5b6b7c; font-size:13px; padding:2px 7px; border-radius:5px; cursor:pointer; transition:all 0.12s; margin-left:6px; }
+      .btn-expand:hover { background:#e8f2ff; border-color:#0070f2; color:#0070f2; }
+
+      /* ── CF chart controls ── */
+      .cf-ctrl-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+      .range-pills { display:flex; gap:3px; }
+      .range-pill { padding:2px 9px; border-radius:10px; font-size:10.5px; font-weight:600; border:1px solid #c8d5e0; background:#f4f7fa; color:#5b6b7c; cursor:pointer; transition:all 0.13s; }
+      .range-pill.active { background:#0070f2; border-color:#0070f2; color:#fff; }
+      .range-pill:hover:not(.active) { background:#e8f2ff; border-color:#0070f2; color:#0070f2; }
+      .curve-toggle { padding:2px 9px; border-radius:10px; font-size:10.5px; font-weight:600; border:1px solid #c8d5e0; background:#f4f7fa; color:#5b6b7c; cursor:pointer; transition:all 0.13s; }
+      .curve-toggle.active { background:#1e293b; border-color:#1e293b; color:#fff; }
+      .curve-toggle:hover:not(.active) { background:#f0f4f8; }
+
+      /* ── Heatmap ── */
+      .heatmap-section { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+      .heatmap-title { font-size:12px; font-weight:700; color:#0a2e5c; margin-bottom:9px; }
+      .heatmap-grid { display:grid; grid-template-columns:70px repeat(3,1fr); gap:4px; font-size:11px; }
+      .hm-cell { padding:7px 6px; border-radius:5px; text-align:center; font-weight:700; font-size:11px; transition:opacity 0.15s; }
+      .hm-label { background:none; color:#5b6b7c; font-weight:600; display:flex; align-items:center; justify-content:flex-end; padding-right:8px; font-size:10.5px; }
+      .hm-header { background:#f0f4f8; color:#3b4a5c; font-weight:700; border-radius:5px; padding:5px; text-align:center; font-size:10.5px; }
+
+      /* ── Chart modal ── */
+      .chart-modal { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(5,15,30,0.82); z-index:200; display:flex; align-items:center; justify-content:center; padding:12px; }
+      .chart-modal-box { background:#fff; border-radius:10px; box-shadow:0 12px 48px rgba(0,0,0,0.4); width:100%; max-height:100%; overflow:auto; padding:16px; }
+      .chart-modal-hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+      .chart-modal-title { font-size:14px; font-weight:700; color:#0a2e5c; }
+      .chart-modal-close { background:#f0f4f8; border:1px solid #d9e0e8; color:#5b6b7c; font-size:12px; border-radius:6px; padding:5px 12px; cursor:pointer; font-weight:600; }
+      .chart-modal-close:hover { background:#e8f2ff; color:#0070f2; }
+
+      /* ── Scenario toggle (active/inactive) ── */
+      .scen-vis-btn { background:none; border:none; font-size:13px; cursor:pointer; padding:0 2px; vertical-align:middle; opacity:0.9; }
+      .scen-vis-btn.inactive { opacity:0.3; }
+
+      /* ── Dark theme ── */
+      :host([data-theme="dark"]) { background:#0f172a; color:#e2e8f0; }
+      :host([data-theme="dark"]) .header-bar { background:linear-gradient(135deg,#0f172a 0%,#1a2744 100%); box-shadow:0 2px 8px rgba(0,0,0,0.5); }
+      :host([data-theme="dark"]) .fin-params-bar { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .fin-params-bar label { color:#94a3b8; }
+      :host([data-theme="dark"]) .param-input { background:#0f172a; border-color:#334155; color:#e2e8f0; }
+      :host([data-theme="dark"]) .param-hint { color:#64748b; }
+      :host([data-theme="dark"]) .param-sep { color:#334155; }
+      :host([data-theme="dark"]) .kpi-card { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .kpi-value { color:#e2e8f0; }
+      :host([data-theme="dark"]) .kpi-label { color:#64748b; }
+      :host([data-theme="dark"]) .kpi-sub   { color:#64748b; }
+      :host([data-theme="dark"]) .chart-section { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .chart-title { color:#94a3b8; }
+      :host([data-theme="dark"]) .scenario-panel { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .scenario-header { color:#94a3b8; }
+      :host([data-theme="dark"]) .scenario-table th { background:#0f172a; color:#94a3b8; border-bottom-color:#334155; }
+      :host([data-theme="dark"]) .scenario-table td { border-bottom-color:#334155; color:#cbd5e1; }
+      :host([data-theme="dark"]) .metric-label { color:#94a3b8; }
+      :host([data-theme="dark"]) .pl-bridge { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .pl-bridge-title { color:#94a3b8; }
+      :host([data-theme="dark"]) .budget-cap-box { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .pill-btn { background:#0f172a; border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .pill-btn.active { background:#0070f2; color:#fff; }
+      :host([data-theme="dark"]) .range-pill { background:#0f172a; border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .range-pill.active { background:#0070f2; color:#fff; }
+      :host([data-theme="dark"]) .curve-toggle { background:#0f172a; border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .curve-toggle.active { background:#e2e8f0; color:#0f172a; }
+      :host([data-theme="dark"]) .proj-panel { background:#0f172a; border-color:#334155; }
+      :host([data-theme="dark"]) .prj-card { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .prj-card:hover { border-color:#0070f2; }
+      :host([data-theme="dark"]) .prj-title { color:#e2e8f0; }
+      :host([data-theme="dark"]) .prj-code { color:#64748b; }
+      :host([data-theme="dark"]) .prj-head { border-bottom-color:#334155; }
+      :host([data-theme="dark"]) .prj-metrics { background:#0f172a; }
+      :host([data-theme="dark"]) .m-val { color:#e2e8f0; }
+      :host([data-theme="dark"]) .slider-label { color:#94a3b8; }
+      :host([data-theme="dark"]) .heatmap-section { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .heatmap-title { color:#94a3b8; }
+      :host([data-theme="dark"]) .hm-header { background:#0f172a; color:#94a3b8; }
+      :host([data-theme="dark"]) .hm-label { color:#64748b; }
+      :host([data-theme="dark"]) .btn-expand { border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .btn-expand:hover { background:#1e293b; }
+      :host([data-theme="dark"]) .chart-modal-box { background:#1e293b; }
+      :host([data-theme="dark"]) .chart-modal-title { color:#e2e8f0; }
+      :host([data-theme="dark"]) .chart-modal-close { background:#0f172a; border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .progress-track { background:#0f172a; }
+      :host([data-theme="dark"]) .cap-limit-input { background:#0f172a; border-color:#334155; color:#e2e8f0; }
+
+      /* ── VECI Corporate theme ── */
+      :host([data-theme="veci"]) { background:#f0faf4; }
+      :host([data-theme="veci"]) .header-bar { background:linear-gradient(135deg,#006837 0%,#107e3e 100%); }
+      :host([data-theme="veci"]) .kpi-value { color:#006837; }
+      :host([data-theme="veci"]) .chart-title { color:#006837; }
+      :host([data-theme="veci"]) .scenario-header { color:#006837; }
+      :host([data-theme="veci"]) .delta-pos { color:#107e3e; }
+      :host([data-theme="veci"]) .btn-sync { background:#107e3e; }
+      :host([data-theme="veci"]) .pill-btn.active { background:#107e3e; border-color:#107e3e; }
+      :host([data-theme="veci"]) .range-pill.active { background:#107e3e; border-color:#107e3e; }
+      :host([data-theme="veci"]) .param-input:focus { outline-color:#107e3e; }
+      :host([data-theme="veci"]) .analysis-badge { background:#d4f7e4; color:#107e3e; }
+      :host([data-theme="veci"]) .heatmap-section { background:#fff; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .heatmap-title { color:#006837; }
+
       /* Toast */
       .toast { position:absolute; bottom:16px; right:16px; background:#0a2e5c; color:#fff; padding:9px 15px; border-radius:6px; font-size:12px; opacity:0; pointer-events:none; transition:opacity 0.25s; box-shadow:0 4px 12px rgba(0,0,0,0.2); z-index:200; }
       .toast.show { opacity:1; }
@@ -368,6 +472,11 @@
         <button class="btn btn-export" id="btnExportCsv">CSV</button>
         <button class="btn btn-reset"  id="btnReset">Restaurar</button>
         <button class="btn btn-sync"   id="btnSync">Sincronizar SAC</button>
+        <div class="theme-switcher" title="Tema visual">
+          <button class="theme-btn active" id="themeLight" style="background:#e8f2ff;" title="SAP Horizon Light"></button>
+          <button class="theme-btn"        id="themeDark"  style="background:#1e293b;" title="Executive Dark"></button>
+          <button class="theme-btn"        id="themeVeci"  style="background:#107e3e;" title="VECI Corporate"></button>
+        </div>
         <button class="ver-badge" id="btnVersion">v${VERSION}</button>
         <button class="btn-icon"  id="btnHelp">?</button>
       </div>
@@ -489,7 +598,10 @@
     <div class="chart-section">
       <div class="chart-header">
         <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k&#8364;)</span>
-        <span style="font-size:10.5px;color:#5b6b7c;" id="chartSubtitle"></span>
+        <span>
+          <span style="font-size:10.5px;color:#5b6b7c;" id="chartSubtitle"></span>
+          <button class="btn-expand" id="btnExpandCapex" title="Pantalla completa">&#10022;</button>
+        </span>
       </div>
       <svg id="capexChart" viewBox="0 0 700 172" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
     </div>
@@ -498,7 +610,19 @@
     <div class="chart-section">
       <div class="chart-header">
         <span class="chart-title">Curvas de Flujo de Caja Acumulado (k&#8364;)</span>
-        <span style="font-size:10.5px;color:#5b6b7c;">&#9675; Payback · &#9472;&#9472; Simulación · &#9548; Escenario A · sombra = &#177;10%</span>
+        <span>
+          <button class="btn-expand" id="btnExpandCf" title="Pantalla completa">&#10022;</button>
+        </span>
+      </div>
+      <div class="cf-ctrl-row">
+        <div class="range-pills">
+          <button class="range-pill active" data-range="12" id="rangeBtn12">12m</button>
+          <button class="range-pill" data-range="24" id="rangeBtn24">24m</button>
+          <button class="range-pill" data-range="36" id="rangeBtn36">36m</button>
+          <button class="range-pill" data-range="60" id="rangeBtn60">Todo</button>
+        </div>
+        <button class="curve-toggle" id="cfTogglePortfolio">+ Portfolio total</button>
+        <button class="curve-toggle" id="cfToggleAmort">+ Amortización</button>
       </div>
       <svg id="cfChart" viewBox="0 0 700 185" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" id="cfLegend"></div>
@@ -537,7 +661,10 @@
     <div class="chart-section">
       <div class="chart-header">
         <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto</span>
-        <span style="font-size:10.5px;color:#5b6b7c;">Tamaño = CAPEX · Línea roja = WACC</span>
+        <span>
+          <span style="font-size:10.5px;color:#5b6b7c;">Tamaño = CAPEX · Línea roja = WACC</span>
+          <button class="btn-expand" id="btnExpandPortfolio" title="Pantalla completa">&#10022;</button>
+        </span>
       </div>
       <svg id="portfolioChart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
     </div>
@@ -555,6 +682,23 @@
     <div class="scenario-panel" id="scenarioPanel" style="display:none;">
       <div class="scenario-header" id="scenarioHeader">Comparativa de Escenarios</div>
       <div id="scenarioTableContainer"></div>
+    </div>
+
+    <!-- Sensitivity heatmap -->
+    <div class="heatmap-section" id="heatmapSection">
+      <div class="heatmap-title">Sensibilidad: VAN Portfolio — Demanda TTV × Puesta en Marcha</div>
+      <div id="heatmapContainer"></div>
+    </div>
+
+    <!-- Chart modal (full-screen) -->
+    <div class="chart-modal" id="chartModal" style="display:none;">
+      <div class="chart-modal-box">
+        <div class="chart-modal-hdr">
+          <span class="chart-modal-title" id="chartModalTitle">Gráfica</span>
+          <button class="chart-modal-close" id="chartModalClose">✕ Cerrar</button>
+        </div>
+        <div id="chartModalBody" style="overflow:auto;"></div>
+      </div>
     </div>
 
     <!-- Help overlay -->
@@ -610,6 +754,10 @@
       this._prevKpis = {};
       this._lastChangedProjectId = "PRJ_FLAGSHIP";
       this._totals = {};
+      this._theme = "light";
+      this._cfRange = 60;
+      this._cfShowPortfolio = false;
+      this._cfShowAmort = false;
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("helpContent").innerHTML = HELP_CONTENT;
       this._shadowRoot.getElementById("changelogContent").innerHTML = CHANGELOG_CONTENT;
@@ -753,6 +901,188 @@
         self._projections = self._projections.filter(function(p){ return p.id!==delBtn.dataset.id; });
         self._recalculate();
       });
+
+      /* Theme switcher */
+      $("themeLight").addEventListener("click", function(){ self._applyTheme("light"); });
+      $("themeDark").addEventListener("click",  function(){ self._applyTheme("dark"); });
+      $("themeVeci").addEventListener("click",  function(){ self._applyTheme("veci"); });
+
+      /* CF time-range pills */
+      [12,24,36,60].forEach(function(v){
+        var btn = $("rangeBtn"+v);
+        if (btn) btn.addEventListener("click", function(){
+          self._cfRange = v;
+          [12,24,36,60].forEach(function(x){
+            var b = self._shadowRoot.getElementById("rangeBtn"+x);
+            if (b) b.classList.toggle("active", x===v);
+          });
+          self._recalculate();
+        });
+      });
+
+      /* CF curve toggles */
+      $("cfTogglePortfolio").addEventListener("click", function(){
+        self._cfShowPortfolio = !self._cfShowPortfolio;
+        this.classList.toggle("active", self._cfShowPortfolio);
+        self._recalculate();
+      });
+      $("cfToggleAmort").addEventListener("click", function(){
+        self._cfShowAmort = !self._cfShowAmort;
+        this.classList.toggle("active", self._cfShowAmort);
+        self._recalculate();
+      });
+
+      /* Chart expand (full-screen modal) */
+      $("btnExpandCf").addEventListener("click",         function(){ self._openModal("cfChart",        "Curvas de Flujo de Caja Acumulado (k€)"); });
+      $("btnExpandCapex").addEventListener("click",      function(){ self._openModal("capexChart",      "CAPEX por Proyecto y Unidad de Negocio (k€)"); });
+      if ($("btnExpandPortfolio")) $("btnExpandPortfolio").addEventListener("click", function(){ self._openModal("portfolioChart", "Matriz VAN vs TIR — Portfolio (k€)"); });
+
+      /* Modal close */
+      $("chartModalClose").addEventListener("click", function(){
+        $("chartModal").style.display = "none";
+        $("chartModalBody").innerHTML = "";
+      });
+      $("chartModal").addEventListener("click", function(e){
+        if (e.target === $("chartModal")) {
+          $("chartModal").style.display = "none";
+          $("chartModalBody").innerHTML = "";
+        }
+      });
+
+      /* Scenario visibility toggle (event delegation on comparison panel) */
+      self._shadowRoot.getElementById("scenCompPanel").addEventListener("click", function(e){
+        var visBtn = e.target.closest(".scen-vis-btn");
+        if (!visBtn) return;
+        e.stopPropagation();
+        var idx = Number(visBtn.dataset.idx);
+        if (self._scenarios[idx]) {
+          self._scenarios[idx].active = !self._scenarios[idx].active;
+          visBtn.classList.toggle("inactive", !self._scenarios[idx].active);
+          visBtn.title = self._scenarios[idx].active ? "Ocultar escenario" : "Mostrar escenario";
+          self._renderScenarioComparison();
+        }
+      });
+    }
+
+    _applyTheme(theme) {
+      var self = this;
+      var $ = function(id){ return self._shadowRoot.getElementById(id); };
+      this._theme = theme;
+      this.setAttribute("data-theme", theme === "light" ? "" : theme);
+      if (theme === "light") this.removeAttribute("data-theme");
+      else this.setAttribute("data-theme", theme);
+      ["themeLight","themeDark","themeVeci"].forEach(function(id){
+        var btn = $(id);
+        if (btn) btn.classList.remove("active");
+      });
+      var activeId = theme === "dark" ? "themeDark" : theme === "veci" ? "themeVeci" : "themeLight";
+      var activeBtn = $(activeId);
+      if (activeBtn) activeBtn.classList.add("active");
+      this._recalculate();
+    }
+
+    _tc(light, dark) {
+      return (this._theme === "dark" || this._theme === "veci") ? dark : light;
+    }
+
+    _openModal(svgId, title) {
+      var self = this;
+      var $ = function(id){ return self._shadowRoot.getElementById(id); };
+      var srcSvg = $(svgId);
+      if (!srcSvg) return;
+      var clone = srcSvg.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.setAttribute("width",  "100%");
+      clone.setAttribute("height", "100%");
+      clone.style.maxWidth  = "none";
+      clone.style.width     = "100%";
+      $("chartModalTitle").textContent = title;
+      $("chartModalBody").innerHTML = "";
+      $("chartModalBody").appendChild(clone);
+      $("chartModal").style.display = "flex";
+    }
+
+    _renderHeatmap() {
+      var self    = this;
+      var $       = function(id){ return self._shadowRoot.getElementById(id); };
+      var ctr     = $("heatmapContainer");
+      if (!ctr) return;
+
+      var ttvMults  = [0.85, 1.00, 1.15];
+      var delays    = [0, 3, 6];
+      var cells     = [];
+      var vanValues = [];
+
+      ttvMults.forEach(function(tm){
+        delays.forEach(function(dl){
+          var totals = self._calcTotalsWithOverrides(tm, dl);
+          vanValues.push(totals.van);
+          cells.push({ tm: tm, dl: dl, van: totals.van });
+        });
+      });
+
+      var minV = Math.min.apply(null, vanValues);
+      var maxV = Math.max.apply(null, vanValues);
+      var range = maxV - minV || 1;
+
+      function cellColor(v) {
+        var t = (v - minV) / range;
+        if (self._theme === "dark" || self._theme === "veci") {
+          if (t > 0.65) return "#166534";
+          if (t > 0.35) return "#854d0e";
+          return "#7f1d1d";
+        }
+        if (t > 0.65) return "#dcfce7";
+        if (t > 0.35) return "#fef9c3";
+        return "#fee2e2";
+      }
+      function textColor(v) {
+        var t = (v - minV) / range;
+        if (self._theme === "dark" || self._theme === "veci") return "#e2e8f0";
+        return t > 0.65 ? "#166534" : t > 0.35 ? "#713f12" : "#991b1b";
+      }
+
+      var ttvLabels  = ["-15% TTV", "Base TTV", "+15% TTV"];
+      var delayLabels = ["Sin retraso", "+3m retraso", "+6m retraso"];
+
+      var html = '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+      html += '<thead><tr><th style="padding:6px 4px;text-align:left;color:'+self._tc("#5b6b7c","#94a3b8")+';">Demanda TTV \\ Puesta en marcha</th>';
+      delayLabels.forEach(function(dl){
+        html += '<th style="padding:6px 8px;text-align:center;font-weight:600;color:'+self._tc("#14488a","#93c5fd")+';">'+dl+'</th>';
+      });
+      html += '</tr></thead><tbody>';
+
+      ttvMults.forEach(function(tm, ri){
+        html += '<tr>';
+        html += '<td style="padding:6px 4px;font-weight:600;color:'+self._tc("#5b6b7c","#94a3b8")+';">'+ttvLabels[ri]+'</td>';
+        delays.forEach(function(dl, ci){
+          var cell = cells[ri * delays.length + ci];
+          var bg   = cellColor(cell.van);
+          var fg   = textColor(cell.van);
+          var sign = cell.van >= 0 ? "+" : "";
+          html += '<td style="padding:8px;text-align:center;background:'+bg+';border-radius:4px;margin:2px;">'
+            + '<div style="font-weight:700;color:'+fg+';">'+sign+Math.round(cell.van)+' k€</div>'
+            + '<div style="font-size:10px;color:'+fg+';opacity:0.75;">VAN portfolio</div>'
+            + '</td>';
+        });
+        html += '</tr>';
+      });
+
+      html += '</tbody></table>';
+      ctr.innerHTML = html;
+    }
+
+    _calcTotalsWithOverrides(ttvMult, launchDelay) {
+      var params = {
+        discountRate:  this._props.discountRate,
+        netMarginRate: this._props.netMarginRate * ttvMult,
+        growthRate:    this._props.growthRate,
+        riskFactor:    this._props.riskFactor,
+        opexRate:      this._props.opexRate,
+        rampUpMonths:  this._props.rampUpMonths + launchDelay,
+        paybackTarget: this._props.paybackTarget
+      };
+      return this._calcTotals(this._projects, params);
     }
 
     _render() {
@@ -946,6 +1276,7 @@
       this._renderCashFlowChart();
       this._renderPortfolioMatrix();
       this._renderPLBridge();
+      this._renderHeatmap();
       if (savedCount > 0) { this._shadowRoot.getElementById("scenarioPanel").style.display=""; this._renderScenarioComparison(); }
       else { this._shadowRoot.getElementById("scenarioPanel").style.display="none"; }
     }
@@ -1021,7 +1352,8 @@
       if (!svg) return;
       var W=700,H=185,padL=62,padR=18,padT=14,padB=32;
       var cW=W-padL-padR, cH=H-padT-padB;
-      var maxMonths = Math.max.apply(null, this._projects.map(function(p){ return p.usefulLife; }).concat([12]));
+      var maxMonthsFull = Math.max.apply(null, this._projects.map(function(p){ return p.usefulLife; }).concat([12]));
+      var maxMonths = Math.min(maxMonthsFull, this._cfRange || 60);
 
       var projectCurves = this._projects.map(function(prj){
         var capex = prj.units * prj.unitCost;
@@ -1072,6 +1404,18 @@
           pPts.forEach(function(v){ allVals.push(v); });
         });
       });
+      /* Include portfolio total and amortization ranges if toggled on */
+      if (this._cfShowPortfolio) {
+        for (var pv=0; pv<=maxMonths; pv++) {
+          var pvSum=0; projectCurves.forEach(function(d){ pvSum+=(d.pts[pv]!==undefined?d.pts[pv]:d.pts[d.pts.length-1]); });
+          allVals.push(pvSum);
+        }
+      }
+      if (this._cfShowAmort) {
+        var tcfA = projectCurves.reduce(function(a,d){ return a+d.capex; }, 0);
+        var tuA  = Math.max.apply(null, projectCurves.map(function(d){ return d.prj.usefulLife; }).concat([maxMonths]));
+        allVals.push(-(maxMonths * (tuA>0 ? tcfA/tuA : 0)));
+      }
       var yMin=Math.min.apply(null,allVals.concat([0])), yMax=Math.max.apply(null,allVals.concat([0]));
       var yRange=(yMax-yMin)||1;
       yMin-=yRange*0.07; yMax+=yRange*0.07; yRange=yMax-yMin;
@@ -1103,18 +1447,18 @@
       for (var gv=gStart; gv<=yMax+step*0.01; gv+=step) {
         if (gv<yMin-step*0.01) continue;
         var gy=yP(gv), isZ=Math.abs(gv)<step*0.01;
-        out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(padL+cW)+'" y2="'+gy+'" stroke="'+(isZ?"#6b8299":"#eaecf0")+'" stroke-width="'+(isZ?1.5:0.75)+'" '+(isZ?'':'stroke-dasharray="3,4"')+'/>');
+        out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(padL+cW)+'" y2="'+gy+'" stroke="'+(isZ?self._tc("#6b8299","#475569"):self._tc("#eaecf0","#334155"))+'" stroke-width="'+(isZ?1.5:0.75)+'" '+(isZ?'':'stroke-dasharray="3,4"')+'/>');
         var yLbl=Math.abs(gv)>=10000?fmt(gv/1000,1)+"M":fmt(gv,0);
-        out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?"#3b4a5c":"#9aaabb")+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
+        out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?self._tc("#3b4a5c","#94a3b8"):self._tc("#9aaabb","#64748b"))+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
       }
 
       /* X ticks */
       var xTickStep=maxMonths<=24?6:12;
       for (var m=0; m<=maxMonths; m+=xTickStep) {
         var mx=xP(m);
-        out.push('<text x="'+mx+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="#9aaabb" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
+        out.push('<text x="'+mx+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
       }
-      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
+      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="'+self._tc("#6b7c8d","#94a3b8")+'" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
 
       /* Scenario A — dashed Bézier */
       scenACurves.forEach(function(d){
@@ -1152,6 +1496,33 @@
           out.push('<path d="'+smoothBezier(toPts(pPts))+'" fill="none" stroke="'+projColor+'" stroke-width="1.5" stroke-dasharray="4,2,1,2" opacity="0.75"/>');
         });
       });
+
+      /* Optional: Portfolio total aggregate curve */
+      if (self._cfShowPortfolio) {
+        var portPts = [];
+        for (var pm3=0; pm3<=maxMonths; pm3++) {
+          var sum3 = 0;
+          projectCurves.forEach(function(d){ sum3 += (d.pts[pm3] !== undefined ? d.pts[pm3] : d.pts[d.pts.length-1]); });
+          portPts.push(sum3);
+        }
+        out.push('<path d="'+smoothBezier(toPts(portPts))+'" fill="none" stroke="'+self._tc("#0a2e5c","#93c5fd")+'" stroke-width="3" stroke-linecap="round" opacity="0.85" stroke-dasharray="none"/>');
+        var pLastX = xP(portPts.length-1).toFixed(2), pLastY = yP(portPts[portPts.length-1]).toFixed(2);
+        out.push('<text x="'+(Number(pLastX)+5)+'" y="'+(Number(pLastY)-5)+'" font-size="9" fill="'+self._tc("#0a2e5c","#93c5fd")+'" font-weight="700" font-family="\'72\',sans-serif">Total</text>');
+      }
+
+      /* Optional: Accumulated amortization curve */
+      if (self._cfShowAmort) {
+        var amortPts = [];
+        var totalCapexForAmort = projectCurves.reduce(function(a,d){ return a+d.capex; }, 0);
+        var totalUseful = Math.max.apply(null, projectCurves.map(function(d){ return d.prj.usefulLife; }).concat([maxMonths]));
+        var monthlyAmort = totalUseful > 0 ? totalCapexForAmort / totalUseful : 0;
+        for (var am=0; am<=maxMonths; am++) {
+          amortPts.push(-(am * monthlyAmort));
+        }
+        out.push('<path d="'+smoothBezier(toPts(amortPts))+'" fill="none" stroke="'+self._tc("#b35900","#fb923c")+'" stroke-width="1.5" stroke-dasharray="6,3" opacity="0.65"/>');
+        var aLastX = xP(amortPts.length-1).toFixed(2), aLastY = yP(amortPts[amortPts.length-1]).toFixed(2);
+        out.push('<text x="'+(Number(aLastX)+5)+'" y="'+(Number(aLastY)+4)+'" font-size="9" fill="'+self._tc("#b35900","#fb923c")+'" font-weight="700" font-family="\'72\',sans-serif">Amort.</text>');
+      }
 
       /* Main lines + markers (with IDs for interactive legend) */
       projectCurves.forEach(function(d, di){
@@ -1637,7 +2008,7 @@
     _saveScenario(name) {
       if (this._scenarios.length >= 5) { this._showToast("Máximo 5 escenarios guardados — elimina uno para continuar"); return; }
       var color = SLOT_COLORS[this._scenarios.length % SLOT_COLORS.length];
-      this._scenarios.push({ name: name, color: color, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
+      this._scenarios.push({ name: name, color: color, active: true, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
       var inp = this._shadowRoot.getElementById("scenNameInput");
       if (inp) inp.value = "";
       this._shadowRoot.getElementById("scenarioPanel").style.display = "";
@@ -1652,7 +2023,10 @@
       var self = this;
       if (!this._scenarios.length) return;
       var simTotals = this._calcTotals(this._projects, this._props);
-      var colData = this._scenarios.map(function(s){ return { label:s.name, color:s.color, totals:self._calcTotals(s.projects, s.params) }; });
+
+      /* Show all scenarios in header (with 👁 toggle), but only active ones in data columns */
+      var allColData   = this._scenarios.map(function(s,i){ return { label:s.name, color:s.color, active:s.active, idx:i, totals:self._calcTotals(s.projects, s.params) }; });
+      var colData      = allColData.filter(function(c){ return c.active !== false; });
 
       var rows = [
         { key:"totalCapex",     label:"CAPEX Total (k€)",    d:0, pos:false },
@@ -1663,12 +2037,20 @@
         { key:"totalVan",       label:"VAN Total (k€)",      d:0, pos:true  },
         { key:"tirPct",         label:"TIR Media (%)",             d:1, pos:true,  pct:true }
       ];
-      colData.forEach(function(c){ c.totals.tirPct = isNaN(c.totals.weightedTir)?null:c.totals.weightedTir*100; });
+      allColData.forEach(function(c){ c.totals.tirPct = isNaN(c.totals.weightedTir)?null:c.totals.weightedTir*100; });
       simTotals.tirPct = isNaN(simTotals.weightedTir)?null:simTotals.weightedTir*100;
 
-      var th = '<th>Métrica</th>' + colData.map(function(c,i){
-        return '<th style="color:'+c.color+'">'+c.label+' <button class="scen-del-btn" data-idx="'+i+'" title="Eliminar escenario">✕</button></th>';
+      /* Header: one <th> per scenario (all, including hidden) */
+      var th = '<th>Métrica</th>' + allColData.map(function(c){
+        var eyeClass = "scen-vis-btn" + (c.active === false ? " inactive" : "");
+        var eyeTitle = c.active === false ? "Mostrar escenario" : "Ocultar escenario";
+        return '<th style="color:'+c.color+';">'
+          + '<button class="'+eyeClass+'" data-idx="'+c.idx+'" title="'+eyeTitle+'">👁</button> '
+          + c.label
+          + ' <button class="scen-del-btn" data-idx="'+c.idx+'" title="Eliminar escenario">✕</button></th>';
       }).join("") + '<th>Sim. Actual</th>';
+
+      /* Data rows: only active scenarios */
       var tbody = rows.map(function(row){
         var cells = colData.map(function(c){
           var v=c.totals[row.key]; return '<td style="color:#5b6b7c;">'+(v==null?"—":fmt(Math.abs(v),row.d)+(row.pct?"%":""))+'</td>';
