@@ -5,7 +5,98 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.2.0] — Diciembre 2026
+
+### Añadido
+
+#### Visualización — Estilo Pigment (Chrome)
+- **Curvas de caja con gradiente SVG**: área bajo cada curva de flujo acumulado rellena con un `<linearGradient>` gradual (color BU al 30% → transparente). Efecto de profundidad visual.
+- **Curvas Bézier suaves**: todas las líneas de flujo de caja (simulación actual, Escenario A, bandas de confianza) usan interpolación Catmull-Rom→Bézier cúbico en vez de polilíneas rectas. Curvas más naturales y legibles.
+- **Banda de confianza ±10% mejorada**: la banda cerrada usa también paths Bézier (curva superior + curva inferior invertida + cierre), con gradiente por BU.
+- **Waterfall chart en Puente P&L por BU**: reemplaza la tabla de datos por un diagrama de cascada SVG que muestra la contribución neta anual (Margen − Amortización − OPEX) por BU, con barras de gradiente, líneas de conector discontinuas y etiquetas de valor.
+- **Gradiente en barras CAPEX**: las barras horizontales del gráfico de CAPEX usan `<linearGradient>` horizontal (color BU al 100% → 78%), reemplazando el color plano.
+
+### Corregido
+
+#### Bugs financieros
+- **OPEX recurrente no se descontaba del flujo de caja**: `_buildMonthlyCfs()` no restaba el OPEX mensual inducido (`capex × opexRate / 12`). Consecuencia: subir OPEX rec. del 0% al 15% mejoraba el TCO pero no afectaba a VAN, TIR ni Payback. Ahora todos los indicadores financieros son consistentes con el OPEX configurado.
+- **Payback inconsistente con la rampa de maduración**: las tarjetas de proyecto y el KPI global usaban `year1CF / 12` como aproximación lineal del payback, que sobreestimaba la velocidad de retorno cuando había rampa activa (el mes 1 con rampa=12m solo genera 1/12 del TTV). Ahora todos los cálculos de payback (tarjetas, KPI global, gráfica, Export CSV) usan el cruce de cero real sobre el array acumulado mensual, interpolando la fracción exacta de mes. Implementado a través del nuevo método `_calcPaybackMonths(prj, params)`.
+- **BOM UTF-8 en CSV frágil**: el carácter BOM era un literal `\xef\xbb\xbf` que podía perderse en copias entre editores. Reemplazado por la secuencia de escape explícita `﻿`.
+
+### Añadido (interno)
+- Nuevo método `_calcPaybackMonths(prj, params)`: calcula el payback en meses con interpolación lineal sobre el array acumulado mensual. Único punto de verdad usado por `_recalculate()`, CSV export y el gráfico de curvas de caja.
+
+---
+
 ## [2.1.0] — Diciembre 2026
+
+### Añadido
+
+#### Análisis financiero
+- **OPEX recurrente inducido**: nuevo parámetro `OPEX rec. %` configurable en la barra de parámetros.
+- **KPI TCO (Total Cost of Ownership)**: suma amortización anual + OPEX inducido anual.
+
+#### Gestión de la maduración comercial
+- **Rampa de maduración — pills Inmediata / 6m / 12m**: selector visual de perfil de maduración comercial.
+
+#### Visualización
+- **Curvas de caja — Escenario A discontinuo**: curvas punteadas del Escenario A sobre la gráfica actual.
+- **Curvas de caja — Banda de confianza ±10%**: área sombreada de incertidumbre.
+- **Mix Físico / Digital en KPI CAPEX**: barra segmentada en la tarjeta de CAPEX Total.
+
+#### Resumen Ejecutivo
+- **Panel "Brief"**: diagnóstico financiero completo auto-generado con botón de copia.
+
+#### Puente P&L por Unidad de Negocio
+- **Tabla Puente P&L**: panel inferior con desglose por BU para writeback SAC.
+
+### Nuevas propiedades SAC Builder
+- `growthRate`, `riskFactor`, `opexRate`, `rampUpMonths`
+
+### Nuevos métodos SAC Scripting
+- `getScenarioBCapex()`, `getScenarioCCapex()`
+
+---
+
+## [2.0.0] — Diciembre 2026
+
+### Añadido
+- KPIs VAN/TIR por proyecto y portfolio
+- Comparador escenarios A vs B
+- Gráfica CAPEX SVG nativa
+- Exportación CSV, semáforo payback, parámetros WACC/margen/payback
+
+---
+
+## [1.0.0] — Enero 2026
+
+### Añadido
+- Simulador de 4 proyectos VECI con sliders y 4 KPIs ejecutivos
+- Control de techo presupuestario
+- Integración SAC: eventos `onChange` y `onSyncToSac`
+
+---
+
+## Roadmap
+
+### [2.3.0] — Q1 2027 (Planificado)
+- **Optimizador automático de cartera**: botón "Ajustar al Budget Cap" que recorta unidades de proyectos con menor índice VAN/CAPEX hasta alcanzar el techo exacto en un clic
+- **Matriz de sensibilidad 2D**: mapa de calor (estacionalidad turística ±15% × retraso en puesta en marcha +1/+2 trimestres) → impacto en VAN Total
+- **Writeback directo a `VECI_FIN_PNL`** vía Planning API de SAC
+
+### [3.0.0] — H2 2027 (Futuro)
+- Modo multi-modelo: VECI_CAPEX + VECI_OPEX en un único widget integrado
+- Hasta 5 escenarios simultáneos con nombre libre por el usuario
+- Benchmark sectorial de TIR y Payback para turismo & hospitality
+- Integración con SAP AI Core para sugerencias automáticas de optimización de inversión
+
+---
+
+[2.2.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/releases/tag/v1.0.0
+
 
 ### Añadido
 

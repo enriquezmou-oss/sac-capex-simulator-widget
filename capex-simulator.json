@@ -1,6 +1,6 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "name": "VECI CAPEX Investment Simulator",
   "description": "Simulador interactivo de inversiones CAPEX con VAN/TIR, curvas de flujo de caja, matriz VAN vs TIR, variables de análisis (crecimiento TTV + factor riesgo), comparador multi-escenario A/B/C, gateway de criterios de aprobación y exportación CSV. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
   "newInstancePrefix": "CapexSimulator",

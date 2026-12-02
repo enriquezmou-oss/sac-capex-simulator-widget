@@ -1,12 +1,12 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v2.1.0**
+**SAP Analytics Cloud Custom Widget — v2.2.0**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
 
 ---
 
-## Características v2.1.0
+## Características v2.2.0
 
 | Funcionalidad | Descripción |
 |---|---|
@@ -15,13 +15,14 @@ Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), 
 | **KPIs ejecutivos** | CAPEX Total con mix Físico/Digital, TCO, TTV Anual, Payback Medio |
 | **VAN / TIR** | Valor Actual Neto y TIR por proyecto y para el portfolio |
 | **Semáforo Investment Gateway** | APROBADO/REVISAR/EXCEDE LÍMITE por proyecto (TIR > WACC+5pp AND Payback ≤ objetivo) |
-| **OPEX recurrente inducido** | % del CAPEX como gasto operativo anual; impacta en TCO y Brief ejecutivo |
-| **Rampa de maduración** | Pills Inmediata / 6m / 12m — modela que proyectos no generan TTV desde el día 1 |
-| **Curvas de caja SVG** | Flujo acumulado mensual con payback visual, Escenario A discontinuo y banda ±10% |
+| **OPEX recurrente inducido** | % del CAPEX como gasto operativo anual; impacta en TCO, VAN, TIR y Payback |
+| **Rampa de maduración** | Pills Inmediata / 6m / 12m — impacta en todos los indicadores financieros |
+| **Curvas de caja SVG Pigment** | Bézier suave, gradiente de área, Escenario A discontinuo, banda ±10% |
+| **Waterfall P&L por BU** | Diagrama de cascada SVG con contribución neta anual por BU (margen − amort − opex) |
+| **Barras CAPEX con gradiente** | Barras horizontales con `<linearGradient>` SVG por BU |
 | **Matriz VAN vs TIR** | Bubble chart SVG por proyecto (tamaño = CAPEX), línea WACC |
 | **Comparador escenarios A/B/C** | Tres slots de guardado; tabla comparativa con deltas coloreados |
 | **Resumen Ejecutivo** | Auto-generado en español para Comité de Inversiones, copiable al portapapeles |
-| **Puente P&L por BU** | Vista previa de impacto en VECI_CAPEX / VECI_FIN_PNL / OPEX_DIRECTO por BU |
 | **Exportación CSV** | Métricas, escenarios y parámetros incluyendo OPEX y rampa de maduración |
 | **Logo SAP integrado** | Branding corporativo vectorial en azul SAP `#005BD3` |
 

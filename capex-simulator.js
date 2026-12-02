@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.1.0";
+  var VERSION = "2.2.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -32,6 +32,17 @@
     var f = raw / mag;
     var step = f < 1.5 ? mag : f < 3.5 ? 2 * mag : f < 7.5 ? 5 * mag : 10 * mag;
     return step || 1;
+  }
+  function smoothBezier(pts) {
+    if (pts.length < 2) return "";
+    var d = "M" + pts[0][0].toFixed(2) + "," + pts[0][1].toFixed(2);
+    for (var i = 1; i < pts.length; i++) {
+      var p0=pts[Math.max(i-2,0)], p1=pts[i-1], p2=pts[i], p3=pts[Math.min(i+1,pts.length-1)];
+      var cp1x=p1[0]+(p2[0]-p0[0])/6, cp1y=p1[1]+(p2[1]-p0[1])/6;
+      var cp2x=p2[0]-(p3[0]-p1[0])/6, cp2y=p2[1]-(p3[1]-p1[1])/6;
+      d += " C"+cp1x.toFixed(2)+","+cp1y.toFixed(2)+" "+cp2x.toFixed(2)+","+cp2y.toFixed(2)+" "+p2[0].toFixed(2)+","+p2[1].toFixed(2);
+    }
+    return d;
   }
 
   /* ── SAP logo ─────────────────────────────────────────────────────────────── */
@@ -628,11 +639,12 @@
       var capex = prj.units * prj.unitCost;
       var baseMonthlyCF = (prj.units * prj.ttvPerUnit * (1 - (p.riskFactor||0)) * (p.netMarginRate||0.12)) / 12;
       var g = p.growthRate||0, rm = Math.max(0, p.rampUpMonths||0);
+      var monthlyOpex = capex * (p.opexRate||0) / 12;
       var months = [-capex];
       for (var m = 1; m <= prj.usefulLife; m++) {
         var year = Math.floor((m - 1) / 12);
         var ramp = rm > 0 ? Math.min(1, m / rm) : 1;
-        months.push(baseMonthlyCF * Math.pow(1 + g, year) * ramp);
+        months.push(baseMonthlyCF * Math.pow(1 + g, year) * ramp - monthlyOpex);
       }
       return months;
     }
@@ -652,6 +664,15 @@
       return annual;
     }
 
+    _calcPaybackMonths(prj, params) {
+      var monthly = this._buildMonthlyCfs(prj, params);
+      var cum = [monthly[0]];
+      for (var i = 1; i < monthly.length; i++) cum.push(cum[cum.length-1] + monthly[i]);
+      for (var pi = 1; pi < cum.length; pi++) {
+        if (cum[pi-1] < 0 && cum[pi] >= 0) return pi - cum[pi-1] / (cum[pi] - cum[pi-1]);
+      }
+      return 0;
+    }
     _recalculate() {
       var self = this;
       var dr = this._props.discountRate, target = this._props.paybackTarget;
@@ -665,8 +686,7 @@
         var ttv = prj.units * prj.ttvPerUnit;
         var cfs = self._buildCfs(prj);
         var year1CF = cfs.length > 1 ? cfs[1] : 0;
-        var monthlyMgn = year1CF / 12;
-        var payback = monthlyMgn > 0 ? capex / monthlyMgn : 0;
+        var payback = capex > 0 ? self._calcPaybackMonths(prj) : 0;
         var van = capex > 0 ? calcNPV(cfs, dr) : 0;
         var tir = (capex > 0 && year1CF > 0) ? calcIRR(cfs) : NaN;
         var opexAnn = capex * self._props.opexRate;
@@ -708,7 +728,12 @@
       });
 
       var nm = totalTtv * this._props.netMarginRate * (1 - this._props.riskFactor);
-      var wPayback = nm > 0 ? totalCapex / (nm / 12) : 0;
+      var wPayback = 0, wPaybackDen = 0;
+      this._projects.forEach(function(prj) {
+        var capex = prj.units * prj.unitCost;
+        if (capex > 0) { var pb = self._calcPaybackMonths(prj); if (pb > 0) { wPayback += pb * capex; wPaybackDen += capex; } }
+      });
+      wPayback = wPaybackDen > 0 ? wPayback / wPaybackDen : 0;
       var wTir = wTirDen > 0 ? wTirNum / wTirDen : NaN;
       var delta = totalCapex - 1400;
       var physPct = totalCapex > 0 ? Math.round(physicalCapex / totalCapex * 100) : 50;
@@ -763,7 +788,15 @@
       var capB = this._projects.map(function(p){ return p.units*p.unitCost; });
       var capA = hasA ? this._scenarios[0].projects.map(function(p){ return p.units*p.unitCost; }) : [];
       var maxVal = Math.max.apply(null, capB.concat(capA).concat([100]));
-      var out = [];
+      var defs = [], out = [];
+      var buSeen = {};
+      this._projects.forEach(function(prj) {
+        if (!buSeen[prj.bu]) {
+          buSeen[prj.bu] = true;
+          var c = BU_COLORS[prj.bu] || "#555";
+          defs.push('<linearGradient id="barGrad_'+prj.bu+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="'+c+'" stop-opacity="1"/><stop offset="100%" stop-color="'+c+'" stop-opacity="0.78"/></linearGradient>');
+        }
+      });
       this._projects.forEach(function(prj,idx){
         var y=topPad+idx*rowH, color=BU_COLORS[prj.bu]||"#555";
         var wB=(capB[idx]/maxVal)*barArea, wA=hasA?(capA[idx]/maxVal)*barArea:0;
@@ -773,7 +806,7 @@
         out.push('<text x="17" y="'+(y+14)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-weight="700">'+prj.bu+'</text>');
         out.push('<rect x="'+labelW+'" y="'+y+'" width="'+barArea+'" height="'+barH+'" rx="3" fill="#f0f4f8"/>');
         if (hasA && wA>0) out.push('<rect x="'+labelW+'" y="'+(y+2)+'" width="'+wA+'" height="'+(barH-4)+'" rx="2" fill="'+color+'" opacity="0.2"/>');
-        if (wB>0) out.push('<rect x="'+labelW+'" y="'+y+'" width="'+wB+'" height="'+barH+'" rx="3" fill="'+color+'"/>');
+        if (wB>0) out.push('<rect x="'+labelW+'" y="'+y+'" width="'+wB.toFixed(1)+'" height="'+barH+'" rx="3" fill="url(#barGrad_'+prj.bu+')"/>');
         out.push('<text x="'+(labelW+wB+6)+'" y="'+(y+barH/2+4)+'" font-size="11" fill="#0a2e5c" font-weight="700">'+fmt(capB[idx])+' k€</text>');
         if (hasA) {
           var diff=capB[idx]-capA[idx];
@@ -781,13 +814,13 @@
         }
       });
       var legY=H-10;
-      out.push('<rect x="'+labelW+'" y="'+(legY-10)+'" width="13" height="10" rx="2" fill="#14488a"/>');
+      out.push('<rect x="'+labelW+'" y="'+(legY-10)+'" width="13" height="10" rx="2" fill="url(#barGrad_BU1)"/>');
       out.push('<text x="'+(labelW+17)+'" y="'+legY+'" font-size="10" fill="#444">Simulación actual</text>');
       if (hasA) {
         out.push('<rect x="'+(labelW+120)+'" y="'+(legY-7)+'" width="13" height="6" rx="2" fill="#aaa" opacity="0.6"/>');
         out.push('<text x="'+(labelW+137)+'" y="'+legY+'" font-size="10" fill="#444">Escenario A</text>');
       }
-      svg.innerHTML = out.join("");
+      svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
       this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = Esc. A · Columna derecha = Δ vs A" : "";
     }
 
@@ -847,63 +880,86 @@
 
       function xP(m){ return padL+(m/maxMonths)*cW; }
       function yP(v){ return padT+cH-((v-yMin)/yRange)*cH; }
+      function toPts(arr){ return arr.map(function(v,i){ return [xP(i), yP(v)]; }); }
 
-      var out = [];
+      var defs = [], out = [];
 
+      /* Gradient defs per project */
+      projectCurves.forEach(function(d, di) {
+        var color = BU_COLORS[d.prj.bu] || "#555";
+        defs.push('<linearGradient id="cfGrad'+di+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+cH)+'">'
+          +'<stop offset="0%" stop-color="'+color+'" stop-opacity="0.30"/>'
+          +'<stop offset="70%" stop-color="'+color+'" stop-opacity="0.05"/>'
+          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0"/>'
+          +'</linearGradient>');
+        defs.push('<linearGradient id="cfBand'+di+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+cH)+'">'
+          +'<stop offset="0%" stop-color="'+color+'" stop-opacity="0.11"/>'
+          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.01"/>'
+          +'</linearGradient>');
+      });
+
+      /* Grid lines and Y labels */
       for (var gv=gStart; gv<=yMax+step*0.01; gv+=step) {
         if (gv<yMin-step*0.01) continue;
         var gy=yP(gv), isZ=Math.abs(gv)<step*0.01;
-        out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(padL+cW)+'" y2="'+gy+'" stroke="'+(isZ?"#6b8299":"#e9eef3")+'" stroke-width="'+(isZ?1.5:1)+'" '+(isZ?'':'stroke-dasharray="4,3"')+'/>');
+        out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(padL+cW)+'" y2="'+gy+'" stroke="'+(isZ?"#6b8299":"#eaecf0")+'" stroke-width="'+(isZ?1.5:0.75)+'" '+(isZ?'':'stroke-dasharray="3,4"')+'/>');
         var yLbl=Math.abs(gv)>=10000?fmt(gv/1000,1)+"M":fmt(gv,0);
-        out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?"#3b4a5c":"#8899aa")+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
+        out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?"#3b4a5c":"#9aaabb")+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
       }
 
+      /* X ticks */
       var xTickStep=maxMonths<=24?6:12;
       for (var m=0; m<=maxMonths; m+=xTickStep) {
         var mx=xP(m);
-        out.push('<line x1="'+mx+'" y1="'+(padT+cH)+'" x2="'+mx+'" y2="'+(padT+cH+5)+'" stroke="#b0bec5" stroke-width="1"/>');
-        out.push('<text x="'+mx+'" y="'+(padT+cH+15)+'" text-anchor="middle" font-size="9" fill="#8899aa" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
+        out.push('<text x="'+mx+'" y="'+(padT+cH+15)+'" text-anchor="middle" font-size="9" fill="#9aaabb" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
       }
-      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="#5b6b7c" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
+      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
 
-      /* Confidence bands ±10% */
-      projectCurves.forEach(function(d){
-        var color=BU_COLORS[d.prj.bu]||"#555";
-        var upper=d.pts.map(function(v){ return v*1.1; });
-        var lower=d.pts.map(function(v){ return v*0.9; });
-        var polyPts = upper.map(function(v,mi){ return xP(mi)+","+yP(v); }).concat(
-          lower.slice().reverse().map(function(v,mi){ return xP(lower.length-1-mi)+","+yP(v); })
-        ).join(" ");
-        out.push('<polygon points="'+polyPts+'" fill="'+color+'" opacity="0.08"/>');
-      });
-
-      /* Scenario A dashed lines */
+      /* Scenario A — dashed Bézier */
       scenACurves.forEach(function(d){
         var color=BU_COLORS[d.prj.bu]||"#555";
-        var pts=d.pts.map(function(v,mi){ return xP(mi)+","+yP(v); }).join(" ");
-        out.push('<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.5"/>');
+        out.push('<path d="'+smoothBezier(toPts(d.pts))+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.45"/>');
       });
 
-      /* Current simulation curves */
+      /* Confidence bands — smooth closed Bézier */
+      projectCurves.forEach(function(d, di){
+        var upper=d.pts.map(function(v){ return v*1.1; });
+        var lower=d.pts.map(function(v){ return v*0.9; });
+        var revLowerPts = toPts(lower.slice().reverse());
+        var bandPath = smoothBezier(toPts(upper)) + " " + smoothBezier(revLowerPts).replace("M","L") + " Z";
+        out.push('<path d="'+bandPath+'" fill="url(#cfBand'+di+')" opacity="1"/>');
+      });
+
+      /* Gradient area fills */
+      projectCurves.forEach(function(d, di){
+        var coordPts = toPts(d.pts);
+        var areaPath = smoothBezier(coordPts)
+          + " L"+xP(maxMonths).toFixed(2)+","+(padT+cH)
+          + " L"+padL.toFixed(2)+","+(padT+cH)+" Z";
+        out.push('<path d="'+areaPath+'" fill="url(#cfGrad'+di+')" opacity="1"/>');
+      });
+
+      /* Lines + markers */
       projectCurves.forEach(function(d){
         var color=BU_COLORS[d.prj.bu]||"#555";
-        var pts=d.pts.map(function(v,mi){ return xP(mi)+","+yP(v); }).join(" ");
-        out.push('<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>');
-        out.push('<circle cx="'+xP(0)+'" cy="'+yP(d.pts[0])+'" r="4" fill="'+color+'"/>');
+        var coordPts = toPts(d.pts);
+        out.push('<path d="'+smoothBezier(coordPts)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>');
+        out.push('<circle cx="'+xP(0).toFixed(2)+'" cy="'+yP(d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'"/>');
         if (d.paybackM && d.paybackM<=maxMonths && d.paybackM>0) {
-          var pbX=xP(d.paybackM), yZ=yP(0);
+          var pbX=xP(d.paybackM).toFixed(2), yZ=yP(0).toFixed(2);
           out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="5.5" fill="white" stroke="'+color+'" stroke-width="2"/>');
-          if (yZ-padT>18) {
-            out.push('<line x1="'+pbX+'" y1="'+(yZ-8)+'" x2="'+pbX+'" y2="'+(padT+2)+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>');
-            out.push('<text x="'+(pbX+4)+'" y="'+(padT+11)+'" font-size="8.5" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
+          out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="2" fill="'+color+'"/>');
+          if (yP(0)-padT>18) {
+            out.push('<line x1="'+pbX+'" y1="'+(yP(0)-8).toFixed(2)+'" x2="'+pbX+'" y2="'+(padT+2)+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>');
+            out.push('<text x="'+(Number(pbX)+4)+'" y="'+(padT+11)+'" font-size="8.5" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
           }
         }
-        var lastV=d.pts[d.pts.length-1], endX=xP(d.pts.length-1), endY=yP(lastV);
+        var lastV=d.pts[d.pts.length-1], endX=xP(d.pts.length-1).toFixed(2), endY=yP(lastV).toFixed(2);
         out.push('<circle cx="'+endX+'" cy="'+endY+'" r="4" fill="'+color+'"/>');
-        out.push('<text x="'+(endX+5)+'" y="'+(endY+4)+'" font-size="9" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+(lastV>=0?"+":"")+fmt(lastV,0)+'</text>');
+        out.push('<text x="'+(Number(endX)+5)+'" y="'+(Number(endY)+4)+'" font-size="9" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+(lastV>=0?"+":"")+fmt(lastV,0)+'</text>');
       });
 
-      svg.innerHTML = out.join("");
+      svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
 
       var legendEl = this._shadowRoot.getElementById("cfLegend");
       if (legendEl) {
@@ -983,33 +1039,89 @@
       svg.innerHTML=out.join("");
     }
 
-    /* ── P&L Bridge table ── */
+    /* ── P&L Bridge waterfall chart ── */
     _renderPLBridge() {
       var self = this;
+      var W=700, H=190, padL=18, padR=18, padT=16, padB=52;
+      var cW=W-padL-padR, cH=H-padT-padB;
+
       var buGroups = {};
       this._projects.forEach(function(prj){
-        if (!buGroups[prj.bu]) buGroups[prj.bu] = { bu:prj.bu, name:prj.buName, capex:0, amort:0, ttv:0, opex:0 };
-        var g = buGroups[prj.bu];
-        var capex=prj.units*prj.unitCost, amort=prj.usefulLife>0?capex/prj.usefulLife:0;
-        g.capex+=capex; g.amort+=amort; g.ttv+=prj.units*prj.ttvPerUnit; g.opex+=capex*self._props.opexRate;
+        if (!buGroups[prj.bu]) buGroups[prj.bu] = { bu:prj.bu, name:prj.buName, net:0 };
+        var capex=prj.units*prj.unitCost;
+        var amortAnn=prj.usefulLife>0?(capex/prj.usefulLife)*12:0;
+        var marginAnn=prj.units*prj.ttvPerUnit*self._props.netMarginRate*(1-self._props.riskFactor);
+        var opexAnn=capex*self._props.opexRate;
+        buGroups[prj.bu].net += marginAnn - amortAnn - opexAnn;
       });
       var rows = Object.keys(buGroups).map(function(k){ return buGroups[k]; });
-      var totC=0,totA=0,totT=0,totO=0;
-      rows.forEach(function(r){ totC+=r.capex; totA+=r.amort; totT+=r.ttv; totO+=r.opex; });
+      var totalNet = rows.reduce(function(a,r){ return a+r.net; }, 0);
 
-      var html = '<table class="pl-table"><thead><tr>'
-        + '<th>Unidad de Negocio</th>'
-        + '<th>CAPEX (k€)<span class="pl-dest">→ VECI_CAPEX</span></th>'
-        + '<th>Amort./mes (k€)<span class="pl-dest">→ VECI_FIN_PNL</span></th>'
-        + '<th>TTV Incr./año (k€)<span class="pl-dest">→ Presupuesto P×Q</span></th>'
-        + '<th>OPEX Inducido/año<span class="pl-dest">→ OPEX_DIRECTO</span></th>'
-        + '</tr></thead><tbody>';
+      var bars = [], cumulative = 0;
       rows.forEach(function(r){
-        html += '<tr><td>'+r.bu+' · '+r.name+'</td><td>'+fmt(r.capex)+'</td><td>'+fmt(r.amort,2)+'</td><td>'+fmt(r.ttv)+'</td><td>'+(self._props.opexRate>0?fmt(r.opex,0):"—")+'</td></tr>';
+        bars.push({ label:r.bu, sublabel:r.name, value:r.net, from:cumulative, color:BU_COLORS[r.bu]||"#555" });
+        cumulative += r.net;
       });
-      html += '<tr><td>TOTAL PORTFOLIO</td><td>'+fmt(totC)+'</td><td>'+fmt(totA,2)+'</td><td>'+fmt(totT)+'</td><td>'+(this._props.opexRate>0?fmt(totO,0):"—")+'</td></tr>';
-      html += '</tbody></table>';
-      this._shadowRoot.getElementById("plBridgeContainer").innerHTML = html;
+      bars.push({ label:"Total", sublabel:"Portfolio", value:totalNet, from:0, isTotal:true, color:"#0a2e5c" });
+
+      var allTops = bars.map(function(b){ return b.isTotal?Math.max(b.value,0):Math.max(b.from+b.value,b.from); });
+      var allBots = bars.map(function(b){ return b.isTotal?Math.min(b.value,0):Math.min(b.from+b.value,b.from); });
+      var yMax=Math.max.apply(null,allTops.concat([0]));
+      var yMin=Math.min.apply(null,allBots.concat([0]));
+      var yRange=(yMax-yMin)||1;
+      yMin-=yRange*0.08; yMax+=yRange*0.14; yRange=yMax-yMin;
+
+      var slotW=cW/bars.length, barW=Math.floor(slotW*0.68);
+      function yP2(v){ return padT+cH-((v-yMin)/yRange)*cH; }
+      function barCX(i){ return padL+slotW*i+slotW/2; }
+
+      var defs=[], body=[];
+      var yZ=yP2(0);
+
+      body.push('<line x1="'+padL+'" y1="'+yZ.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+yZ.toFixed(1)+'" stroke="#b8c8d8" stroke-width="1.5"/>');
+
+      var gstep=niceStep(yRange,4), gStart2=Math.ceil(yMin/gstep)*gstep;
+      for (var gv=gStart2; gv<=yMax+gstep*0.01; gv+=gstep) {
+        if (gv<yMin-gstep*0.01||Math.abs(gv)<gstep*0.01) continue;
+        var gy=yP2(gv);
+        body.push('<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+gy.toFixed(1)+'" stroke="#eaecf0" stroke-width="0.75" stroke-dasharray="3,4"/>');
+        body.push('<text x="'+(padL-5)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">'+(Math.abs(gv)>=1000?fmt(gv/1000,0)+"k":fmt(gv,0))+'</text>');
+      }
+
+      for (var ci=0; ci<bars.length-2; ci++) {
+        var b0=bars[ci], top2=b0.from+b0.value, ty=yP2(top2).toFixed(1);
+        var x1=(barCX(ci)+barW/2).toFixed(1), x2=(barCX(ci+1)-barW/2).toFixed(1);
+        body.push('<line x1="'+x1+'" y1="'+ty+'" x2="'+x2+'" y2="'+ty+'" stroke="#c8d5e0" stroke-width="1" stroke-dasharray="4,3"/>');
+      }
+
+      bars.forEach(function(b, i){
+        var top2, bot2;
+        if (b.isTotal) { top2=Math.max(b.value,0); bot2=Math.min(b.value,0); }
+        else { top2=Math.max(b.from+b.value,b.from); bot2=Math.min(b.from+b.value,b.from); }
+        var y1=yP2(top2), y2=yP2(bot2), barH=Math.max(3,y2-y1);
+        var color=b.isTotal?"#0a2e5c":(b.value>=0?b.color:"#bb0000");
+        var bx=(barCX(i)-barW/2).toFixed(1);
+        var gradId="wfG"+i;
+        defs.push('<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1">'
+          +'<stop offset="0%" stop-color="'+color+'" stop-opacity="1"/>'
+          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.70"/>'
+          +'</linearGradient>');
+        body.push('<rect x="'+bx+'" y="'+y1.toFixed(1)+'" width="'+barW+'" height="'+barH.toFixed(1)+'" rx="5" fill="url(#'+gradId+')"/>');
+        var sign=b.value>=0?"+":"";
+        var labelY=y1-7;
+        if (labelY<padT+10) labelY=y1+barH+15;
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+labelY.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'" font-family="\'72\',sans-serif">'+sign+fmt(b.value,0)+' k€</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+16)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(b.isTotal?"#0a2e5c":b.color)+'" font-family="\'72\',sans-serif">'+b.label+'</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+28)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">'+b.sublabel+'</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+41)+'" text-anchor="middle" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">Margen neto/año</text>');
+      });
+
+      var svgEl=this._shadowRoot.getElementById("plBridgeContainer");
+      if (svgEl) {
+        svgEl.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;">'
+          +'<defs>'+defs.join("")+'</defs>'
+          +body.join("")+'</svg>';
+      }
     }
 
     /* ── Executive brief ── */
@@ -1149,8 +1261,8 @@
       var lines=['"VECI CAPEX Investment Simulator v'+VERSION+' · Exportado: '+now+'"','""','"Proyecto","BU","Unidades","Coste Unit (k€)","CAPEX (k€)","Amort. Mensual (k€)","TTV Anual (k€)","OPEX Inducido/año (k€)","Payback (m)","VAN (k€)","TIR (%)"'];
       this._projects.forEach(function(prj){
         var c=prj.units*prj.unitCost, am=(prj.usefulLife>0?c/prj.usefulLife:0).toFixed(2);
-        var cfs=self._buildCfs(prj), year1CF=cfs.length>1?cfs[1]:0, mM=year1CF/12;
-        var pb=mM>0?(c/mM).toFixed(1):"—", van=c>0?calcNPV(cfs,self._props.discountRate).toFixed(0):"—";
+        var cfs=self._buildCfs(prj), year1CF=cfs.length>1?cfs[1]:0;
+        var pb=c>0?self._calcPaybackMonths(prj).toFixed(1):"—", van=c>0?calcNPV(cfs,self._props.discountRate).toFixed(0):"—";
         var tir=(c>0&&year1CF>0)?(calcIRR(cfs)*100).toFixed(1)+"%":"—";
         var opex=(c*self._props.opexRate).toFixed(0);
         lines.push('"'+prj.name+'","'+prj.bu+' '+prj.buName+'","'+prj.units+'","'+prj.unitCost+'","'+c+'","'+am+'","'+(prj.units*prj.ttvPerUnit)+'","'+opex+'","'+pb+'","'+van+'","'+tir+'"');
@@ -1170,7 +1282,7 @@
         '"Factor Riesgo (%)","'+(this._props.riskFactor*100).toFixed(0)+'"',
         '"OPEX Recurrente (%)","'+(this._props.opexRate*100).toFixed(0)+'"',
         '"Rampa Maduración (m)","'+this._props.rampUpMonths+'"');
-      var blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
+      var blob=new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
       var url=URL.createObjectURL(blob), a=document.createElement("a");
       a.href=url; a.download="VECI_CAPEX_"+new Date().toISOString().slice(0,10)+".csv";
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
