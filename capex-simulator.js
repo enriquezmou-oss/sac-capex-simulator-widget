@@ -973,14 +973,14 @@
 
     <!-- AI Copilot FAB -->
     <div class="copilot-fab-wrap">
-      <button id="copilotFab" class="copilot-fab" title="VECI AI Copilot">&#10022;</button>
+      <button id="copilotFab" class="copilot-fab" title="Joule">&#9830;</button>
     </div>
 
     <!-- AI Copilot popup panel -->
     <div id="copilotPopup" class="copilot-popup" style="display:none">
       <div class="copilot-popup-header">
-        <span class="copilot-icon">&#10022;</span>
-        <span class="copilot-title">VECI AI Copilot</span>
+        <span class="copilot-icon">&#9830;</span>
+        <span class="copilot-title">Joule</span>
         <button id="copilotClose" class="copilot-close">&#10005;</button>
       </div>
       <div id="copilotMessages" class="copilot-messages"></div>
@@ -1393,7 +1393,7 @@
         var isOpen = popup.style.display !== "none";
         popup.style.display = isOpen ? "none" : "flex";
         if (!isOpen && $("copilotMessages").children.length === 0) {
-          self._copilotAddMessage("assistant", "Hola &#128075; Soy tu asistente de inversiones VECI. Puedes preguntarme sobre los proyectos del portfolio, TIR, VAN, payback o pedirme un resumen ejecutivo.");
+          self._copilotAddMessage("assistant", "Hola &#128075; Soy Joule, tu asistente de inversiones. Puedes preguntarme sobre los proyectos del portfolio, TIR, VAN, payback o pedirme un resumen ejecutivo.");
         }
       });
       $("copilotClose").addEventListener("click", function(){ $("copilotPopup").style.display = "none"; });
