@@ -5,6 +5,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.3.3] — Diciembre 2026
+
+### Añadido / Mejorado — Escenarios con nombre libre
+
+- **Nombre libre en escenarios**: el comparador de escenarios ya no usa los slots fijos A/B/C. El usuario escribe el nombre que quiera (p. ej. "Presupuesto conservador", "Plan agresivo Q1", "Sin Motor Web") y pulsa **📌 Guardar** para capturar el estado actual del portfolio.
+- **Hasta 5 escenarios simultáneos**: la lista es dinámica; cada escenario recibe un color distinto automáticamente al guardarse.
+- **Borrado individual**: cada columna de la tabla comparativa tiene un botón **✕** en la cabecera. Al pulsarlo, el escenario se elimina de la comparativa y los gráficos se actualizan al instante.
+- **Referencia visual dinámica**: el primer escenario guardado actúa como referencia en el gráfico CF (línea discontinua) y en las barras CAPEX (barras difuminadas). Su nombre real aparece en la leyenda, sustituyendo la etiqueta genérica "Escenario A".
+- **API SAC extendida**: nuevo método `getScenarioName(idx)` para leer el nombre del escenario i-ésimo desde scripts SAC. Los métodos `getScenarioACapex()`, `getScenarioBCapex()`, `getScenarioCCapex()` se mantienen por retrocompatibilidad (acceden por índice 0, 1, 2 de la lista dinámica).
+
+---
+
 ## [2.3.2] — Diciembre 2026
 
 ### Corregido (audit v2.3.1)
@@ -156,6 +168,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+[2.3.3]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.2...v2.3.3
 [2.3.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.1.0...v2.2.0

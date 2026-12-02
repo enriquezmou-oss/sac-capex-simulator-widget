@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.3.2";
+  var VERSION = "2.3.3";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -68,9 +68,10 @@
     + '<ul class="help-list"><li><strong>Inmediata:</strong> el proyecto genera el 100% del TTV desde el mes 1.</li>'
     + '<li><strong>Estándar (6m):</strong> curva S — crece del 0% al 100% en 6 meses (realista para reformas físicas).</li>'
     + '<li><strong>Gradual (12m):</strong> maduración lenta — adecuada para integraciones IT de alto alcance.</li></ul></div>'
-    + '<div class="help-section"><div class="help-sec-title">4 · Escenarios A / B / C</div>'
-    + '<ul class="help-list"><li>Pulsa <strong>A</strong>, <strong>B</strong> o <strong>C</strong> en la cabecera para guardar el estado actual.</li>'
-    + '<li>Los escenarios aparecen como columnas en la tabla comparativa y como líneas discontinuas en la curva de caja.</li></ul></div>'
+    + '<div class="help-section"><div class="help-sec-title">4 · Escenarios con nombre libre</div>'
+    + '<ul class="help-list"><li>Escribe un nombre en el campo de cabecera y pulsa <strong>📌 Guardar</strong> para capturar el estado actual del portfolio.</li>'
+    + '<li>Puedes guardar hasta 5 escenarios simultáneos. Haz clic en <strong>✕</strong> en la cabecera de la columna del escenario para eliminarlo.</li>'
+    + '<li>Los escenarios aparecen como columnas en la tabla comparativa y el primero guardado aparece como línea discontinua en la curva de caja.</li></ul></div>'
     + '<div class="help-section"><div class="help-sec-title">5 · Gráficas</div>'
     + '<ul class="help-list"><li><strong>Barras CAPEX:</strong> comparativa visual por proyecto y BU.</li>'
     + '<li><strong>Curvas de caja:</strong> flujo acumulado mensual con payback visual, Escenario A en línea discontinua y banda de confianza ±10%.</li>'
@@ -92,7 +93,7 @@
     + '<li>&#10003; Donut SVG mix estratégico Físico vs Digital en tiempo real</li>'
     + '<li>&#10003; OPEX recurrente inducido como % del CAPEX (impacto en TCO y EBITDA)</li>'
     + '<li>&#10003; Rampa de maduración comercial: Inmediata / Estándar (6m) / Gradual (12m)</li>'
-    + '<li>&#10003; Comparador multi-escenario 3 slots (A, B, C) con tabla de deltas</li>'
+    + '<li>&#10003; Comparador multi-escenario con nombre libre (hasta 5) y tabla de deltas</li>'
     + '<li>&#10003; Semáforo Investment Gateway por proyecto (TIR vs WACC+5pp, Payback vs objetivo)</li>'
     + '<li>&#10003; Resumen Ejecutivo auto-generado con copia al portapapeles</li>'
     + '<li>&#10003; Puente P&amp;L — vista previa del impacto en VECI_FIN_PNL por BU</li>'
@@ -162,10 +163,12 @@
 
       /* Scenario slots */
       .scen-label { font-size:10px; color:#bfd8f8; font-weight:600; letter-spacing:0.5px; }
-      .scen-grp { display:flex; gap:3px; align-items:center; }
-      .btn-slot { min-width:28px; height:28px; border-radius:5px; font-size:11px; font-weight:700; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#e0eeff; cursor:pointer; transition:all 0.15s; padding:0 7px; }
-      .btn-slot.saved { background:rgba(16,126,62,0.35); border-color:rgba(16,126,62,0.55); color:#d4f7e4; }
+      .scen-grp { display:flex; gap:4px; align-items:center; }
+      .scen-name-input { width:92px; padding:0 7px; height:26px; border:1.5px solid rgba(255,255,255,0.3); border-radius:5px; background:rgba(255,255,255,0.08); color:#e0eeff; font-size:11px; outline:none; }
+      .scen-name-input::placeholder { color:rgba(224,238,255,0.4); }
+      .btn-slot { min-width:28px; height:28px; border-radius:5px; font-size:11px; font-weight:700; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#e0eeff; cursor:pointer; transition:all 0.15s; padding:0 9px; }
       .btn-slot:hover { background:rgba(255,255,255,0.22); }
+      .scen-del-btn { background:none; border:none; color:#bb0000; font-size:12px; cursor:pointer; padding:0 2px; vertical-align:middle; line-height:1; }
 
       /* Fin params bar */
       .fin-params-bar { display:flex; gap:11px; align-items:flex-start; flex-wrap:wrap; background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:8px 14px; margin-bottom:10px; font-size:12px; }
@@ -358,9 +361,8 @@
       <div class="header-right">
         <span class="scen-label">ESCENARIOS</span>
         <div class="scen-grp">
-          <button class="btn-slot" id="btnSlotA" title="Guardar Escenario A">A</button>
-          <button class="btn-slot" id="btnSlotB" title="Guardar Escenario B">B</button>
-          <button class="btn-slot" id="btnSlotC" title="Guardar Escenario C">C</button>
+          <input type="text" id="scenNameInput" class="scen-name-input" placeholder="Nombre..." maxlength="22"/>
+          <button class="btn-slot" id="btnSaveScen" title="Guardar escenario actual">📌 Guardar</button>
         </div>
         <button class="btn btn-brief"  id="btnBrief">Brief</button>
         <button class="btn btn-export" id="btnExportCsv">CSV</button>
@@ -460,7 +462,7 @@
       <div class="kpi-card slate">
         <div class="kpi-label">Escenarios Guardados</div>
         <div class="kpi-value" id="kpiScenarios">—</div>
-        <div class="kpi-sub"  id="kpiScenarioSub">Pulsa A / B / C para guardar</div>
+        <div class="kpi-sub"  id="kpiScenarioSub">Guarda un escenario para comparar</div>
       </div>
     </div>
 
@@ -592,8 +594,7 @@
     { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200 }
   ];
   var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b" };
-  var SLOT_NAMES = ["A","B","C"];
-  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b"];
+  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44"];
 
   /* ── Web Component ───────────────────────────────────────────────────────── */
   class VeciCapexSimulatorV2 extends HTMLElement {
@@ -603,7 +604,7 @@
       this._shadowRoot.appendChild(template.content.cloneNode(true));
       this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0 };
       this._projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
-      this._scenarios = [null, null, null];
+      this._scenarios = [];
       this._projections = [];
       this._activeProj = { name:"", ttvMult:1.15, color:"#f59e0b" };
       this._prevKpis = {};
@@ -680,8 +681,9 @@
 
       $("btnOptimize").addEventListener("click", function(){ self._autoOptimize(); });
 
-      ["A","B","C"].forEach(function(slotName, i){
-        $("btnSlot"+slotName).addEventListener("click", function(){ self._saveScenario(i); });
+      $("btnSaveScen").addEventListener("click", function(){
+        var name = ($("scenNameInput").value||"").trim() || ("Escenario "+(self._scenarios.length+1));
+        self._saveScenario(name);
       });
 
       /* Projection panel */
@@ -936,15 +938,16 @@
       this._totals = { totalCapex, totalAmort, totalTtv, nm, totalVan, weightedTir:wTir, weightedPayback:wPayback, physicalCapex, digitalCapex, physPct, digPct, tcoAnn, totalOpex };
 
       var self2 = this;
-      var savedCount = this._scenarios.filter(function(s){ return s!==null; }).length;
-      this._shadowRoot.getElementById("kpiScenarios").textContent = savedCount > 0 ? SLOT_NAMES.filter(function(n,i){ return self2._scenarios[i]!==null; }).join(", ") : "—";
-      this._shadowRoot.getElementById("kpiScenarioSub").textContent = savedCount > 0 ? "Escenarios guardados · ver comparativa" : "Pulsa A / B / C para guardar";
+      var savedCount = this._scenarios.length;
+      this._shadowRoot.getElementById("kpiScenarios").textContent = savedCount > 0 ? savedCount.toString() : "—";
+      this._shadowRoot.getElementById("kpiScenarioSub").textContent = savedCount > 0 ? this._scenarios.map(function(s){return s.name;}).join(", ") : "Guarda un escenario para comparar";
 
       this._renderChart();
       this._renderCashFlowChart();
       this._renderPortfolioMatrix();
       this._renderPLBridge();
       if (savedCount > 0) { this._shadowRoot.getElementById("scenarioPanel").style.display=""; this._renderScenarioComparison(); }
+      else { this._shadowRoot.getElementById("scenarioPanel").style.display="none"; }
     }
 
     /* ── CAPEX bar chart ── */
@@ -998,11 +1001,12 @@
       out.push('<rect x="'+labelW+'" y="'+(legY-10)+'" width="13" height="10" rx="2" fill="url(#barGrad_BU1)"/>');
       out.push('<text x="'+(labelW+17)+'" y="'+legY+'" font-size="10" fill="#444">Simulación actual</text>');
       if (hasA) {
+        var scenLabel = this._scenarios[0].name;
         out.push('<rect x="'+(labelW+120)+'" y="'+(legY-7)+'" width="13" height="6" rx="2" fill="#aaa" opacity="0.6"/>');
-        out.push('<text x="'+(labelW+137)+'" y="'+legY+'" font-size="10" fill="#444">Escenario A</text>');
+        out.push('<text x="'+(labelW+137)+'" y="'+legY+'" font-size="10" fill="#444">'+scenLabel+'</text>');
       }
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
-      this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = Esc. A · Columna derecha = Δ vs A" : "";
+      this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = "+this._scenarios[0].name+" · Columna derecha = Δ vs "+this._scenarios[0].name : "";
 
       /* Store for tooltip */
       var self = this;
@@ -1199,7 +1203,7 @@
             +d.prj.name+'<span style="color:#8899aa;font-size:9.5px;margin-left:4px;">'+pbStr+'</span>'
             +'</div>';
         }).join("");
-        if (scenACurves.length) legendHtml += '<div class="legend-item"><div class="legend-dash"></div>Escenario A</div>';
+        if (scenACurves.length) legendHtml += '<div class="legend-item"><div class="legend-dash"></div>'+(self._scenarios[0]?self._scenarios[0].name:"Escenario ref.")+'</div>';
         legendHtml += '<div class="legend-item"><div class="legend-swatch" style="background:#cdd9e5;border:none;height:8px;border-radius:3px;opacity:0.6;"></div>Banda confianza ±10%</div>';
         self._projections.forEach(function(proj){
           var sign = proj.ttvMult>=1?"+":"";
@@ -1635,24 +1639,25 @@
     }
 
     /* ── Save scenario ── */
-    _saveScenario(slotIdx) {
-      var slotName = SLOT_NAMES[slotIdx];
-      this._scenarios[slotIdx] = { name:"Escenario "+slotName, projects:JSON.parse(JSON.stringify(this._projects)), params:Object.assign({},this._props), savedAt:new Date().toLocaleTimeString("es-ES") };
-      var btn = this._shadowRoot.getElementById("btnSlot"+slotName);
-      btn.classList.add("saved"); btn.textContent = "✓"+slotName;
+    _saveScenario(name) {
+      if (this._scenarios.length >= 5) { this._showToast("Máximo 5 escenarios guardados — elimina uno para continuar"); return; }
+      var color = SLOT_COLORS[this._scenarios.length % SLOT_COLORS.length];
+      this._scenarios.push({ name: name, color: color, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
+      var inp = this._shadowRoot.getElementById("scenNameInput");
+      if (inp) inp.value = "";
       this._shadowRoot.getElementById("scenarioPanel").style.display = "";
       this._renderScenarioComparison();
       this._renderChart();
       this._renderCashFlowChart();
-      this._showToast("Escenario " + slotName + " guardado — modifica para comparar");
+      this._recalculate();
+      this._showToast("Escenario \"" + name + "\" guardado — modifica sliders para comparar");
     }
 
     _renderScenarioComparison() {
       var self = this;
-      var savedSlots = this._scenarios.map(function(s,i){return s?{s:s,i:i}:null;}).filter(Boolean);
-      if (!savedSlots.length) return;
+      if (!this._scenarios.length) return;
       var simTotals = this._calcTotals(this._projects, this._props);
-      var colData = savedSlots.map(function(x){ return { label:x.s.name, totals:self._calcTotals(x.s.projects,x.s.params), color:SLOT_COLORS[x.i] }; });
+      var colData = this._scenarios.map(function(s){ return { label:s.name, color:s.color, totals:self._calcTotals(s.projects, s.params) }; });
 
       var rows = [
         { key:"totalCapex",     label:"CAPEX Total (k€)",    d:0, pos:false },
@@ -1666,7 +1671,9 @@
       colData.forEach(function(c){ c.totals.tirPct = isNaN(c.totals.weightedTir)?null:c.totals.weightedTir*100; });
       simTotals.tirPct = isNaN(simTotals.weightedTir)?null:simTotals.weightedTir*100;
 
-      var th = '<th>Métrica</th>' + colData.map(function(c){ return '<th style="color:'+c.color+'">'+c.label+'</th>'; }).join("") + '<th>Sim. Actual</th>';
+      var th = '<th>Métrica</th>' + colData.map(function(c,i){
+        return '<th style="color:'+c.color+'">'+c.label+' <button class="scen-del-btn" data-idx="'+i+'" title="Eliminar escenario">✕</button></th>';
+      }).join("") + '<th>Sim. Actual</th>';
       var tbody = rows.map(function(row){
         var cells = colData.map(function(c){
           var v=c.totals[row.key]; return '<td style="color:#5b6b7c;">'+(v==null?"—":fmt(Math.abs(v),row.d)+(row.pct?"%":""))+'</td>';
@@ -1684,7 +1691,15 @@
       }).join("");
 
       this._shadowRoot.getElementById("scenarioTableContainer").innerHTML = '<table class="scenario-table"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
-      this._shadowRoot.getElementById("scenarioHeader").textContent = "Comparativa: " + savedSlots.map(function(x){return x.s.name;}).join(", ") + " vs Simulación actual";
+      this._shadowRoot.getElementById("scenarioHeader").textContent = "Comparativa: " + this._scenarios.map(function(s){return s.name;}).join(", ") + " vs Simulación actual";
+
+      this._shadowRoot.querySelectorAll(".scen-del-btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var idx = parseInt(btn.getAttribute("data-idx"), 10);
+          self._scenarios.splice(idx, 1);
+          self._recalculate();
+        });
+      });
     }
 
     _calcTotals(projects, params) {
@@ -1782,6 +1797,7 @@
       var tir=calcIRR(cfs); return isNaN(tir)?0:tir;
     }
     getScenarioCapex(slotIdx) { var s=this._scenarios[slotIdx||0]; return s?s.projects.reduce(function(a,p){return a+p.units*p.unitCost;},0):0; }
+    getScenarioName(slotIdx) { var s=this._scenarios[slotIdx||0]; return s?s.name:""; }
     getScenarioACapex() { return this.getScenarioCapex(0); }
     getScenarioBCapex() { return this.getScenarioCapex(1); }
     getScenarioCCapex() { return this.getScenarioCapex(2); }

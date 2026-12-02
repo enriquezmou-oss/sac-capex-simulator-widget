@@ -1,12 +1,12 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v2.3.2**
+**SAP Analytics Cloud Custom Widget — v2.3.3**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
 
 ---
 
-## Características v2.3.2
+## Características v2.3.3
 
 | Funcionalidad | Descripción |
 |---|---|
@@ -26,7 +26,7 @@ Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), 
 | **Tooltip en Matriz Portfolio** | VAN/TIR/CAPEX/BU del proyecto más cercano al cursor |
 | **Barras CAPEX con gradiente** | Barras horizontales con `<linearGradient>` SVG por BU |
 | **Matriz VAN vs TIR** | Bubble chart SVG por proyecto (tamaño = CAPEX), línea WACC |
-| **Comparador escenarios A/B/C** | Tres slots de guardado; tabla comparativa con deltas coloreados |
+| **Comparador de escenarios** | Nombre libre (hasta 5 escenarios simultáneos); tabla comparativa con deltas; borrado individual con ✕ |
 | **Resumen Ejecutivo** | Auto-generado en español para Comité de Inversiones, copiable al portapapeles |
 | **Exportación CSV** | Métricas, escenarios y parámetros incluyendo OPEX y rampa de maduración |
 | **Logo SAP integrado** | Branding corporativo vectorial en azul SAP `#005BD3` |
@@ -83,9 +83,10 @@ var van   = CapexSimulator_1.getProjectVAN("PRJ_MOTOR_WEB");    // → k€ VAN
 var tir   = CapexSimulator_1.getProjectTIR("PRJ_API_XML");      // → 0.22 (22%)
 var vanTotal = CapexSimulator_1.getTotalVAN();                  // → VAN portfolio k€
 var tirMedia = CapexSimulator_1.getWeightedTIR();               // → TIR ponderada
-var scenA    = CapexSimulator_1.getScenarioACapex();            // → CAPEX Escenario A
-var scenB    = CapexSimulator_1.getScenarioBCapex();            // → CAPEX Escenario B
-var scenC    = CapexSimulator_1.getScenarioCCapex();            // → CAPEX Escenario C
+var scenA    = CapexSimulator_1.getScenarioACapex();            // → CAPEX escenario 1 (por índice)
+var scenB    = CapexSimulator_1.getScenarioBCapex();            // → CAPEX escenario 2
+var scenC    = CapexSimulator_1.getScenarioCCapex();            // → CAPEX escenario 3
+var nameS0   = CapexSimulator_1.getScenarioName(0);             // → nombre del escenario 1
 var lastProj = CapexSimulator_1.getLastChangedProjectId();      // → "PRJ_FLAGSHIP"
 ```
 
