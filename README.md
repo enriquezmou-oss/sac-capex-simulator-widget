@@ -111,7 +111,7 @@ var lastProj = CapexSimulator_1.getLastChangedProjectId();      // → "PRJ_FLAG
 CapexSimulator_1.onChange = function() {
   // Se dispara al mover cualquier slider
   var total = CapexSimulator_1.getTotalCapex();
-  applicationProxy.getDataSource("VECI_CAPEX").setMemberFilter("CAPEX_SIM", [total]);
+  Table_Capex.getDataSource().setMemberFilter("CAPEX_SIM", [total.toString()]);
 };
 
 CapexSimulator_1.onSyncToSac = function() {

@@ -2108,7 +2108,7 @@
         return { prj: prj, capex: capex, van: van, tir: tir };
       }).filter(Boolean);
 
-      if (!pts.length) { svg.innerHTML='<text x="350" y="100" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos</text>'; return; }
+      if (!pts.length) { svg.innerHTML='<text x="350" y="100" text-anchor="middle" font-size="13" fill="'+self._tc("#8899aa","#64748b")+'">Sin datos</text>'; return; }
 
       var validTirs=pts.filter(function(d){return !isNaN(d.tir);}).map(function(d){return d.tir*100;});
       var xMax=validTirs.length>0?Math.max.apply(null,validTirs)*1.25:dr*100*3;
@@ -2127,22 +2127,22 @@
       for (var yg=ygS; yg<=yMax+yStep*0.01; yg+=yStep) {
         if (yg<yMin-yStep*0.01) continue;
         var yGpos=yP(yg), isY0=Math.abs(yg)<yStep*0.01;
-        out.push('<line x1="'+padL+'" y1="'+yGpos+'" x2="'+(padL+cW)+'" y2="'+yGpos+'" stroke="'+(isY0?"#a0b4c8":"#e9eef3")+'" stroke-width="'+(isY0?1.5:1)+'" '+(isY0?'':'stroke-dasharray="4,3"')+'/>');
-        out.push('<text x="'+(padL-5)+'" y="'+(yGpos+4)+'" text-anchor="end" font-size="9" fill="'+(isY0?"#3b4a5c":"#8899aa")+'" font-family="\'72\',sans-serif">'+(Math.abs(yg)>=10000?fmt(yg/1000,1)+"M":fmt(yg,0))+'</text>');
+        out.push('<line x1="'+padL+'" y1="'+yGpos+'" x2="'+(padL+cW)+'" y2="'+yGpos+'" stroke="'+(isY0?self._tc("#a0b4c8","#475569"):self._tc("#e9eef3","#334155"))+'" stroke-width="'+(isY0?1.5:1)+'" '+(isY0?'':'stroke-dasharray="4,3"')+'/>');
+        out.push('<text x="'+(padL-5)+'" y="'+(yGpos+4)+'" text-anchor="end" font-size="9" fill="'+(isY0?self._tc("#3b4a5c","#94a3b8"):self._tc("#8899aa","#64748b"))+'" font-family="\'72\',sans-serif">'+(Math.abs(yg)>=10000?fmt(yg/1000,1)+"M":fmt(yg,0))+'</text>');
       }
       var xStep=niceStep(xMax,6);
       for (var xg=0; xg<=xMax+xStep*0.01; xg+=xStep) {
         var xGpos=xP(xg); if(xGpos<padL||xGpos>padL+cW) continue;
-        out.push('<line x1="'+xGpos+'" y1="'+padT+'" x2="'+xGpos+'" y2="'+(padT+cH+5)+'" stroke="#e9eef3" stroke-width="1" stroke-dasharray="4,3"/>');
-        out.push('<text x="'+xGpos+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="#8899aa" font-family="\'72\',sans-serif">'+xg.toFixed(0)+'%</text>');
+        out.push('<line x1="'+xGpos+'" y1="'+padT+'" x2="'+xGpos+'" y2="'+(padT+cH+5)+'" stroke="'+self._tc("#e9eef3","#334155")+'" stroke-width="1" stroke-dasharray="4,3"/>');
+        out.push('<text x="'+xGpos+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#8899aa","#64748b")+'" font-family="\'72\',sans-serif">'+xg.toFixed(0)+'%</text>');
       }
       var waccX=xP(dr*100);
       if (waccX>=padL&&waccX<=padL+cW) {
         out.push('<line x1="'+waccX+'" y1="'+padT+'" x2="'+waccX+'" y2="'+(padT+cH)+'" stroke="#bb0000" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.75"/>');
         out.push('<text x="'+(waccX+4)+'" y="'+(padT+10)+'" font-size="9" fill="#bb0000" font-weight="700" font-family="\'72\',sans-serif">WACC '+fmt(dr*100,1)+'%</text>');
       }
-      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">TIR (%)</text>');
-      out.push('<text transform="rotate(-90,'+(padL-50)+','+(padT+cH/2)+')" x="'+(padL-50)+'" y="'+(padT+cH/2+4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">VAN (k€)</text>');
+      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="10" fill="'+self._tc("#5b6b7c","#94a3b8")+'" font-family="\'72\',sans-serif">TIR (%)</text>');
+      out.push('<text transform="rotate(-90,'+(padL-50)+','+(padT+cH/2)+')" x="'+(padL-50)+'" y="'+(padT+cH/2+4)+'" text-anchor="middle" font-size="10" fill="'+self._tc("#5b6b7c","#94a3b8")+'" font-family="\'72\',sans-serif">VAN (k€)</text>');
 
       /* Bubble positions stored for tooltip lookup */
       var bubbles = [];
@@ -2156,18 +2156,18 @@
         out.push('<text x="'+bx+'" y="'+(by+9)+'" text-anchor="middle" font-size="8.5" fill="white" font-family="\'72\',sans-serif">'+(!isNaN(d.tir)?fmt(d.tir*100,1)+'%':'N/D')+'</text>');
         var shortN=d.prj.name.length>22?d.prj.name.substring(0,20)+"…":d.prj.name;
         out.push('<text x="'+bx+'" y="'+(by+r+11)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-family="\'72\',sans-serif">'+shortN+'</text>');
-        out.push('<text x="'+bx+'" y="'+(by+r+21)+'" text-anchor="middle" font-size="8.5" fill="#8899aa" font-family="\'72\',sans-serif">VAN: '+(d.van>=0?"+":"")+fmt(d.van,0)+' k€</text>');
+        out.push('<text x="'+bx+'" y="'+(by+r+21)+'" text-anchor="middle" font-size="8.5" fill="'+self._tc("#8899aa","#64748b")+'" font-family="\'72\',sans-serif">VAN: '+(d.van>=0?"+":"")+fmt(d.van,0)+' k€</text>');
         bubbles.push({ bx:bx, by:by, r:r, prj:d.prj, van:d.van, tir:d.tir, capex:d.capex });
       });
 
       /* Tooltip SVG layer */
       out.push('<g id="portTip" visibility="hidden" pointer-events="none" transform="translate(0,0)">'
-        +'<rect id="portTipBg" x="0" y="0" width="168" height="62" rx="5" fill="white" stroke="#c8d5df" stroke-width="0.75" opacity="0.96"/>'
-        +'<text id="portTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="#0a2e5c" font-family="\'72\',sans-serif"> </text>'
+        +'<rect id="portTipBg" x="0" y="0" width="168" height="62" rx="5" fill="'+self._tc("white","#1e293b")+'" stroke="'+self._tc("#c8d5df","#334155")+'" stroke-width="0.75" opacity="0.96"/>'
+        +'<text id="portTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="'+self._tc("#0a2e5c","#e2e8f0")+'" font-family="\'72\',sans-serif"> </text>'
         +'<text id="portTipVan" x="8" y="26" font-size="9" fill="#107e3e" font-family="\'72\',sans-serif"> </text>'
         +'<text id="portTipTir" x="8" y="38" font-size="9" fill="#6b2d8b" font-family="\'72\',sans-serif"> </text>'
-        +'<text id="portTipCap" x="8" y="50" font-size="9" fill="#3b4a5c" font-family="\'72\',sans-serif"> </text>'
-        +'<text id="portTipBu" x="8" y="62" font-size="8.5" fill="#8899aa" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipCap" x="8" y="50" font-size="9" fill="'+self._tc("#3b4a5c","#94a3b8")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipBu" x="8" y="62" font-size="8.5" fill="'+self._tc("#8899aa","#64748b")+'" font-family="\'72\',sans-serif"> </text>'
         +'</g>');
       out.push('<rect id="portOverlay" x="'+padL+'" y="'+padT+'" width="'+cW+'" height="'+cH+'" fill="transparent" cursor="crosshair" style="pointer-events:all;"/>');
 
@@ -2218,8 +2218,8 @@
         var gy = yP2(gv);
         if (gy < padT - 2 || gy > padT + cH + 2) continue;
         var isZero = Math.abs(gv) < gstep * 0.01;
-        body.push('<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+gy.toFixed(1)+'" stroke="'+(isZero?"#b8c8d8":"#eaecf0")+'" stroke-width="'+(isZero?"1.5":"0.75")+'" '+(isZero?"":"stroke-dasharray=\"3,4\"")+'/>' );
-        body.push('<text x="'+(padL-5)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">'+(Math.abs(gv)>=1000?fmt(gv/1000,1)+"k":fmt(gv,0))+'</text>');
+        body.push('<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+gy.toFixed(1)+'" stroke="'+(isZero?self._tc("#b8c8d8","#475569"):self._tc("#eaecf0","#334155"))+'" stroke-width="'+(isZero?"1.5":"0.75")+'" '+(isZero?"":"stroke-dasharray=\"3,4\"")+'/>' );
+        body.push('<text x="'+(padL-5)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="8.5" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">'+(Math.abs(gv)>=1000?fmt(gv/1000,1)+"k":fmt(gv,0))+'</text>');
       }
 
       bars.forEach(function(b, i){
@@ -2243,9 +2243,9 @@
 
         /* axis labels below the zero line */
         var labelBase = Math.max(yZ, padT + cH) + 14;
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+labelBase.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(b.isTotal?"#0a2e5c":b.color)+'" font-family="\'72\',sans-serif">'+b.label+'</text>');
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(labelBase+13)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">'+b.sublabel+'</text>');
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(labelBase+25)+'" text-anchor="middle" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">Margen neto/año</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+labelBase.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(b.isTotal?self._tc("#0a2e5c","#e2e8f0"):b.color)+'" font-family="\'72\',sans-serif">'+b.label+'</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(labelBase+13)+'" text-anchor="middle" font-size="9.5" fill="'+self._tc("#6b7c8d","#94a3b8")+'" font-family="\'72\',sans-serif">'+b.sublabel+'</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(labelBase+25)+'" text-anchor="middle" font-size="8.5" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">Margen neto/año</text>');
       });
 
       var svgEl=this._shadowRoot.getElementById("plBridgeContainer");
