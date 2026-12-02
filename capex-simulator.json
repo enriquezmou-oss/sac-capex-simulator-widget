@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "Simulador interactivo de inversiones CAPEX con VAN/TIR, curvas de flujo de caja con zoom temporal, 3 temas visuales, comparador multi-escenario, Matriz de Sensibilidad 2D (heatmap VAN), modal pantalla completa por gráfica, y exportación CSV. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
+  "description": "Simulador interactivo de inversiones CAPEX con VAN/TIR, Go/No-Go por proyecto, Escudo Fiscal IS 25%, CAPEX vs Renting IT, Ranking PI & EVA, Tornado Chart de sensibilidad, Simulación Monte Carlo (1.000 iter.), Mini-Gantt con perfiles de desembolso y adición de nuevos proyectos. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",

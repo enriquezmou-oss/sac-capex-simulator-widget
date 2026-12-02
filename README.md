@@ -1,12 +1,12 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v2.4.0**
+**SAP Analytics Cloud Custom Widget — v2.5.0**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
 
 ---
 
-## Características v2.4.0
+## Características v2.5.0
 
 | Funcionalidad | Descripción |
 |---|---|
@@ -15,6 +15,15 @@ Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), 
 | **KPIs ejecutivos** | CAPEX Total con mix Físico/Digital, TCO, TTV Anual, Payback Medio |
 | **VAN / TIR** | Valor Actual Neto y TIR por proyecto y para el portfolio |
 | **Semáforo Investment Gateway** | APROBADO/REVISAR/EXCEDE LÍMITE por proyecto (TIR > WACC+5pp AND Payback ≤ objetivo) |
+| **Go/No-Go switch** | Toggle por proyecto; desactivados quedan en gris y se excluyen de todos los cálculos |
+| **+ Nuevo Proyecto** | Formulario inline para añadir proyectos personalizados (máx. 8) |
+| **Escudo Fiscal IS 25%** | Toggle global que añade amort./mes × 0,25 como ahorro fiscal a cada CF mensual |
+| **CAPEX vs Renting IT** | Selector por proyecto: en modo Renting sustituye el desembolso por cuota mensual |
+| **Inicio y perfil de desembolso** | Mes de inicio (M1–M12) y perfil: Contado / Hitos 30-40-30 / Curva S |
+| **Ranking PI & EVA** | Barras SVG ordenadas por PI = VAN/CAPEX y EVA = (TIR−WACC)×CAPEX |
+| **Tornado Chart SVG** | Sensibilidad ±10% en 5 parámetros, barras ordenadas por impacto absoluto en VAN |
+| **Monte Carlo (1.000 iter.)** | Histograma SVG con perturbación gaussiana (Box-Muller): P10/P50/P90, P(VAN>0) |
+| **Mini-Gantt + Despliegue** | Planificación temporal SVG: inicio, vida útil, rampa y perfil de desembolso |
 | **OPEX recurrente inducido** | % del CAPEX como gasto operativo anual; impacta en TCO, VAN, TIR y Payback |
 | **Rampa de maduración** | Pills Inmediata / 6m / 12m — impacta en todos los indicadores financieros |
 | **Curvas de caja SVG Pigment** | Bézier suave, gradiente de área, Escenario A discontinuo, banda ±10% |
@@ -27,9 +36,8 @@ Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), 
 | **Barras CAPEX por BU** | Diagrama horizontal SVG con gradiente por BU y tooltip detallado |
 | **Puente P&L por BU** | Barras verticales proporcionales desde cero por contribución neta anual BU |
 | **Tooltip en Matriz Portfolio** | VAN/TIR/CAPEX/BU del proyecto más cercano al cursor |
-| **Barras CAPEX con gradiente** | Barras horizontales con `<linearGradient>` SVG por BU |
 | **Matriz VAN vs TIR** | Bubble chart SVG por proyecto (tamaño = CAPEX), línea WACC |
-| **Comparador de escenarios** | Nombre libre (hasta 5 escenarios simultáneos); tabla comparativa con deltas; borrado ✕ y toggle 👁 por columna |
+| **Comparador de escenarios** | Nombre libre (hasta 5 escenarios simultáneos); tabla comparativa con deltas; borrado ✕ y toggle 👁 |
 | **Heatmap de sensibilidad 2D** | Grid 3×3: Demanda TTV ±15% × Retraso lanzamiento (0 / +3m / +6m) → VAN portfolio |
 | **Theme Switcher** | 3 temas ejecutivos: SAP Horizon Light / Executive Dark / VECI Corporate |
 | **Modal pantalla completa** | Botón ⊚ en cada gráfica para abrirla a ancho completo en un overlay |

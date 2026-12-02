@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.4.0";
+  var VERSION = "2.5.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -43,6 +43,12 @@
       d += " C"+cp1x.toFixed(2)+","+cp1y.toFixed(2)+" "+cp2x.toFixed(2)+","+cp2y.toFixed(2)+" "+p2[0].toFixed(2)+","+p2[1].toFixed(2);
     }
     return d;
+  }
+  function randNorm() {
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
   }
 
   /* ── SAP logo ─────────────────────────────────────────────────────────────── */
@@ -451,6 +457,76 @@
       /* Toast */
       .toast { position:absolute; bottom:16px; right:16px; background:#0a2e5c; color:#fff; padding:9px 15px; border-radius:6px; font-size:12px; opacity:0; pointer-events:none; transition:opacity 0.25s; box-shadow:0 4px 12px rgba(0,0,0,0.2); z-index:200; }
       .toast.show { opacity:1; }
+
+      /* ── v2.5.0 Go/No-Go toggle ── */
+      .go-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+      .go-label { font-size:11px; font-weight:600; color:#5b6b7c; letter-spacing:.4px; }
+      .go-toggle { position:relative; display:inline-block; width:36px; height:20px; flex-shrink:0; }
+      .go-toggle input { opacity:0; width:0; height:0; position:absolute; }
+      .go-slider { position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background:#ccc; border-radius:20px; transition:.2s; }
+      .go-slider:before { position:absolute; content:""; height:14px; width:14px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.2s; }
+      .go-toggle input:checked + .go-slider { background:#107e3e; }
+      .go-toggle input:checked + .go-slider:before { transform:translateX(16px); }
+      .prj-card.prj-disabled { opacity:.45; filter:grayscale(.6); }
+      .prj-disabled .gateway-badge { background:#e0e0e0 !important; color:#9e9e9e !important; }
+
+      /* ── v2.5.0 Financing + Schedule controls ── */
+      .financing-row { display:flex; align-items:center; gap:10px; margin:5px 0; font-size:11.5px; }
+      .financing-row label { display:flex; align-items:center; gap:4px; cursor:pointer; }
+      .financing-row input[type="radio"] { margin:0; }
+      .proj-schedule { display:flex; align-items:center; gap:8px; margin:4px 0; font-size:11.5px; color:#5b6b7c; }
+      .proj-schedule select { font-size:11px; padding:2px 4px; border:1px solid #c5cdd6; border-radius:4px; background:#fff; }
+
+      /* ── v2.5.0 New Project form ── */
+      .btn-new-project { margin:10px 0 0 0; padding:7px 16px; background:#14488a; color:#fff; border:none; border-radius:6px; font-size:12.5px; font-weight:600; cursor:pointer; letter-spacing:.3px; }
+      .btn-new-project:hover { background:#0d3570; }
+      .new-project-form { display:none; background:#f4f7fb; border:1px solid #c5cdd6; border-radius:8px; padding:14px; margin-top:8px; }
+      .np-row { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; }
+      .np-field { display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:#3d4f61; }
+      .np-field input, .np-field select { font-size:12px; padding:4px 7px; border:1px solid #c5cdd6; border-radius:4px; background:#fff; width:110px; }
+      .np-field.wide input { width:160px; }
+      .btn-np-confirm { padding:6px 14px; background:#107e3e; color:#fff; border:none; border-radius:5px; font-size:12px; font-weight:600; cursor:pointer; }
+      .btn-np-cancel  { padding:6px 10px; background:#e53935; color:#fff; border:none; border-radius:5px; font-size:12px; cursor:pointer; }
+
+      /* ── v2.5.0 Escudo Fiscal ── */
+      .tax-shield-wrap { display:flex; align-items:center; gap:5px; padding:0 4px; font-size:11.5px; color:#3d4f61; }
+      .tax-shield-wrap input[type="checkbox"] { margin:0; cursor:pointer; }
+
+      /* ── v2.5.0 Ranking section ── */
+      .ranking-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .ranking-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
+      :host([data-theme="dark"]) .ranking-section { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .ranking-title { color:#e2eaf4; }
+      :host([data-theme="veci"]) .ranking-section { background:#f9fdf9; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .ranking-title { color:#006837; }
+
+      /* ── v2.5.0 Tornado section ── */
+      .tornado-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .tornado-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
+      :host([data-theme="dark"]) .tornado-section { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .tornado-title { color:#e2eaf4; }
+      :host([data-theme="veci"]) .tornado-section { background:#f9fdf9; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .tornado-title { color:#006837; }
+
+      /* ── v2.5.0 Monte Carlo section ── */
+      .montecarlo-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .montecarlo-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
+      .btn-mc-run { padding:7px 16px; background:#14488a; color:#fff; border:none; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; margin-bottom:10px; }
+      .btn-mc-run:hover { background:#0d3570; }
+      .mc-percentiles { display:flex; gap:18px; font-size:12px; color:#3d4f61; margin-top:8px; flex-wrap:wrap; }
+      .mc-percentiles span { font-weight:600; }
+      :host([data-theme="dark"]) .montecarlo-section { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .montecarlo-title { color:#e2eaf4; }
+      :host([data-theme="veci"]) .montecarlo-section { background:#f9fdf9; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .montecarlo-title { color:#006837; }
+
+      /* ── v2.5.0 Gantt section ── */
+      .gantt-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .gantt-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
+      :host([data-theme="dark"]) .gantt-section { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .gantt-title { color:#e2eaf4; }
+      :host([data-theme="veci"]) .gantt-section { background:#f9fdf9; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .gantt-title { color:#006837; }
     </style>
 
     <!-- Header -->
@@ -526,6 +602,12 @@
         </div>
         <span class="param-hint">Meses hasta alcanzar el 100% del TTV</span>
       </label>
+      <span class="param-sep">|</span>
+      <div class="tax-shield-wrap">
+        <input type="checkbox" id="taxShieldChk" title="Activa el escudo fiscal IS 25% sobre amortización"/>
+        <label for="taxShieldChk" style="cursor:pointer;">Escudo Fiscal IS 25%</label>
+        <span class="param-hint" style="display:block;">Ahorro IS sobre amort. mensual</span>
+      </div>
     </div>
 
     <!-- KPI strip — 4 executive KPIs -->
@@ -594,6 +676,38 @@
     <!-- Projects grid -->
     <div class="projects-grid" id="projectsGrid"></div>
 
+    <!-- New project button + form -->
+    <div style="padding:0 2px;">
+      <button class="btn-new-project" id="btnNewProject">+ Nuevo Proyecto</button>
+      <div class="new-project-form" id="newProjectForm">
+        <div class="np-row">
+          <div class="np-field wide"><span>Nombre</span><input id="npName" type="text" placeholder="Nombre del proyecto" maxlength="40"/></div>
+          <div class="np-field"><span>ID</span><input id="npId" type="text" placeholder="PRJ_XXX" maxlength="15"/></div>
+          <div class="np-field"><span>BU</span>
+            <select id="npBu">
+              <option value="BU1">BU1 Vacacional</option>
+              <option value="BU3">BU3 Tour Op.</option>
+              <option value="BU4">BU4 Banco Camas</option>
+              <option value="BU5">BU5 Otros</option>
+            </select>
+          </div>
+          <div class="np-field"><span>Tipo</span>
+            <select id="npType">
+              <option value="physical">Físico</option>
+              <option value="digital">Digital IT</option>
+            </select>
+          </div>
+          <div class="np-field"><span>Coste unit. k€</span><input id="npCost" type="number" value="100" min="1" step="10"/></div>
+          <div class="np-field"><span>Vida útil (m)</span><input id="npLife" type="number" value="36" min="12" max="120" step="12"/></div>
+          <div class="np-field"><span>TTV/unidad k€</span><input id="npTtv" type="number" value="500" min="1" step="50"/></div>
+        </div>
+        <div class="np-row" style="margin-top:8px;">
+          <button class="btn-np-confirm" id="btnNpConfirm">✓ Añadir</button>
+          <button class="btn-np-cancel"  id="btnNpCancel">✕ Cancelar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- CAPEX bar chart -->
     <div class="chart-section">
       <div class="chart-header">
@@ -616,10 +730,10 @@
       </div>
       <div class="cf-ctrl-row">
         <div class="range-pills">
-          <button class="range-pill active" data-range="12" id="rangeBtn12">12m</button>
+          <button class="range-pill" data-range="12" id="rangeBtn12">12m</button>
           <button class="range-pill" data-range="24" id="rangeBtn24">24m</button>
           <button class="range-pill" data-range="36" id="rangeBtn36">36m</button>
-          <button class="range-pill" data-range="60" id="rangeBtn60">Todo</button>
+          <button class="range-pill active" data-range="60" id="rangeBtn60">Todo</button>
         </div>
         <button class="curve-toggle" id="cfTogglePortfolio">+ Portfolio total</button>
         <button class="curve-toggle" id="cfToggleAmort">+ Amortización</button>
@@ -690,6 +804,32 @@
       <div id="heatmapContainer"></div>
     </div>
 
+    <!-- Ranking PI & EVA -->
+    <div class="ranking-section" id="rankingSection">
+      <div class="ranking-title">Ranking de Proyectos — Índice de Rentabilidad (PI) &amp; EVA</div>
+      <svg id="rankingChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+    </div>
+
+    <!-- Tornado Chart -->
+    <div class="tornado-section" id="tornadoSection">
+      <div class="tornado-title">Análisis de Sensibilidad — Tornado Chart (±10% por parámetro)</div>
+      <svg id="tornadoChart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+    </div>
+
+    <!-- Monte Carlo -->
+    <div class="montecarlo-section" id="montecarloSection">
+      <div class="montecarlo-title">Simulación Monte Carlo — VAN Portfolio (1.000 iteraciones)</div>
+      <button class="btn-mc-run" id="btnMcRun">▶ Ejecutar Simulación</button>
+      <svg id="montecarloChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="mc-percentiles" id="mcPercentiles"></div>
+    </div>
+
+    <!-- Mini-Gantt + Despliegue -->
+    <div class="gantt-section" id="ganttSection">
+      <div class="gantt-title">Planificación — Inicio y Perfil de Desembolso por Proyecto</div>
+      <svg id="ganttChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+    </div>
+
     <!-- Chart modal (full-screen) -->
     <div class="chart-modal" id="chartModal" style="display:none;">
       <div class="chart-modal-box">
@@ -732,12 +872,12 @@
 
   /* ── Default project data ─────────────────────────────────────────────────── */
   var DEFAULT_PROJECTS = [
-    { id:"PRJ_FLAGSHIP",   name:"Reforma Oficinas Flagship",       bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202601", units:4,  maxUnits:15, unitCost:120, maxCost:250, usefulLife:60, ttvPerUnit:800  },
-    { id:"PRJ_CORNER_ECI", name:"Corners Centros El Corte Inglés", bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202602", units:10, maxUnits:30, unitCost:45,  maxCost:100, usefulLife:60, ttvPerUnit:450  },
-    { id:"PRJ_MOTOR_WEB",  name:"Motor Reservas Web / App",        bu:"BU3", buName:"Tour Operadores", buType:"digital",  time:"202601", units:1,  maxUnits:5,  unitCost:280, maxCost:500, usefulLife:36, ttvPerUnit:5000 },
-    { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200 }
+    { id:"PRJ_FLAGSHIP",   name:"Reforma Oficinas Flagship",       bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202601", units:4,  maxUnits:15, unitCost:120, maxCost:250, usefulLife:60, ttvPerUnit:800,  enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" },
+    { id:"PRJ_CORNER_ECI", name:"Corners Centros El Corte Inglés", bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202602", units:10, maxUnits:30, unitCost:45,  maxCost:100, usefulLife:60, ttvPerUnit:450,  enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" },
+    { id:"PRJ_MOTOR_WEB",  name:"Motor Reservas Web / App",        bu:"BU3", buName:"Tour Operadores", buType:"digital",  time:"202601", units:1,  maxUnits:5,  unitCost:280, maxCost:500, usefulLife:36, ttvPerUnit:5000, enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" },
+    { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200, enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" }
   ];
-  var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b" };
+  var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
   var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44"];
 
   /* ── Web Component ───────────────────────────────────────────────────────── */
@@ -746,7 +886,7 @@
       super();
       this._shadowRoot = this.attachShadow({ mode:"open" });
       this._shadowRoot.appendChild(template.content.cloneNode(true));
-      this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0 };
+      this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0, taxShield:false };
       this._projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
       this._scenarios = [];
       this._projections = [];
@@ -949,19 +1089,85 @@
         }
       });
 
-      /* Scenario visibility toggle (event delegation on comparison panel) */
-      self._shadowRoot.getElementById("scenCompPanel").addEventListener("click", function(e){
+      /* Scenario visibility toggle + delete — event delegation on comparison panel */
+      self._shadowRoot.getElementById("scenarioPanel").addEventListener("click", function(e){
         var visBtn = e.target.closest(".scen-vis-btn");
-        if (!visBtn) return;
-        e.stopPropagation();
-        var idx = Number(visBtn.dataset.idx);
-        if (self._scenarios[idx]) {
-          self._scenarios[idx].active = !self._scenarios[idx].active;
-          visBtn.classList.toggle("inactive", !self._scenarios[idx].active);
-          visBtn.title = self._scenarios[idx].active ? "Ocultar escenario" : "Mostrar escenario";
-          self._renderScenarioComparison();
+        if (visBtn) {
+          e.stopPropagation();
+          var idx = Number(visBtn.dataset.idx);
+          if (self._scenarios[idx]) {
+            self._scenarios[idx].active = !self._scenarios[idx].active;
+            self._renderScenarioComparison();
+            self._renderCashFlowChart();
+            self._renderChart();
+          }
+          return;
         }
       });
+
+      /* Escudo Fiscal toggle */
+      $("taxShieldChk").addEventListener("change", function(){
+        self._props.taxShield = this.checked;
+        self._recalculate();
+      });
+
+      /* Go/No-Go toggle (event delegation on projectsGrid) */
+      self._shadowRoot.getElementById("projectsGrid").addEventListener("change", function(e){
+        var goChk = e.target.closest(".go-chk");
+        var finRadio = e.target.closest(".fin-radio");
+        var startSel = e.target.closest(".start-month-sel");
+        var disbSel = e.target.closest(".disb-profile-sel");
+        if (goChk) {
+          var i = Number(goChk.dataset.idx);
+          self._projects[i].enabled = goChk.checked;
+          var card = self._shadowRoot.querySelector('[data-prjidx="'+i+'"]');
+          if (card) card.classList.toggle("prj-disabled", !goChk.checked);
+          self._recalculate();
+        } else if (finRadio) {
+          var i2 = Number(finRadio.dataset.idx);
+          self._projects[i2].financingType = finRadio.value;
+          self._recalculate();
+        } else if (startSel) {
+          var i3 = Number(startSel.dataset.idx);
+          self._projects[i3].startMonth = Number(startSel.value);
+          self._recalculate();
+        } else if (disbSel) {
+          var i4 = Number(disbSel.dataset.idx);
+          self._projects[i4].disbProfile = disbSel.value;
+          self._recalculate();
+        }
+      });
+
+      /* +Nuevo Proyecto */
+      $("btnNewProject").addEventListener("click", function(){
+        if (self._projects.length >= 8) { self._showToast("Máximo 8 proyectos"); return; }
+        $("newProjectForm").style.display = "";
+      });
+      $("btnNpCancel").addEventListener("click", function(){
+        $("newProjectForm").style.display = "none";
+      });
+      $("btnNpConfirm").addEventListener("click", function(){
+        var name = $("npName").value.trim() || "Nuevo Proyecto";
+        var id = ($("npId").value.trim() || "PRJ_NEW").toUpperCase().replace(/[^A-Z0-9_]/g,"_");
+        var buSel = $("npBu").value;
+        var buName = { BU1:"Vacacional", BU3:"Tour Operadores", BU4:"Banco de Camas", BU5:"Otros" }[buSel] || buSel;
+        var cost = Number($("npCost").value) || 100;
+        var life = Number($("npLife").value) || 36;
+        var ttv = Number($("npTtv").value) || 500;
+        var buType = $("npType").value;
+        self._projects.push({
+          id: id, name: name, bu: buSel, buName: buName, buType: buType,
+          time: "202601", units: 1, maxUnits: 10, unitCost: cost, maxCost: cost * 2.5,
+          usefulLife: life, ttvPerUnit: ttv, enabled: true, startMonth: 1,
+          disbProfile: "upfront", financingType: "capex"
+        });
+        $("newProjectForm").style.display = "none";
+        $("npName").value = ""; $("npId").value = "";
+        self._render();
+      });
+
+      /* Monte Carlo run button */
+      $("btnMcRun").addEventListener("click", function(){ self._runMonteCarlo(); });
     }
 
     _applyTheme(theme) {
@@ -982,7 +1188,7 @@
     }
 
     _tc(light, dark) {
-      return (this._theme === "dark" || this._theme === "veci") ? dark : light;
+      return this._theme === "dark" ? dark : light;
     }
 
     _openModal(svgId, title) {
@@ -1016,8 +1222,8 @@
       ttvMults.forEach(function(tm){
         delays.forEach(function(dl){
           var totals = self._calcTotalsWithOverrides(tm, dl);
-          vanValues.push(totals.van);
-          cells.push({ tm: tm, dl: dl, van: totals.van });
+          vanValues.push(totals.totalVan);
+          cells.push({ tm: tm, dl: dl, van: totals.totalVan });
         });
       });
 
@@ -1073,16 +1279,18 @@
     }
 
     _calcTotalsWithOverrides(ttvMult, launchDelay) {
-      var params = {
-        discountRate:  this._props.discountRate,
-        netMarginRate: this._props.netMarginRate * ttvMult,
-        growthRate:    this._props.growthRate,
-        riskFactor:    this._props.riskFactor,
-        opexRate:      this._props.opexRate,
-        rampUpMonths:  this._props.rampUpMonths + launchDelay,
-        paybackTarget: this._props.paybackTarget
-      };
-      return this._calcTotals(this._projects, params);
+      var self   = this;
+      var params = Object.assign({}, this._props);
+      /* Scale TTV per unit on each project; delay shifts rampUpMonths to model later start */
+      var projects = this._projects.map(function(prj){
+        var p = Object.assign({}, prj);
+        p.ttvPerUnit = prj.ttvPerUnit * ttvMult;
+        p.startDelay = launchDelay;   /* consumed by _buildMonthlyCfs if present */
+        return p;
+      });
+      /* Apply delay by adding it to rampUpMonths (conservative model) */
+      var delayedParams = Object.assign({}, params, { rampUpMonths: (params.rampUpMonths || 0) + launchDelay });
+      return this._calcTotals(projects, delayedParams);
     }
 
     _render() {
@@ -1091,11 +1299,38 @@
       grid.innerHTML = "";
       this._projects.forEach(function(prj, idx){
         var card = document.createElement("div");
-        card.className = "prj-card";
+        card.className = "prj-card" + (prj.enabled === false ? " prj-disabled" : "");
+        card.setAttribute("data-prjidx", idx);
+        var isLeasing = prj.financingType === "leasing";
         card.innerHTML = '<div class="prj-head">'
           + '<div><div class="prj-title">'+prj.name+'</div>'
           + '<div class="prj-code">'+prj.id+' · Vida útil: '+prj.usefulLife+'m · '+(prj.buType==="digital"?"🔵 Digital IT":"🏢 Retail Físico")+'</div></div>'
           + '<span class="bu-badge">'+prj.bu+' · '+prj.buName+'</span></div>'
+          /* Go/No-Go toggle */
+          + '<div class="go-row">'
+          + '<span class="go-label">GO / NO-GO</span>'
+          + '<label class="go-toggle"><input type="checkbox" data-idx="'+idx+'" class="go-chk"'+(prj.enabled===false?'':' checked')+'><span class="go-slider"></span></label>'
+          + '</div>'
+          /* Financing type */
+          + '<div class="financing-row">'
+          + '<strong style="font-size:11px;color:#5b6b7c;">Financiación:</strong>'
+          + '<label><input type="radio" name="fin_'+idx+'" class="fin-radio" data-idx="'+idx+'" value="capex"'+(isLeasing?'':' checked')+'> CAPEX</label>'
+          + '<label><input type="radio" name="fin_'+idx+'" class="fin-radio" data-idx="'+idx+'" value="leasing"'+(isLeasing?' checked':'')+'> Renting IT</label>'
+          + '</div>'
+          /* Schedule: start month + disbursement profile */
+          + '<div class="proj-schedule">'
+          + '<span>Inicio:</span>'
+          + '<select class="start-month-sel" data-idx="'+idx+'">'
+          + (function(){ var opts=""; for(var m=1;m<=12;m++) opts+='<option value="'+m+'"'+(prj.startMonth===m?' selected':'')+'>M'+m+'</option>'; return opts; })()
+          + '</select>'
+          + '<span>Desembolso:</span>'
+          + '<select class="disb-profile-sel" data-idx="'+idx+'">'
+          + '<option value="upfront"'+(prj.disbProfile==="upfront"?' selected':'')+'>Contado</option>'
+          + '<option value="milestones"'+(prj.disbProfile==="milestones"?' selected':'')+'>Hitos 30-40-30</option>'
+          + '<option value="scurve"'+(prj.disbProfile==="scurve"?' selected':'')+'>Curva S</option>'
+          + '</select>'
+          + '</div>'
+          /* Sliders */
           + '<div class="slider-row"><div class="slider-label"><span>Unidades / Sprints:</span><strong id="lblUnits_'+idx+'">'+prj.units+' uds</strong></div>'
           + '<input type="range" min="0" max="'+prj.maxUnits+'" step="1" value="'+prj.units+'" data-idx="'+idx+'" data-type="units"/></div>'
           + '<div class="slider-row"><div class="slider-label"><span>Coste unitario:</span><strong id="lblCost_'+idx+'">'+prj.unitCost+' k€</strong></div>'
@@ -1136,11 +1371,54 @@
       var baseMonthlyCF = (prj.units * prj.ttvPerUnit * (1 - (p.riskFactor||0)) * (p.netMarginRate||0.12)) / 12;
       var g = p.growthRate||0, rm = Math.max(0, p.rampUpMonths||0);
       var monthlyOpex = capex * (p.opexRate||0) / 12;
-      var months = [-capex];
-      for (var m = 1; m <= prj.usefulLife; m++) {
-        var year = Math.floor((m - 1) / 12);
-        var ramp = rm > 0 ? Math.min(1, m / rm) : 1;
-        months.push(baseMonthlyCF * Math.pow(1 + g, year) * ramp - monthlyOpex);
+      var amortMonth = prj.usefulLife > 0 ? capex / prj.usefulLife : 0;
+      var taxShieldMonth = (p.taxShield && prj.financingType !== "leasing") ? amortMonth * 0.25 : 0;
+      var startM = Math.max(0, (prj.startMonth || 1) - 1);
+      var totalMonths = startM + prj.usefulLife;
+
+      /* Disbursement profile: how capex flows out in month 0..startM */
+      var disbMonths = startM + 1;
+      var disburse = [];
+      var disb = prj.disbProfile || "upfront";
+      if (disb === "milestones" && disbMonths >= 3) {
+        /* 30% at start, 40% at middle, 30% at end */
+        var dArr = new Array(disbMonths).fill(0);
+        dArr[0] = capex * 0.30;
+        dArr[Math.floor(disbMonths / 2)] = capex * 0.40;
+        dArr[disbMonths - 1] = capex * 0.30;
+        disburse = dArr;
+      } else if (disb === "scurve" && disbMonths >= 2) {
+        /* S-curve: sin² distribution */
+        var dArr2 = [];
+        var sTotal = 0;
+        for (var si = 0; si < disbMonths; si++) {
+          var sVal = Math.pow(Math.sin(Math.PI * (si + 0.5) / disbMonths), 2);
+          dArr2.push(sVal); sTotal += sVal;
+        }
+        disburse = dArr2.map(function(v){ return capex * v / sTotal; });
+      } else {
+        /* upfront: all in month 0 */
+        var dArr3 = new Array(disbMonths).fill(0);
+        dArr3[0] = capex;
+        disburse = dArr3;
+      }
+
+      var months = [];
+      /* Leasing: replace capex outflow with monthly lease payment */
+      var leaseMonthly = prj.financingType === "leasing" ? (capex * 1.20 / prj.usefulLife) : 0;
+
+      for (var m = 0; m <= totalMonths; m++) {
+        var capexOut = m < disburse.length ? disburse[m] : 0;
+        if (prj.financingType === "leasing") capexOut = 0;
+        if (m <= startM) {
+          months.push(-capexOut);
+        } else {
+          var opMonths = m - startM;
+          var year = Math.floor((opMonths - 1) / 12);
+          var ramp = rm > 0 ? Math.min(1, opMonths / rm) : 1;
+          var cf = baseMonthlyCF * Math.pow(1 + g, year) * ramp - monthlyOpex + taxShieldMonth - leaseMonthly;
+          months.push(cf - capexOut);
+        }
       }
       return months;
     }
@@ -1177,10 +1455,14 @@
       var wTirNum = 0, wTirDen = 0;
 
       this._projects.forEach(function(prj, idx){
-        var capex = prj.units * prj.unitCost;
-        var amort = prj.usefulLife > 0 ? capex / prj.usefulLife : 0;
-        var ttv = prj.units * prj.ttvPerUnit;
-        var cfs = self._buildCfs(prj);
+        var isEnabled = prj.enabled !== false;
+        var card = self._shadowRoot.querySelector('[data-prjidx="'+idx+'"]');
+        if (card) card.classList.toggle("prj-disabled", !isEnabled);
+
+        var capex = isEnabled ? prj.units * prj.unitCost : 0;
+        var amort = (isEnabled && prj.usefulLife > 0) ? capex / prj.usefulLife : 0;
+        var ttv = isEnabled ? prj.units * prj.ttvPerUnit : 0;
+        var cfs = isEnabled ? self._buildCfs(prj) : [-0];
         var year1CF = cfs.length > 1 ? cfs[1] : 0;
         var payback = capex > 0 ? self._calcPaybackMonths(prj) : 0;
         var van = capex > 0 ? calcNPV(cfs, dr) : 0;
@@ -1277,18 +1559,227 @@
       this._renderPortfolioMatrix();
       this._renderPLBridge();
       this._renderHeatmap();
+      this._renderRanking();
+      this._renderTornado();
+      this._renderGantt();
       if (savedCount > 0) { this._shadowRoot.getElementById("scenarioPanel").style.display=""; this._renderScenarioComparison(); }
       else { this._shadowRoot.getElementById("scenarioPanel").style.display="none"; }
     }
 
+    /* ── v2.5.0 Ranking PI & EVA ── */
+    _renderRanking() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("rankingChart");
+      if (!svg) return;
+      var W=700, H=160, labelW=170, rightPad=20, barArea=W-labelW-rightPad-10;
+      var dr = this._props.discountRate;
+      var items = [];
+      this._projects.forEach(function(prj){
+        if (prj.enabled === false) return;
+        var capex = prj.units * prj.unitCost;
+        if (capex <= 0) return;
+        var cfs = self._buildCfs(prj);
+        var van = calcNPV(cfs, dr);
+        var tir = (cfs.length > 1 && cfs[1] > 0) ? calcIRR(cfs) : NaN;
+        var pi = van / capex;
+        var eva = !isNaN(tir) ? (tir - dr) * capex : NaN;
+        items.push({ name: prj.name, capex: capex, pi: pi, eva: eva, color: BU_COLORS[prj.bu] || "#555" });
+      });
+      items.sort(function(a,b){ return b.pi - a.pi; });
+      var rowH = items.length > 0 ? Math.min(36, Math.max(20, (H - 30) / items.length)) : 36;
+      var newH = 30 + items.length * rowH;
+      svg.setAttribute("viewBox", "0 0 "+W+" "+newH);
+      var maxAbsPI = Math.max.apply(null, items.map(function(x){ return Math.abs(x.pi); }).concat([0.5]));
+      var midX = labelW + barArea * maxAbsPI / (2 * maxAbsPI);
+      var parts = ['<text x="'+labelW+'" y="14" font-size="10" fill="#888" text-anchor="end">PI = VAN/CAPEX</text>'];
+      parts.push('<line x1="'+midX+'" y1="20" x2="'+midX+'" y2="'+(newH-5)+'" stroke="#bbb" stroke-width="0.5"/>');
+      items.forEach(function(it, i){
+        var y = 24 + i * rowH;
+        var bw = Math.abs(it.pi) / (2*maxAbsPI) * barArea;
+        var bx = it.pi >= 0 ? midX : midX - bw;
+        var evaStr = !isNaN(it.eva) ? (it.eva >= 0 ? "+" : "") + fmt(it.eva, 0) + " k€ EVA" : "EVA N/D";
+        parts.push('<rect x="'+bx.toFixed(1)+'" y="'+(y+2)+'" width="'+bw.toFixed(1)+'" height="'+(rowH-6)+'" fill="'+(it.pi>=0?"#107e3e":"#e53935")+'" opacity="0.8" rx="2"/>');
+        parts.push('<text x="'+(labelW-6)+'" y="'+(y+rowH/2)+'" font-size="10.5" fill="#3d4f61" text-anchor="end" dominant-baseline="middle">'+it.name.substring(0,22)+'</text>');
+        parts.push('<text x="'+(bx+(it.pi>=0?bw+4:-4)).toFixed(1)+'" y="'+(y+rowH/2)+'" font-size="10" fill="'+(it.pi>=0?"#107e3e":"#e53935")+'" text-anchor="'+(it.pi>=0?"start":"end")+'" dominant-baseline="middle">PI '+(it.pi>=0?"+":"")+it.pi.toFixed(2)+' · '+evaStr+'</text>');
+      });
+      if (items.length === 0) parts.push('<text x="350" y="80" font-size="13" fill="#aaa" text-anchor="middle">Sin proyectos activos</text>');
+      svg.innerHTML = parts.join("");
+    }
+
+    /* ── v2.5.0 Tornado Chart ── */
+    _renderTornado() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("tornadoChart");
+      if (!svg) return;
+      var W=700, H=200;
+      var dr = this._props.discountRate;
+      var baseVan = 0;
+      this._projects.forEach(function(prj){
+        if (prj.enabled === false) return;
+        var cfs = self._buildCfs(prj);
+        baseVan += calcNPV(cfs, dr);
+      });
+      var params = [
+        { key:"netMarginRate",  label:"Margen neto",  base:this._props.netMarginRate,  delta:0.1 },
+        { key:"discountRate",   label:"WACC",          base:this._props.discountRate,   delta:0.1 },
+        { key:"riskFactor",     label:"Factor riesgo", base:this._props.riskFactor,     delta:0.1 },
+        { key:"growthRate",     label:"Crec. TTV",     base:this._props.growthRate,     delta:0.1 },
+        { key:"opexRate",       label:"OPEX rate",     base:this._props.opexRate,       delta:0.1 }
+      ];
+      var impacts = params.map(function(par){
+        var pHigh = Object.assign({}, self._props);
+        var pLow  = Object.assign({}, self._props);
+        pHigh[par.key] = par.base * 1.1 + (par.base === 0 ? 0.01 : 0);
+        pLow[par.key]  = par.base * 0.9;
+        var vanHigh = 0, vanLow = 0;
+        self._projects.forEach(function(prj){
+          if (prj.enabled === false) return;
+          vanHigh += calcNPV(self._buildCfs(prj, pHigh), dr);
+          vanLow  += calcNPV(self._buildCfs(prj, pLow),  dr);
+        });
+        return { label: par.label, low: vanLow, high: vanHigh, spread: Math.abs(vanHigh - vanLow) };
+      });
+      impacts.sort(function(a,b){ return b.spread - a.spread; });
+      var rowH = Math.min(32, (H - 40) / impacts.length);
+      var labelW = 130, rightPad = 80, barArea = W - labelW - rightPad;
+      var allVals = impacts.reduce(function(a,x){ return a.concat([x.low, x.high]); }, [baseVan]);
+      var minV = Math.min.apply(null, allVals), maxV = Math.max.apply(null, allVals);
+      var range = maxV - minV || 1;
+      var toX = function(v){ return labelW + (v - minV) / range * barArea; };
+      var baseX = toX(baseVan);
+      var parts = ['<line x1="'+baseX.toFixed(1)+'" y1="10" x2="'+baseX.toFixed(1)+'" y2="'+(H-5)+'" stroke="#888" stroke-width="0.8" stroke-dasharray="4,3"/>'];
+      parts.push('<text x="'+baseX.toFixed(1)+'" y="9" font-size="9" fill="#888" text-anchor="middle">Base</text>');
+      impacts.forEach(function(it, i){
+        var y = 20 + i * rowH;
+        var x1 = toX(Math.min(it.low, it.high));
+        var x2 = toX(Math.max(it.low, it.high));
+        var isNeg = it.high < it.low;
+        parts.push('<rect x="'+x1.toFixed(1)+'" y="'+(y+2)+'" width="'+(x2-x1).toFixed(1)+'" height="'+(rowH-5)+'" fill="'+(isNeg?"#e53935":"#14488a")+'" opacity="0.75" rx="2"/>');
+        parts.push('<text x="'+(labelW-6)+'" y="'+(y+rowH/2)+'" font-size="10.5" fill="#3d4f61" text-anchor="end" dominant-baseline="middle">'+it.label+'</text>');
+        parts.push('<text x="'+(x2+4)+'" y="'+(y+rowH/2)+'" font-size="9" fill="#555" dominant-baseline="middle">±'+fmt(it.spread,0)+'k€</text>');
+      });
+      svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+      svg.innerHTML = parts.join("");
+    }
+
+    /* ── v2.5.0 Monte Carlo ── */
+    _runMonteCarlo() {
+      var self = this;
+      var N = 1000, dr = this._props.discountRate;
+      var results = [];
+      for (var iter = 0; iter < N; iter++) {
+        var pSample = Object.assign({}, self._props);
+        pSample.netMarginRate = Math.max(0.01, self._props.netMarginRate * (1 + randNorm() * 0.15));
+        pSample.riskFactor    = Math.max(0,    self._props.riskFactor    + randNorm() * 0.05);
+        pSample.growthRate    = self._props.growthRate + randNorm() * 0.02;
+        var vanTotal = 0;
+        self._projects.forEach(function(prj){
+          if (prj.enabled === false) return;
+          var cfs = self._buildCfs(prj, pSample);
+          vanTotal += calcNPV(cfs, dr);
+        });
+        results.push(vanTotal);
+      }
+      results.sort(function(a,b){ return a-b; });
+      var p10 = results[Math.floor(N*0.10)];
+      var p50 = results[Math.floor(N*0.50)];
+      var p90 = results[Math.floor(N*0.90)];
+      var pPos = results.filter(function(v){ return v > 0; }).length / N * 100;
+      this._renderMcHistogram(results, p10, p50, p90);
+      var pEl = this._shadowRoot.getElementById("mcPercentiles");
+      if (pEl) pEl.innerHTML = '<span>P10: <span style="color:#e53935;">'+fmt(p10,0)+' k€</span></span>'
+        + '<span>P50: <span style="color:#14488a;">'+fmt(p50,0)+' k€</span></span>'
+        + '<span>P90: <span style="color:#107e3e;">'+fmt(p90,0)+' k€</span></span>'
+        + '<span>P(VAN &gt; 0): <span style="font-weight:700;">'+fmt(pPos,1)+'%</span></span>';
+    }
+    _renderMcHistogram(results, p10, p50, p90) {
+      var svg = this._shadowRoot.getElementById("montecarloChart");
+      if (!svg) return;
+      var W=700, H=160, bins=40, padL=50, padR=20, padT=15, padB=30;
+      var minV = results[0], maxV = results[results.length-1];
+      var binW = (maxV - minV) / bins || 1;
+      var counts = new Array(bins).fill(0);
+      results.forEach(function(v){ var b = Math.min(bins-1, Math.floor((v-minV)/binW)); counts[b]++; });
+      var maxCount = Math.max.apply(null, counts);
+      var chartW = W - padL - padR, chartH = H - padT - padB;
+      var bw = chartW / bins;
+      var parts = [];
+      counts.forEach(function(c, i){
+        var x = padL + i * bw;
+        var bh = c / maxCount * chartH;
+        var y = padT + chartH - bh;
+        var v = minV + (i + 0.5) * binW;
+        var col = v < 0 ? "#e53935" : "#107e3e";
+        parts.push('<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+(bw-1).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+col+'" opacity="0.75"/>');
+      });
+      var xLabel = function(v){ return padL + (v-minV)/(maxV-minV)*chartW; };
+      [[p10,"#e53935","P10"],[p50,"#14488a","P50"],[p90,"#107e3e","P90"]].forEach(function(arr){
+        var xp = xLabel(arr[0]), col = arr[1], lbl = arr[2];
+        parts.push('<line x1="'+xp.toFixed(1)+'" y1="'+padT+'" x2="'+xp.toFixed(1)+'" y2="'+(H-padB)+'" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="4,2"/>');
+        parts.push('<text x="'+xp.toFixed(1)+'" y="'+(padT-3)+'" font-size="9" fill="'+col+'" text-anchor="middle">'+lbl+'</text>');
+      });
+      var zeroX = xLabel(0);
+      if (zeroX >= padL && zeroX <= padL+chartW) {
+        parts.push('<line x1="'+zeroX.toFixed(1)+'" y1="'+padT+'" x2="'+zeroX.toFixed(1)+'" y2="'+(H-padB)+'" stroke="#888" stroke-width="0.8"/>');
+        parts.push('<text x="'+zeroX.toFixed(1)+'" y="'+(H-padB+10)+'" font-size="8" fill="#888" text-anchor="middle">0</text>');
+      }
+      parts.push('<text x="'+(padL+chartW/2)+'" y="'+(H-2)+'" font-size="9" fill="#aaa" text-anchor="middle">VAN Portfolio (k€) · 1.000 iteraciones Box-Muller</text>');
+      svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+      svg.innerHTML = parts.join("");
+    }
+
+    /* ── v2.5.0 Gantt + Despliegue ── */
+    _renderGantt() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("ganttChart");
+      if (!svg) return;
+      var W=700, padL=180, padR=20, padT=20, rowH=28;
+      var active = this._projects.filter(function(p){ return p.enabled !== false && p.units > 0; });
+      var H = padT + active.length * rowH + 20;
+      var maxEnd = 0;
+      active.forEach(function(prj){
+        var end = (prj.startMonth || 1) - 1 + prj.usefulLife;
+        if (end > maxEnd) maxEnd = end;
+      });
+      maxEnd = Math.max(maxEnd, 24);
+      var chartW = W - padL - padR;
+      var toX = function(m){ return padL + m / maxEnd * chartW; };
+      var parts = [];
+      for (var gm = 0; gm <= maxEnd; gm += 6) {
+        var gx = toX(gm);
+        parts.push('<line x1="'+gx.toFixed(1)+'" y1="'+padT+'" x2="'+gx.toFixed(1)+'" y2="'+(H-10)+'" stroke="#e0e0e0" stroke-width="0.6"/>');
+        parts.push('<text x="'+gx.toFixed(1)+'" y="'+(H-2)+'" font-size="8" fill="#aaa" text-anchor="middle">M'+gm+'</text>');
+      }
+      active.forEach(function(prj, i){
+        var y = padT + i * rowH;
+        var sm = (prj.startMonth || 1) - 1;
+        var em = sm + prj.usefulLife;
+        var disbLabel = prj.disbProfile === "milestones" ? "Hitos" : prj.disbProfile === "scurve" ? "Curva S" : "Contado";
+        var col = BU_COLORS[prj.bu] || "#555";
+        var x1 = toX(sm), x2 = toX(em);
+        var rmEnd = sm + Math.max(0, self._props.rampUpMonths || 0);
+        var xramp = toX(Math.min(rmEnd, em));
+        parts.push('<rect x="'+x1.toFixed(1)+'" y="'+(y+4)+'" width="'+(x2-x1).toFixed(1)+'" height="'+(rowH-8)+'" fill="'+col+'" opacity="0.25" rx="3"/>');
+        parts.push('<rect x="'+x1.toFixed(1)+'" y="'+(y+4)+'" width="'+(xramp-x1).toFixed(1)+'" height="'+(rowH-8)+'" fill="'+col+'" opacity="0.65" rx="3"/>');
+        parts.push('<circle cx="'+x1.toFixed(1)+'" cy="'+(y+rowH/2)+'" r="4" fill="'+col+'" opacity="0.9"/>');
+        parts.push('<text x="'+(padL-6)+'" y="'+(y+rowH/2)+'" font-size="10" fill="#3d4f61" text-anchor="end" dominant-baseline="middle">'+prj.name.substring(0,24)+'</text>');
+        parts.push('<text x="'+(x1+4)+'" y="'+(y+4)+'" font-size="8" fill="'+col+'">'+disbLabel+'</text>');
+      });
+      if (active.length === 0) parts.push('<text x="350" y="70" font-size="13" fill="#aaa" text-anchor="middle">Sin proyectos activos</text>');
+      svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+      svg.innerHTML = parts.join("");
+    }
+
     /* ── CAPEX bar chart ── */
     _renderChart() {
+      var self = this;
       var svg = this._shadowRoot.getElementById("capexChart");
       var W=700,H=172,labelW=188,rightPad=82,barArea=W-labelW-rightPad;
       var barH=20,rowH=40,topPad=5;
-      var hasA = !!this._scenarios[0];
+      var hasA = !!this._scenarios.filter(function(s){ return s.active !== false; })[0];
+      var firstActiveScen = this._scenarios.filter(function(s){ return s.active !== false; })[0];
       var capB = this._projects.map(function(p){ return p.units*p.unitCost; });
-      var capA = hasA ? this._scenarios[0].projects.map(function(p){ return p.units*p.unitCost; }) : [];
+      var capA = hasA ? firstActiveScen.projects.map(function(p){ return p.units*p.unitCost; }) : [];
       var maxVal = Math.max.apply(null, capB.concat(capA).concat([100]));
       var totalCapex = capB.reduce(function(a,v){ return a+v; }, 0);
       var defs = [], out = [];
@@ -1301,26 +1792,27 @@
         }
       });
       /* Tooltip group for CAPEX bars */
+      var tipBg = self._tc("white","#1e293b"), tipBorder = self._tc("#c8d5df","#334155");
       out.push('<g id="capexTip" visibility="hidden" pointer-events="none" transform="translate(0,0)">'
-        +'<rect id="capexTipBg" x="0" y="0" width="170" height="52" rx="5" fill="white" stroke="#c8d5df" stroke-width="0.75" opacity="0.96"/>'
-        +'<text id="capexTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="#0a2e5c" font-family="\'72\',sans-serif"> </text>'
-        +'<text id="capexTipVal" x="8" y="26" font-size="9" fill="#3b4a5c" font-family="\'72\',sans-serif"> </text>'
-        +'<text id="capexTipPct" x="8" y="38" font-size="9" fill="#6b7c8d" font-family="\'72\',sans-serif"> </text>'
-        +'<text id="capexTipDiff" x="8" y="50" font-size="9" fill="#6b7c8d" font-family="\'72\',sans-serif"> </text>'
+        +'<rect id="capexTipBg" x="0" y="0" width="170" height="52" rx="5" fill="'+tipBg+'" stroke="'+tipBorder+'" stroke-width="0.75" opacity="0.96"/>'
+        +'<text id="capexTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="'+self._tc("#0a2e5c","#e2e8f0")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipVal" x="8" y="26" font-size="9" fill="'+self._tc("#3b4a5c","#94a3b8")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipPct" x="8" y="38" font-size="9" fill="'+self._tc("#6b7c8d","#64748b")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipDiff" x="8" y="50" font-size="9" fill="'+self._tc("#6b7c8d","#64748b")+'" font-family="\'72\',sans-serif"> </text>'
         +'</g>');
       this._projects.forEach(function(prj,idx){
         var y=topPad+idx*rowH, color=BU_COLORS[prj.bu]||"#555";
         var wB=(capB[idx]/maxVal)*barArea, wA=hasA?(capA[idx]/maxVal)*barArea:0;
         var shortName = prj.name.length>28?prj.name.substring(0,26)+"…":prj.name;
-        out.push('<text x="'+(labelW-7)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="11" fill="#222b35" font-family="\'72\',sans-serif">'+shortName+'</text>');
+        out.push('<text x="'+(labelW-7)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="11" fill="'+self._tc("#222b35","#e2e8f0")+'" font-family="\'72\',sans-serif">'+shortName+'</text>');
         out.push('<rect x="0" y="'+(y+3)+'" width="34" height="16" rx="8" fill="'+color+'" opacity="0.15"/>');
         out.push('<text x="17" y="'+(y+14)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-weight="700">'+prj.bu+'</text>');
-        out.push('<rect x="'+labelW+'" y="'+y+'" width="'+barArea+'" height="'+barH+'" rx="3" fill="#f0f4f8"/>');
+        out.push('<rect x="'+labelW+'" y="'+y+'" width="'+barArea+'" height="'+barH+'" rx="3" fill="'+self._tc("#f0f4f8","#334155")+'"/>');
         if (hasA && wA>0) out.push('<rect x="'+labelW+'" y="'+(y+2)+'" width="'+wA+'" height="'+(barH-4)+'" rx="2" fill="'+color+'" opacity="0.2"/>');
         if (wB>0) out.push('<rect x="'+labelW+'" y="'+y+'" width="'+wB.toFixed(1)+'" height="'+barH+'" rx="3" fill="url(#barGrad_'+prj.bu+')">'
           +'<animate attributeName="width" from="0" to="'+wB.toFixed(1)+'" dur="0.38s" begin="'+(idx*0.07).toFixed(2)+'s" calcMode="spline" keySplines="0.4 0 0.2 1" fill="freeze"/>'
           +'</rect>');
-        out.push('<text x="'+(labelW+wB+6)+'" y="'+(y+barH/2+4)+'" font-size="11" fill="#0a2e5c" font-weight="700">'+fmt(capB[idx])+' k€</text>');
+        out.push('<text x="'+(labelW+wB+6)+'" y="'+(y+barH/2+4)+'" font-size="11" fill="'+self._tc("#0a2e5c","#e2e8f0")+'" font-weight="700">'+fmt(capB[idx])+' k€</text>');
         if (hasA) {
           var diff=capB[idx]-capA[idx];
           if (diff!==0) { var dc=diff>0?"#bb0000":"#107e3e"; out.push('<text x="'+(W-4)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="10" fill="'+dc+'">'+(diff>0?"+":"")+fmt(diff)+'</text>'); }
@@ -1330,14 +1822,14 @@
       });
       var legY=H-9;
       out.push('<rect x="'+labelW+'" y="'+(legY-10)+'" width="13" height="10" rx="2" fill="url(#barGrad_BU1)"/>');
-      out.push('<text x="'+(labelW+17)+'" y="'+legY+'" font-size="10" fill="#444">Simulación actual</text>');
+      out.push('<text x="'+(labelW+17)+'" y="'+legY+'" font-size="10" fill="'+self._tc("#444","#94a3b8")+'">Simulación actual</text>');
       if (hasA) {
-        var scenLabel = this._scenarios[0].name;
+        var scenLabel = firstActiveScen.name;
         out.push('<rect x="'+(labelW+120)+'" y="'+(legY-7)+'" width="13" height="6" rx="2" fill="#aaa" opacity="0.6"/>');
-        out.push('<text x="'+(labelW+137)+'" y="'+legY+'" font-size="10" fill="#444">'+scenLabel+'</text>');
+        out.push('<text x="'+(labelW+137)+'" y="'+legY+'" font-size="10" fill="'+self._tc("#444","#94a3b8")+'">'+scenLabel+'</text>');
       }
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
-      this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = "+this._scenarios[0].name+" · Columna derecha = Δ vs "+this._scenarios[0].name : "";
+      this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = "+firstActiveScen.name+" · Columna derecha = Δ vs "+firstActiveScen.name : "";
 
       /* Store for tooltip */
       var self = this;
@@ -1510,14 +2002,20 @@
         out.push('<text x="'+(Number(pLastX)+5)+'" y="'+(Number(pLastY)-5)+'" font-size="9" fill="'+self._tc("#0a2e5c","#93c5fd")+'" font-weight="700" font-family="\'72\',sans-serif">Total</text>');
       }
 
-      /* Optional: Accumulated amortization curve */
+      /* Optional: Accumulated amortization curve — sum per-project amort (capex/usefulLife) month by month */
       if (self._cfShowAmort) {
         var amortPts = [];
-        var totalCapexForAmort = projectCurves.reduce(function(a,d){ return a+d.capex; }, 0);
-        var totalUseful = Math.max.apply(null, projectCurves.map(function(d){ return d.prj.usefulLife; }).concat([maxMonths]));
-        var monthlyAmort = totalUseful > 0 ? totalCapexForAmort / totalUseful : 0;
         for (var am=0; am<=maxMonths; am++) {
-          amortPts.push(-(am * monthlyAmort));
+          var cumAmort = 0;
+          projectCurves.forEach(function(d){
+            /* Only accumulate amortization up to the project's own useful life */
+            if (am <= d.prj.usefulLife && d.prj.usefulLife > 0) {
+              cumAmort += am * (d.capex / d.prj.usefulLife);
+            } else if (d.prj.usefulLife > 0) {
+              cumAmort += d.capex;  /* fully amortized beyond usefulLife */
+            }
+          });
+          amortPts.push(-cumAmort);
         }
         out.push('<path d="'+smoothBezier(toPts(amortPts))+'" fill="none" stroke="'+self._tc("#b35900","#fb923c")+'" stroke-width="1.5" stroke-dasharray="6,3" opacity="0.65"/>');
         var aLastX = xP(amortPts.length-1).toFixed(2), aLastY = yP(amortPts[amortPts.length-1]).toFixed(2);
@@ -2050,15 +2548,20 @@
           + ' <button class="scen-del-btn" data-idx="'+c.idx+'" title="Eliminar escenario">✕</button></th>';
       }).join("") + '<th>Sim. Actual</th>';
 
-      /* Data rows: only active scenarios */
+      /* Data rows: all scenarios (inactive ones show dimmed placeholder) */
       var tbody = rows.map(function(row){
-        var cells = colData.map(function(c){
+        var cells = allColData.map(function(c){
+          if (c.active === false) {
+            return '<td style="color:#ccd4db;font-style:italic;text-align:center;">oculto</td>';
+          }
           var v=c.totals[row.key]; return '<td style="color:#5b6b7c;">'+(v==null?"—":fmt(Math.abs(v),row.d)+(row.pct?"%":""))+'</td>';
         }).join("");
         var sv=simTotals[row.key];
+        /* Use first active scenario as reference for deltas */
+        var firstActive = allColData.filter(function(c){ return c.active !== false; })[0];
         var simCell='<td style="font-weight:700;color:#0a2e5c;">'+(sv==null?"—":fmt(Math.abs(sv),row.d)+(row.pct?"%":""))+'</td>';
-        if (colData.length>0) {
-          var refV=colData[0].totals[row.key];
+        if (firstActive) {
+          var refV=firstActive.totals[row.key];
           if (sv!=null&&refV!=null&&sv!==refV) {
             var diff=sv-refV, better=row.pos?diff>0:diff<0;
             simCell='<td class="'+(better?"delta-pos":"delta-neg")+'">'+(diff>0?"+":"")+fmt(diff,row.d)+(row.pct?"%":"")+" "+(better?"▲":"▼")+'</td>';
@@ -2082,6 +2585,7 @@
     _calcTotals(projects, params) {
       var p=params||this._props, totalCapex=0,totalAmort=0,totalTtv=0,totalVan=0,wN=0,wD=0;
       projects.forEach(function(prj){
+        if (prj.enabled === false) return;
         var capex=prj.units*prj.unitCost, amort=prj.usefulLife>0?capex/prj.usefulLife:0, ttv=prj.units*prj.ttvPerUnit;
         var cfs=[-capex], baseMonthly=(ttv*(1-(p.riskFactor||0))*(p.netMarginRate||0.12))/12, g=p.growthRate||0, rm=p.rampUpMonths||0, years=Math.round(prj.usefulLife/12);
         var monthlyOpex = capex * (p.opexRate||0) / 12;

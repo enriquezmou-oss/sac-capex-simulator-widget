@@ -5,6 +5,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.5.0] — Diciembre 2026
+
+### Añadido — Decisiones, Riesgo y Despliegue
+
+- **Go/No-Go switch por proyecto**: cada tarjeta incluye un toggle deslizante. Los proyectos desactivados quedan en gris, se excluyen de todos los cálculos (CAPEX, VAN, TIR, rankings) y de las gráficas, sin necesidad de eliminarlos.
+- **+ Nuevo Proyecto**: botón que despliega un formulario inline para añadir un proyecto personalizado (nombre, ID, BU, tipo, coste, vida útil, TTV/unidad). Límite de 8 proyectos simultáneos.
+- **Escudo Fiscal IS 25%**: toggle global en la barra de parámetros. Cuando está activo, añade `amort./mes × 0,25` al flujo de caja mensual de cada proyecto CAPEX como ahorro en Impuesto de Sociedades.
+- **CAPEX vs Renting IT**: selector por proyecto (radio button). En modo Renting, el desembolso inicial se elimina y se sustituye por una cuota mensual `= CAPEX × 1,20 / vida útil`, impactando directamente en VAN, TIR y payback.
+- **Inicio de proyecto y perfil de desembolso**: selector de mes de inicio (M1–M12) y perfil de desembolso — `Contado` (todo en M0), `Hitos 30-40-30` (tres hitos), `Curva S` (distribución sinusoidal). Ambos parámetros modifican el perfil de salidas de caja.
+- **Ranking PI & EVA**: nueva sección con barras horizontales SVG, ordenadas de mayor a menor por Índice de Rentabilidad (PI = VAN/CAPEX). Muestra también el EVA = (TIR − WACC) × CAPEX por proyecto. Barras verdes para PI positivo, rojas para negativo.
+- **Tornado Chart SVG**: análisis de sensibilidad sobre 5 parámetros globales (Margen neto, WACC, Factor riesgo, Crec. TTV, OPEX rate) con variación ±10%. Las barras se ordenan por impacto absoluto en el VAN portfolio. Incluye línea de referencia del valor base.
+- **Simulación Monte Carlo (1.000 iteraciones)**: botón `▶ Ejecutar Simulación` que lanza 1.000 iteraciones con perturbación gaussiana (Box-Muller) sobre margen neto, riesgo y crecimiento. Renderiza un histograma SVG del VAN portfolio, con líneas verticales para P10/P50/P90 y el porcentaje de escenarios con VAN > 0.
+- **Mini-Gantt de despliegue**: sección visual SVG con la planificación temporal de cada proyecto activo — línea de inicio, barra de vida útil con rampa de maduración sombreada, y etiqueta del perfil de desembolso. Escala temporal automática.
+
+---
+
 ## [2.4.0] — Diciembre 2026
 
 ### Añadido — Interactividad visual y análisis avanzado
