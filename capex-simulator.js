@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.3.0";
+  var VERSION = "2.3.1";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -139,6 +139,8 @@
       .header-right { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
       .ver-badge { font-size:10px; font-weight:700; padding:3px 8px; background:rgba(255,255,255,0.15); border-radius:10px; color:#d8ebff; cursor:pointer; border:none; transition:background 0.15s; }
       .ver-badge:hover { background:rgba(255,255,255,0.25); }
+      .btn-optimize { font-size:11px; font-weight:700; padding:3px 10px; background:#bb0000; color:#fff; border:none; border-radius:10px; cursor:pointer; margin-left:8px; transition:background 0.15s; display:none; }
+      .btn-optimize:hover { background:#990000; }
       .btn { border:none; border-radius:6px; padding:7px 12px; font-size:11px; font-weight:600; cursor:pointer; transition:all 0.15s; }
       .btn-icon { width:32px; height:32px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:15px; border:none; cursor:pointer; transition:background 0.15s; background:rgba(255,255,255,0.15); color:#fff; }
       .btn-icon:hover { background:rgba(255,255,255,0.28); }
@@ -353,7 +355,7 @@
         <button class="btn btn-export" id="btnExportCsv">CSV</button>
         <button class="btn btn-reset"  id="btnReset">Restaurar</button>
         <button class="btn btn-sync"   id="btnSync">Sincronizar SAC</button>
-        <button class="ver-badge" id="btnVersion">v2.1.0</button>
+        <button class="ver-badge" id="btnVersion">v${VERSION}</button>
         <button class="btn-icon"  id="btnHelp">?</button>
       </div>
     </div>
@@ -448,6 +450,7 @@
       <div class="cap-top">
         <span>Control de Techo Presupuestario:
           <span id="capStatusText" style="color:#107e3e;">Dentro de Presupuesto</span>
+          <button class="btn-optimize" id="btnOptimize">⚡ Optimizar al Budget Cap</button>
         </span>
       </div>
       <div class="progress-track">
@@ -650,6 +653,8 @@
       $("btnVersion").addEventListener("click",      function(){ $("changelogOverlay").classList.toggle("active"); });
       $("closeChangelog").addEventListener("click",  function(){ $("changelogOverlay").classList.remove("active"); });
       $("changelogOverlay").addEventListener("click",function(e){ if(e.target===$("changelogOverlay")) $("changelogOverlay").classList.remove("active"); });
+
+      $("btnOptimize").addEventListener("click", function(){ self._autoOptimize(); });
 
       ["A","B","C"].forEach(function(slotName, i){
         $("btnSlot"+slotName).addEventListener("click", function(){ self._saveScenario(i); });
@@ -862,7 +867,8 @@
         }
       });
 
-      var nm = totalTtv * this._props.netMarginRate * (1 - this._props.riskFactor);
+      var nmGross = totalTtv * this._props.netMarginRate * (1 - this._props.riskFactor);
+      var nm = nmGross - totalOpex;
       var wPayback = 0, wPaybackDen = 0;
       this._projects.forEach(function(prj) {
         var capex = prj.units * prj.unitCost;
@@ -884,7 +890,9 @@
       this._shadowRoot.getElementById("kpiTCO").textContent = fmt(tcoAnn, 0) + " k€/a";
       this._shadowRoot.getElementById("kpiTCOsub").textContent = "Amort. " + fmt(totalAmort*12,0) + " + OPEX " + fmt(totalOpex,0) + " k€";
       this._shadowRoot.getElementById("kpiTotalTtv").textContent = fmt(totalTtv) + " k€";
-      this._shadowRoot.getElementById("kpiMargenNeto").textContent = "Margen Neto (" + fmt(this._props.netMarginRate*100,0) + "%): " + fmt(nm,0) + " k€";
+      this._shadowRoot.getElementById("kpiMargenNeto").textContent = this._props.opexRate > 0
+        ? "Margen neto OPEX (" + fmt(this._props.netMarginRate*100,0) + "% − OPEX): " + fmt(nm,0) + " k€"
+        : "Margen Neto (" + fmt(this._props.netMarginRate*100,0) + "%): " + fmt(nm,0) + " k€";
       this._shadowRoot.getElementById("kpiAvgPayback").textContent = fmt(wPayback,1) + " meses";
       this._shadowRoot.getElementById("kpiVanTotal").textContent = totalCapex > 0 ? (totalVan>=0?"+":"") + fmt(totalVan,0) + " k€" : "—";
       this._shadowRoot.getElementById("kpiVanSub").textContent   = "WACC " + fmt(dr*100,1) + "% · " + (totalVan>=0?"Creación de valor":"Destruye valor");
@@ -896,9 +904,9 @@
       var stxt = this._shadowRoot.getElementById("capStatusText");
       fill.style.width = Math.min(pct,100) + "%";
       fill.classList.remove("warn","over");
-      if (pct > 100) { fill.classList.add("over"); stxt.style.color="#bb0000"; stxt.textContent="EXCESO (+" + fmt(totalCapex-cap) + " k€ · " + pct.toFixed(1) + "%)"; }
-      else if (pct >= 90) { fill.classList.add("warn"); stxt.style.color="#d98200"; stxt.textContent="Cerca del límite (" + pct.toFixed(1) + "%)"; }
-      else { stxt.style.color="#107e3e"; stxt.textContent="Dentro de Presupuesto (" + pct.toFixed(1) + "%)"; }
+      if (pct > 100) { fill.classList.add("over"); stxt.style.color="#bb0000"; stxt.textContent="EXCESO (+" + fmt(totalCapex-cap) + " k€ · " + pct.toFixed(1) + "%)"; this._shadowRoot.getElementById("btnOptimize").style.display="inline-block"; }
+      else if (pct >= 90) { fill.classList.add("warn"); stxt.style.color="#d98200"; stxt.textContent="Cerca del límite (" + pct.toFixed(1) + "%)"; this._shadowRoot.getElementById("btnOptimize").style.display="none"; }
+      else { stxt.style.color="#107e3e"; stxt.textContent="Dentro de Presupuesto (" + pct.toFixed(1) + "%)"; this._shadowRoot.getElementById("btnOptimize").style.display="none"; }
 
       this._totals = { totalCapex, totalAmort, totalTtv, nm, totalVan, weightedTir:wTir, weightedPayback:wPayback, physicalCapex, digitalCapex, physPct, digPct, tcoAnn, totalOpex };
 
@@ -1096,8 +1104,8 @@
       projectCurves.forEach(function(d, di){
         var coordPts = toPts(d.pts);
         var areaPath = smoothBezier(coordPts)
-          + " L"+xP(maxMonths).toFixed(2)+","+(padT+cH)
-          + " L"+padL.toFixed(2)+","+(padT+cH)+" Z";
+          + " L"+xP(maxMonths).toFixed(2)+","+yP(0).toFixed(2)
+          + " L"+padL.toFixed(2)+","+yP(0).toFixed(2)+" Z";
         out.push('<path id="cfCurveArea'+di+'" d="'+areaPath+'" fill="url(#cfGrad'+di+')" opacity="1"/>');
       });
 
@@ -1574,6 +1582,31 @@
       svg.addEventListener("mouseleave", this._portLeaveHandler);
     }
 
+    /* ── Auto-optimize to Budget Cap ── */
+    _autoOptimize() {
+      var cap = this._props.budgetCap || 1500;
+      var totalCapex = this._projects.reduce(function(s,p){ return s + p.units * p.unitCost; }, 0);
+      if (totalCapex <= cap) return;
+      var maxIter = 200;
+      while (totalCapex > cap && maxIter-- > 0) {
+        /* Find active project with lowest VAN/CAPEX ratio */
+        var worst = null, worstRatio = Infinity;
+        this._projects.forEach(function(prj) {
+          if (prj.units <= 0) return;
+          var capex = prj.units * prj.unitCost;
+          var cfs = this._buildCfs(prj);
+          var van = capex > 0 ? calcNPV(cfs, this._props.discountRate) : 0;
+          var ratio = capex > 0 ? van / capex : -Infinity;
+          if (ratio < worstRatio) { worstRatio = ratio; worst = prj; }
+        }, this);
+        if (!worst || worst.units <= 0) break;
+        worst.units = Math.max(0, worst.units - 1);
+        totalCapex = this._projects.reduce(function(s,p){ return s + p.units * p.unitCost; }, 0);
+      }
+      this._recalculate();
+      this._showToast("Portfolio optimizado al Budget Cap (" + (this._props.budgetCap) + " k€)");
+    }
+
     /* ── Save scenario ── */
     _saveScenario(slotIdx) {
       var slotName = SLOT_NAMES[slotIdx];
@@ -1632,13 +1665,16 @@
       projects.forEach(function(prj){
         var capex=prj.units*prj.unitCost, amort=prj.usefulLife>0?capex/prj.usefulLife:0, ttv=prj.units*prj.ttvPerUnit;
         var cfs=[-capex], baseMonthly=(ttv*(1-(p.riskFactor||0))*(p.netMarginRate||0.12))/12, g=p.growthRate||0, rm=p.rampUpMonths||0, years=Math.round(prj.usefulLife/12);
-        for (var y=1;y<=years;y++){ var ySum=0; for(var mo=1;mo<=12;mo++){ var m=(y-1)*12+mo; ySum+=baseMonthly*Math.pow(1+g,y-1)*(rm>0?Math.min(1,m/rm):1); } cfs.push(ySum); }
+        var monthlyOpex = capex * (p.opexRate||0) / 12;
+        for (var y=1;y<=years;y++){ var ySum=0; for(var mo=1;mo<=12;mo++){ var m=(y-1)*12+mo; ySum+=(baseMonthly*Math.pow(1+g,y-1)*(rm>0?Math.min(1,m/rm):1))-monthlyOpex; } cfs.push(ySum); }
         var van=capex>0?calcNPV(cfs,p.discountRate||0.08):0, tir=(capex>0&&cfs.length>1&&cfs[1]>0)?calcIRR(cfs):NaN;
         totalCapex+=capex; totalAmort+=amort; totalTtv+=ttv; totalVan+=van;
         if (!isNaN(tir)&&capex>0){ wN+=tir*capex; wD+=capex; }
       });
       var nm=totalTtv*(1-(p.riskFactor||0))*(p.netMarginRate||0.12);
-      return { totalCapex: totalCapex, totalAmort: totalAmort, totalTtv: totalTtv, totalNetMargin: nm, totalVan: totalVan, weightedTir: wD>0?wN/wD:NaN, weightedPayback: nm>0?totalCapex/(nm/12):0 };
+      var totalOpexAnn = totalCapex * (p.opexRate||0);
+      var nmNet = nm - totalOpexAnn;
+      return { totalCapex: totalCapex, totalAmort: totalAmort, totalTtv: totalTtv, totalNetMargin: nmNet, totalVan: totalVan, weightedTir: wD>0?wN/wD:NaN, weightedPayback: nmNet>0?totalCapex/(nmNet/12):0 };
     }
 
     _exportToCSV() {

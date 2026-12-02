@@ -5,6 +5,24 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.3.1] — Diciembre 2026
+
+### Corregido
+
+- **Bug 1 (Financiero): `_calcTotals()` ignoraba `opexRate` al calcular VAN/Payback en tabla comparativa de escenarios.** El bucle de flujos anuales ahora descuenta el OPEX mensual inducido (`monthlyOpex = capex × opexRate / 12`) igual que `_buildMonthlyCfs()`. Efecto: VAN en la tabla comparativa A/B/C era inflado si se guardaba con OPEX rec. > 0. El `weightedPayback` de comparativa también usaba el margen bruto; ahora usa `nmNet = nm − totalOpexAnn` como denominador.
+
+- **Bug 2 (UI): El KPI "Incremento TTV / Margen Neto" mostraba el margen bruto comercial incluso con OPEX activo.** Ahora `nm = nmGross − totalOpex`, de modo que el KPI refleja el margen neto real después de OPEX. El subtítulo cambia dinámicamente a *"Margen neto OPEX (12% − OPEX): X k€"* cuando `opexRate > 0`, lo que elimina la ambigüedad entre los indicadores de tarjeta y los de tabla comparativa.
+
+- **Bug 3 (UI): El badge de versión en la barra de cabecera mostraba `v2.1.0` hardcodeado.** Reemplazado por `v${VERSION}` para usar siempre la constante central.
+
+- **Bug 4 (Visual CF): El área bajo la curva de flujo acumulado cerraba contra el borde inferior del SVG** (`padT+cH`) en lugar de cerrar contra la línea de cero (`yP(0)`). Efecto: la zona negativa aparecía aplastada visualmente cuando el flujo arrancaba en negativo. Corregido: el path cierra contra `yP(0)`, separando visualmente la zona roja (bajo cero) de la zona coloreada (sobre cero).
+
+### Añadido
+
+- **Botón "⚡ Optimizar al Budget Cap"**: aparece en rojo junto al texto de exceso presupuestario cuando `totalCapex > budgetCap`. Al pulsarlo, reduce paso a paso una unidad del proyecto activo con menor ratio VAN/CAPEX hasta que el portfolio cabe dentro del techo aprobado. Implementado en `_autoOptimize()`.
+
+---
+
 ## [2.3.0] — Diciembre 2026
 
 ### Añadido
@@ -119,6 +137,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+[2.3.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.0.0...v2.1.0
