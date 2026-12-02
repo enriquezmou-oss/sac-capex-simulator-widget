@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.2.0";
+  var VERSION = "2.3.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -207,6 +207,42 @@
       .legend-item    { display:flex; align-items:center; gap:6px; font-size:11px; color:#3b4a5c; }
       .legend-swatch  { width:22px; height:3px; border-radius:2px; flex-shrink:0; }
       .legend-dash    { width:22px; height:0; border-top:2px dashed #aaa; flex-shrink:0; }
+      .legend-item    { cursor:pointer; border-radius:4px; padding:2px 4px; transition:background 0.12s; }
+      .legend-item:hover { background:#f0f4f8; }
+      .legend-del-proj { background:none; border:none; color:#bb0000; cursor:pointer; font-size:11px; padding:0 1px; margin-left:3px; opacity:0.6; }
+      .legend-del-proj:hover { opacity:1; }
+
+      /* Chart compact sizing */
+      #capexChart, #cfChart, #portfolioChart { max-width:700px; display:block; }
+
+      /* Projection panel */
+      .proj-panel { background:#f8fafc; border:1px solid #d9e0e8; border-radius:7px; padding:8px 12px; margin-top:7px; }
+      .proj-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+      .proj-title { font-size:11px; font-weight:700; color:#3b4a5c; letter-spacing:0.1px; }
+      .btn-add-proj { font-size:10.5px; font-weight:600; background:#e8f2ff; color:#0070f2; border:1px solid #c5dcff; border-radius:5px; padding:3px 9px; cursor:pointer; transition:background 0.15s; }
+      .btn-add-proj:hover { background:#d0e8ff; }
+      .btn-add-proj:disabled { opacity:0.4; cursor:not-allowed; }
+      .proj-form { background:#fff; border:1px solid #d9e0e8; border-radius:6px; padding:9px 11px; margin-top:6px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+      .proj-form-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+      .proj-name-input { padding:4px 8px; border:1px solid #c0cdd8; border-radius:5px; font-size:11px; width:160px; }
+      .proj-name-input:focus { outline:2px solid #0070f2; border-color:transparent; }
+      .proj-adj-label { font-size:10.5px; color:#5b6b7c; font-weight:600; white-space:nowrap; }
+      .proj-ttv-slider { width:80px; cursor:pointer; }
+      .proj-ttv-val { font-size:11px; font-weight:700; color:#0a2e5c; min-width:36px; }
+      .proj-colors { display:flex; gap:4px; align-items:center; }
+      .col-btn { width:18px; height:18px; border-radius:4px; border:2px solid transparent; cursor:pointer; transition:all 0.12s; }
+      .col-btn.active { border-color:#0a2e5c; transform:scale(1.2); }
+      .btn-proj-confirm { font-size:10.5px; font-weight:700; background:#0070f2; color:#fff; border:none; border-radius:5px; padding:4px 10px; cursor:pointer; }
+      .btn-proj-confirm:hover { background:#005ecb; }
+      .btn-proj-cancel { font-size:10.5px; font-weight:600; background:#f0f4f8; color:#5b6b7c; border:1px solid #d9e0e8; border-radius:5px; padding:4px 9px; cursor:pointer; }
+      .btn-proj-cancel:hover { background:#e8edf3; }
+      .proj-list { display:flex; flex-direction:column; gap:3px; }
+      .proj-pill { display:flex; align-items:center; gap:7px; padding:4px 8px; background:#fff; border:1px solid #d9e0e8; border-radius:5px; }
+      .proj-pill-swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
+      .proj-pill-name { flex:1; font-size:10.5px; font-weight:600; color:#3b4a5c; }
+      .proj-pill-adj { font-size:10px; color:#8899aa; }
+      .btn-del-proj { background:none; border:none; color:#bb0000; cursor:pointer; font-size:13px; padding:0 2px; opacity:0.55; transition:opacity 0.1s; }
+      .btn-del-proj:hover { opacity:1; }
 
       /* Gateway badge */
       .gateway-badge { font-size:10.5px; font-weight:700; text-align:center; padding:5px 11px; border-radius:5px; margin-top:6px; letter-spacing:0.2px; }
@@ -428,7 +464,7 @@
         <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k&#8364;)</span>
         <span style="font-size:10.5px;color:#5b6b7c;" id="chartSubtitle"></span>
       </div>
-      <svg id="capexChart" viewBox="0 0 700 192" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <svg id="capexChart" viewBox="0 0 700 172" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
     </div>
 
     <!-- Cash flow curves -->
@@ -437,8 +473,37 @@
         <span class="chart-title">Curvas de Flujo de Caja Acumulado (k&#8364;)</span>
         <span style="font-size:10.5px;color:#5b6b7c;">&#9675; Payback · &#9472;&#9472; Simulación · &#9548; Escenario A · sombra = &#177;10%</span>
       </div>
-      <svg id="cfChart" viewBox="0 0 700 210" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <svg id="cfChart" viewBox="0 0 700 185" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" id="cfLegend"></div>
+      <!-- Projection panel -->
+      <div class="proj-panel" id="projPanel">
+        <div class="proj-header">
+          <span class="proj-title">Proyecciones personalizadas sobre las curvas de caja</span>
+          <button class="btn-add-proj" id="btnAddProj">+ Nueva proyección</button>
+        </div>
+        <div class="proj-list" id="projList"></div>
+        <div class="proj-form" id="projForm" style="display:none;">
+          <div class="proj-form-row">
+            <input type="text" class="proj-name-input" id="projNameInput" placeholder="Nombre (ej. Optimista)">
+          </div>
+          <div class="proj-form-row">
+            <span class="proj-adj-label">TTV ±%:</span>
+            <input type="range" class="proj-ttv-slider" id="projTtvSlider" min="-30" max="30" step="5" value="15">
+            <span class="proj-ttv-val" id="projTtvVal">+15%</span>
+          </div>
+          <div class="proj-form-row">
+            <span class="proj-adj-label">Color:</span>
+            <div class="proj-colors" id="projColors">
+              <button class="col-btn active" data-color="#f59e0b" style="background:#f59e0b;" title="Ámbar"></button>
+              <button class="col-btn" data-color="#ef4444" style="background:#ef4444;" title="Coral"></button>
+              <button class="col-btn" data-color="#8b5cf6" style="background:#8b5cf6;" title="Violeta"></button>
+              <button class="col-btn" data-color="#10b981" style="background:#10b981;" title="Verde"></button>
+            </div>
+          </div>
+          <button class="btn-proj-confirm" id="btnProjConfirm">Añadir</button>
+          <button class="btn-proj-cancel" id="btnProjCancel">Cancelar</button>
+        </div>
+      </div>
     </div>
 
     <!-- Portfolio matrix -->
@@ -447,7 +512,7 @@
         <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto</span>
         <span style="font-size:10.5px;color:#5b6b7c;">Tamaño = CAPEX · Línea roja = WACC</span>
       </div>
-      <svg id="portfolioChart" viewBox="0 0 700 230" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <svg id="portfolioChart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
     </div>
 
     <!-- P&L Bridge -->
@@ -514,6 +579,8 @@
       this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0 };
       this._projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
       this._scenarios = [null, null, null];
+      this._projections = [];
+      this._activeProj = { name:"", ttvMult:1.15, color:"#f59e0b" };
       this._lastChangedProjectId = "PRJ_FLAGSHIP";
       this._totals = {};
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
@@ -586,6 +653,74 @@
 
       ["A","B","C"].forEach(function(slotName, i){
         $("btnSlot"+slotName).addEventListener("click", function(){ self._saveScenario(i); });
+      });
+
+      /* Projection panel */
+      $("btnAddProj").addEventListener("click", function(){
+        if (self._projections.length >= 4) { self._showToast("Máximo 4 proyecciones simultáneas"); return; }
+        $("projForm").style.display = "";
+        $("projNameInput").value = "";
+        $("projTtvSlider").value = "15";
+        $("projTtvVal").textContent = "+15%";
+        self._activeProj = { name:"", ttvMult:1.15, color:"#f59e0b" };
+        var colBtns = self._shadowRoot.querySelectorAll("#projColors .col-btn");
+        colBtns.forEach(function(b,i){ b.classList.toggle("active",i===0); });
+      });
+      $("projTtvSlider").addEventListener("input", function(e){
+        var val = Number(e.target.value);
+        $("projTtvVal").textContent = (val>=0?"+":"")+val+"%";
+        self._activeProj.ttvMult = 1 + val/100;
+      });
+      self._shadowRoot.querySelectorAll("#projColors .col-btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          self._shadowRoot.querySelectorAll("#projColors .col-btn").forEach(function(b){ b.classList.remove("active"); });
+          btn.classList.add("active");
+          self._activeProj.color = btn.dataset.color;
+        });
+      });
+      $("btnProjConfirm").addEventListener("click", function(){
+        var name = ($("projNameInput").value||"").trim() || ("Proyección "+($("projList").children.length+1));
+        self._activeProj.name = name;
+        self._activeProj.id = "proj_"+Date.now();
+        self._projections.push(JSON.parse(JSON.stringify(self._activeProj)));
+        $("projForm").style.display = "none";
+        self._recalculate();
+      });
+      $("btnProjCancel").addEventListener("click", function(){
+        $("projForm").style.display = "none";
+      });
+
+      /* Legend hover – highlight/dim curves (event delegation) */
+      var legendEl = self._shadowRoot.getElementById("cfLegend");
+      legendEl.addEventListener("mouseover", function(e){
+        var item = e.target.closest("[data-di]");
+        if (!item) return;
+        var di = Number(item.dataset.di);
+        var total = self._cfHoverData ? self._cfHoverData.curves.length : 4;
+        for (var i=0; i<total; i++){
+          var isMine = (i===di);
+          ["cfCurvePath","cfCurveArea","cfCurveBand"].forEach(function(prefix){
+            var el = self._shadowRoot.getElementById(prefix+i);
+            if (el) el.setAttribute("opacity", isMine?"1":"0.12");
+          });
+        }
+      });
+      legendEl.addEventListener("mouseleave", function(){
+        var total = self._cfHoverData ? self._cfHoverData.curves.length : 4;
+        for (var i=0; i<total; i++){
+          ["cfCurvePath","cfCurveArea","cfCurveBand"].forEach(function(prefix){
+            var el = self._shadowRoot.getElementById(prefix+i);
+            if (el) el.removeAttribute("opacity");
+          });
+        }
+      });
+      /* Legend delete projection (event delegation) */
+      legendEl.addEventListener("click", function(e){
+        var delBtn = e.target.closest(".legend-del-proj");
+        if (!delBtn) return;
+        e.stopPropagation();
+        self._projections = self._projections.filter(function(p){ return p.id!==delBtn.dataset.id; });
+        self._recalculate();
       });
     }
 
@@ -782,12 +917,13 @@
     /* ── CAPEX bar chart ── */
     _renderChart() {
       var svg = this._shadowRoot.getElementById("capexChart");
-      var W=700,H=192,labelW=188,rightPad=82,barArea=W-labelW-rightPad;
-      var barH=22,rowH=44,topPad=6;
+      var W=700,H=172,labelW=188,rightPad=82,barArea=W-labelW-rightPad;
+      var barH=20,rowH=40,topPad=5;
       var hasA = !!this._scenarios[0];
       var capB = this._projects.map(function(p){ return p.units*p.unitCost; });
       var capA = hasA ? this._scenarios[0].projects.map(function(p){ return p.units*p.unitCost; }) : [];
       var maxVal = Math.max.apply(null, capB.concat(capA).concat([100]));
+      var totalCapex = capB.reduce(function(a,v){ return a+v; }, 0);
       var defs = [], out = [];
       var buSeen = {};
       this._projects.forEach(function(prj) {
@@ -797,6 +933,14 @@
           defs.push('<linearGradient id="barGrad_'+prj.bu+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="'+c+'" stop-opacity="1"/><stop offset="100%" stop-color="'+c+'" stop-opacity="0.78"/></linearGradient>');
         }
       });
+      /* Tooltip group for CAPEX bars */
+      out.push('<g id="capexTip" visibility="hidden" pointer-events="none" transform="translate(0,0)">'
+        +'<rect id="capexTipBg" x="0" y="0" width="170" height="52" rx="5" fill="white" stroke="#c8d5df" stroke-width="0.75" opacity="0.96"/>'
+        +'<text id="capexTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="#0a2e5c" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipVal" x="8" y="26" font-size="9" fill="#3b4a5c" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipPct" x="8" y="38" font-size="9" fill="#6b7c8d" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipDiff" x="8" y="50" font-size="9" fill="#6b7c8d" font-family="\'72\',sans-serif"> </text>'
+        +'</g>');
       this._projects.forEach(function(prj,idx){
         var y=topPad+idx*rowH, color=BU_COLORS[prj.bu]||"#555";
         var wB=(capB[idx]/maxVal)*barArea, wA=hasA?(capA[idx]/maxVal)*barArea:0;
@@ -812,8 +956,10 @@
           var diff=capB[idx]-capA[idx];
           if (diff!==0) { var dc=diff>0?"#bb0000":"#107e3e"; out.push('<text x="'+(W-4)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="10" fill="'+dc+'">'+(diff>0?"+":"")+fmt(diff)+'</text>'); }
         }
+        /* Hover zone per row */
+        out.push('<rect class="capex-hover-row" data-idx="'+idx+'" x="0" y="'+y+'" width="'+W+'" height="'+rowH+'" fill="transparent" cursor="crosshair" style="pointer-events:all;"/>');
       });
-      var legY=H-10;
+      var legY=H-9;
       out.push('<rect x="'+labelW+'" y="'+(legY-10)+'" width="13" height="10" rx="2" fill="url(#barGrad_BU1)"/>');
       out.push('<text x="'+(labelW+17)+'" y="'+legY+'" font-size="10" fill="#444">Simulación actual</text>');
       if (hasA) {
@@ -822,6 +968,11 @@
       }
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
       this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = Esc. A · Columna derecha = Δ vs A" : "";
+
+      /* Store for tooltip */
+      var self = this;
+      var capexData = { projects: this._projects, capB: capB, capA: capA, hasA: hasA, totalCapex: totalCapex, labelW: labelW, rowH: rowH, topPad: topPad, W: W, H: H };
+      this._attachCapexMouseEvents(capexData);
     }
 
     /* ── Cash flow curves chart ── */
@@ -829,7 +980,7 @@
       var self = this;
       var svg = this._shadowRoot.getElementById("cfChart");
       if (!svg) return;
-      var W=700,H=210,padL=62,padR=18,padT=14,padB=36;
+      var W=700,H=185,padL=62,padR=18,padT=14,padB=32;
       var cW=W-padL-padR, cH=H-padT-padB;
       var maxMonths = Math.max.apply(null, this._projects.map(function(p){ return p.usefulLife; }).concat([12]));
 
@@ -864,13 +1015,24 @@
       }
 
       if (projectCurves.length === 0) {
-        svg.innerHTML = '<text x="350" y="105" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos — ajusta los sliders a valores > 0</text>';
+        svg.innerHTML = '<text x="350" y="92" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos — ajusta los sliders a valores > 0</text>';
         return;
       }
 
       var allVals = [];
       projectCurves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); });
       scenACurves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); });
+      /* Include projection extremes in Y range */
+      this._projections.forEach(function(proj){
+        projectCurves.forEach(function(d){
+          var projPrj = JSON.parse(JSON.stringify(d.prj));
+          projPrj.ttvPerUnit = projPrj.ttvPerUnit * proj.ttvMult;
+          var pMonthly = self._buildMonthlyCfs(projPrj);
+          var pPts = [pMonthly[0]];
+          for (var m=1; m<=maxMonths; m++) pPts.push(pPts[pPts.length-1]+(m<pMonthly.length?pMonthly[m]:0));
+          pPts.forEach(function(v){ allVals.push(v); });
+        });
+      });
       var yMin=Math.min.apply(null,allVals.concat([0])), yMax=Math.max.apply(null,allVals.concat([0]));
       var yRange=(yMax-yMin)||1;
       yMin-=yRange*0.07; yMax+=yRange*0.07; yRange=yMax-yMin;
@@ -892,7 +1054,7 @@
           +'<stop offset="70%" stop-color="'+color+'" stop-opacity="0.05"/>'
           +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0"/>'
           +'</linearGradient>');
-        defs.push('<linearGradient id="cfBand'+di+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+cH)+'">'
+        defs.push('<linearGradient id="cfBandGrad'+di+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+cH)+'">'
           +'<stop offset="0%" stop-color="'+color+'" stop-opacity="0.11"/>'
           +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.01"/>'
           +'</linearGradient>');
@@ -911,7 +1073,7 @@
       var xTickStep=maxMonths<=24?6:12;
       for (var m=0; m<=maxMonths; m+=xTickStep) {
         var mx=xP(m);
-        out.push('<text x="'+mx+'" y="'+(padT+cH+15)+'" text-anchor="middle" font-size="9" fill="#9aaabb" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
+        out.push('<text x="'+mx+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="#9aaabb" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
       }
       out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
 
@@ -921,29 +1083,42 @@
         out.push('<path d="'+smoothBezier(toPts(d.pts))+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.45"/>');
       });
 
-      /* Confidence bands — smooth closed Bézier */
+      /* Confidence bands — smooth closed Bézier (with IDs for interactive legend) */
       projectCurves.forEach(function(d, di){
         var upper=d.pts.map(function(v){ return v*1.1; });
         var lower=d.pts.map(function(v){ return v*0.9; });
         var revLowerPts = toPts(lower.slice().reverse());
         var bandPath = smoothBezier(toPts(upper)) + " " + smoothBezier(revLowerPts).replace("M","L") + " Z";
-        out.push('<path d="'+bandPath+'" fill="url(#cfBand'+di+')" opacity="1"/>');
+        out.push('<path id="cfCurveBand'+di+'" d="'+bandPath+'" fill="url(#cfBandGrad'+di+')" opacity="1"/>');
       });
 
-      /* Gradient area fills */
+      /* Gradient area fills (with IDs) */
       projectCurves.forEach(function(d, di){
         var coordPts = toPts(d.pts);
         var areaPath = smoothBezier(coordPts)
           + " L"+xP(maxMonths).toFixed(2)+","+(padT+cH)
           + " L"+padL.toFixed(2)+","+(padT+cH)+" Z";
-        out.push('<path d="'+areaPath+'" fill="url(#cfGrad'+di+')" opacity="1"/>');
+        out.push('<path id="cfCurveArea'+di+'" d="'+areaPath+'" fill="url(#cfGrad'+di+')" opacity="1"/>');
       });
 
-      /* Lines + markers */
-      projectCurves.forEach(function(d){
+      /* Projection curves (custom user what-if lines) */
+      self._projections.forEach(function(proj){
+        var projColor = proj.color;
+        projectCurves.forEach(function(d){
+          var projPrj = JSON.parse(JSON.stringify(d.prj));
+          projPrj.ttvPerUnit = projPrj.ttvPerUnit * proj.ttvMult;
+          var pMonthly = self._buildMonthlyCfs(projPrj);
+          var pPts = [pMonthly[0]];
+          for (var pm2=1; pm2<=maxMonths; pm2++) pPts.push(pPts[pPts.length-1]+(pm2<pMonthly.length?pMonthly[pm2]:0));
+          out.push('<path d="'+smoothBezier(toPts(pPts))+'" fill="none" stroke="'+projColor+'" stroke-width="1.5" stroke-dasharray="4,2,1,2" opacity="0.75"/>');
+        });
+      });
+
+      /* Main lines + markers (with IDs for interactive legend) */
+      projectCurves.forEach(function(d, di){
         var color=BU_COLORS[d.prj.bu]||"#555";
         var coordPts = toPts(d.pts);
-        out.push('<path d="'+smoothBezier(coordPts)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>');
+        out.push('<path id="cfCurvePath'+di+'" d="'+smoothBezier(coordPts)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>');
         out.push('<circle cx="'+xP(0).toFixed(2)+'" cy="'+yP(d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'"/>');
         if (d.paybackM && d.paybackM<=maxMonths && d.paybackM>0) {
           var pbX=xP(d.paybackM).toFixed(2), yZ=yP(0).toFixed(2);
@@ -951,7 +1126,7 @@
           out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="2" fill="'+color+'"/>');
           if (yP(0)-padT>18) {
             out.push('<line x1="'+pbX+'" y1="'+(yP(0)-8).toFixed(2)+'" x2="'+pbX+'" y2="'+(padT+2)+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>');
-            out.push('<text x="'+(Number(pbX)+4)+'" y="'+(padT+11)+'" font-size="8.5" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
+            out.push('<text x="'+(Number(pbX)+4)+'" y="'+(padT+10)+'" font-size="8.5" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
           }
         }
         var lastV=d.pts[d.pts.length-1], endX=xP(d.pts.length-1).toFixed(2), endY=yP(lastV).toFixed(2);
@@ -959,17 +1134,54 @@
         out.push('<text x="'+(Number(endX)+5)+'" y="'+(Number(endY)+4)+'" font-size="9" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+(lastV>=0?"+":"")+fmt(lastV,0)+'</text>');
       });
 
+      /* Tooltip SVG layer (always on top) */
+      out.push('<line id="cfHairline" x1="100" y1="'+padT+'" x2="100" y2="'+(padT+cH)+'" stroke="#b0c4d4" stroke-width="1" stroke-dasharray="3,2" visibility="hidden" pointer-events="none"/>');
+      var tipRowH = 13, tipPadT = 18, tipW = 160, tipH2 = tipPadT + projectCurves.length * tipRowH + 4;
+      var tipValLines = projectCurves.map(function(d, di){
+        return '<text id="cfTipVal'+di+'" x="8" y="'+(tipPadT+di*tipRowH)+'" font-size="9" font-family="\'72\',sans-serif" fill="'+BU_COLORS[d.prj.bu]+'" font-weight="600"> </text>';
+      }).join("");
+      out.push('<g id="cfTip" visibility="hidden" pointer-events="none" transform="translate(0,0)">'
+        +'<rect id="cfTipBg" x="0" y="0" width="'+tipW+'" height="'+tipH2+'" rx="5" fill="white" stroke="#c8d5df" stroke-width="0.75" opacity="0.96"/>'
+        +'<text id="cfTipMonth" x="8" y="13" font-size="9" font-weight="700" fill="#0a2e5c" font-family="\'72\',sans-serif"> </text>'
+        +tipValLines
+        +'</g>');
+      /* Transparent overlay captures mouse events over chart area */
+      out.push('<rect id="cfOverlay" x="'+padL+'" y="'+padT+'" width="'+cW+'" height="'+cH+'" fill="transparent" cursor="crosshair" style="pointer-events:all;"/>');
+
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
 
+      /* Store hover data for event handler */
+      this._cfHoverData = { curves: projectCurves, padL:padL, padT:padT, cW:cW, cH:cH, W:W, H:H, maxMonths:maxMonths, yMin:yMin, yRange:yRange };
+      this._attachCfMouseEvents();
+
+      /* Build legend with payback info + interactive data-di attributes + projection pills */
       var legendEl = this._shadowRoot.getElementById("cfLegend");
       if (legendEl) {
-        var legendHtml = projectCurves.map(function(d){
-          return '<div class="legend-item"><div class="legend-swatch" style="background:'+BU_COLORS[d.prj.bu]+'"></div>'+d.prj.name+'</div>';
+        var legendHtml = projectCurves.map(function(d, di){
+          var pbStr = d.paybackM ? " · "+fmt(d.paybackM,0)+"m payback" : "";
+          return '<div class="legend-item" data-di="'+di+'" title="'+d.prj.name+(pbStr?pbStr:"")+'">'
+            +'<div class="legend-swatch" style="background:'+BU_COLORS[d.prj.bu]+'"></div>'
+            +d.prj.name+'<span style="color:#8899aa;font-size:9.5px;margin-left:4px;">'+pbStr+'</span>'
+            +'</div>';
         }).join("");
         if (scenACurves.length) legendHtml += '<div class="legend-item"><div class="legend-dash"></div>Escenario A</div>';
         legendHtml += '<div class="legend-item"><div class="legend-swatch" style="background:#cdd9e5;border:none;height:8px;border-radius:3px;opacity:0.6;"></div>Banda confianza ±10%</div>';
+        self._projections.forEach(function(proj){
+          var sign = proj.ttvMult>=1?"+":"";
+          var adj = sign+Math.round((proj.ttvMult-1)*100)+"%";
+          legendHtml += '<div class="legend-item" style="cursor:default;">'
+            +'<div class="legend-swatch" style="background:'+proj.color+';height:2px;border-top:2px dashed '+proj.color+';"></div>'
+            +'<span style="color:'+proj.color+';font-weight:700;">'+proj.name+'</span>'
+            +'<span style="color:#8899aa;font-size:9.5px;margin-left:4px;">TTV '+adj+'</span>'
+            +'<button class="legend-del-proj" data-id="'+proj.id+'" title="Eliminar proyección">✕</button>'
+            +'</div>';
+        });
         legendEl.innerHTML = legendHtml;
       }
+
+      /* Projection panel: update "add" button disabled state + list */
+      var btnAdd = this._shadowRoot.getElementById("btnAddProj");
+      if (btnAdd) btnAdd.disabled = (this._projections.length >= 4);
     }
 
     /* ── Portfolio matrix ── */
@@ -977,7 +1189,7 @@
       var self = this;
       var svg = this._shadowRoot.getElementById("portfolioChart");
       if (!svg) return;
-      var W=700,H=230,padL=68,padR=24,padT=22,padB=42;
+      var W=700,H=200,padL=68,padR=24,padT=18,padB=38;
       var cW=W-padL-padR, cH=H-padT-padB;
       var dr = this._props.discountRate;
 
@@ -988,7 +1200,7 @@
         return { prj: prj, capex: capex, van: van, tir: tir };
       }).filter(Boolean);
 
-      if (!pts.length) { svg.innerHTML='<text x="350" y="115" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos</text>'; return; }
+      if (!pts.length) { svg.innerHTML='<text x="350" y="100" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos</text>'; return; }
 
       var validTirs=pts.filter(function(d){return !isNaN(d.tir);}).map(function(d){return d.tir*100;});
       var xMax=validTirs.length>0?Math.max.apply(null,validTirs)*1.25:dr*100*3;
@@ -1001,7 +1213,7 @@
 
       function xP(t){ return padL+((t-0)/(xMax-0))*cW; }
       function yP(v){ return padT+cH-((v-yMin)/yRange)*cH; }
-      function bR(c){ return 10+Math.sqrt(c/maxCapex)*28; }
+      function bR(c){ return 9+Math.sqrt(c/maxCapex)*25; }
 
       var out=[], yStep=niceStep(yRange,5), ygS=Math.ceil(yMin/yStep)*yStep;
       for (var yg=ygS; yg<=yMax+yStep*0.01; yg+=yStep) {
@@ -1014,16 +1226,18 @@
       for (var xg=0; xg<=xMax+xStep*0.01; xg+=xStep) {
         var xGpos=xP(xg); if(xGpos<padL||xGpos>padL+cW) continue;
         out.push('<line x1="'+xGpos+'" y1="'+padT+'" x2="'+xGpos+'" y2="'+(padT+cH+5)+'" stroke="#e9eef3" stroke-width="1" stroke-dasharray="4,3"/>');
-        out.push('<text x="'+xGpos+'" y="'+(padT+cH+15)+'" text-anchor="middle" font-size="9" fill="#8899aa" font-family="\'72\',sans-serif">'+xg.toFixed(0)+'%</text>');
+        out.push('<text x="'+xGpos+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="#8899aa" font-family="\'72\',sans-serif">'+xg.toFixed(0)+'%</text>');
       }
       var waccX=xP(dr*100);
       if (waccX>=padL&&waccX<=padL+cW) {
         out.push('<line x1="'+waccX+'" y1="'+padT+'" x2="'+waccX+'" y2="'+(padT+cH)+'" stroke="#bb0000" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.75"/>');
-        out.push('<text x="'+(waccX+4)+'" y="'+(padT+11)+'" font-size="9" fill="#bb0000" font-weight="700" font-family="\'72\',sans-serif">WACC '+fmt(dr*100,1)+'%</text>');
+        out.push('<text x="'+(waccX+4)+'" y="'+(padT+10)+'" font-size="9" fill="#bb0000" font-weight="700" font-family="\'72\',sans-serif">WACC '+fmt(dr*100,1)+'%</text>');
       }
       out.push('<text x="'+(padL+cW/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">TIR (%)</text>');
-      out.push('<text transform="rotate(-90,'+(padL-52)+','+(padT+cH/2)+')" x="'+(padL-52)+'" y="'+(padT+cH/2+4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">VAN (k€)</text>');
+      out.push('<text transform="rotate(-90,'+(padL-50)+','+(padT+cH/2)+')" x="'+(padL-50)+'" y="'+(padT+cH/2+4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">VAN (k€)</text>');
 
+      /* Bubble positions stored for tooltip lookup */
+      var bubbles = [];
       pts.forEach(function(d){
         var color=BU_COLORS[d.prj.bu]||"#555", r=bR(d.capex);
         var tirPct=!isNaN(d.tir)?d.tir*100:2;
@@ -1031,18 +1245,33 @@
         var by=Math.max(padT+r,Math.min(padT+cH-r,yP(d.van)));
         out.push('<circle cx="'+bx+'" cy="'+by+'" r="'+r+'" fill="'+color+'" opacity="0.88"/>');
         out.push('<text x="'+bx+'" y="'+(by-2)+'" text-anchor="middle" font-size="10.5" fill="white" font-weight="700" font-family="\'72\',sans-serif">'+d.prj.bu+'</text>');
-        out.push('<text x="'+bx+'" y="'+(by+10)+'" text-anchor="middle" font-size="8.5" fill="white" font-family="\'72\',sans-serif">'+(!isNaN(d.tir)?fmt(d.tir*100,1)+'%':'N/D')+'</text>');
+        out.push('<text x="'+bx+'" y="'+(by+9)+'" text-anchor="middle" font-size="8.5" fill="white" font-family="\'72\',sans-serif">'+(!isNaN(d.tir)?fmt(d.tir*100,1)+'%':'N/D')+'</text>');
         var shortN=d.prj.name.length>22?d.prj.name.substring(0,20)+"…":d.prj.name;
-        out.push('<text x="'+bx+'" y="'+(by+r+12)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-family="\'72\',sans-serif">'+shortN+'</text>');
-        out.push('<text x="'+bx+'" y="'+(by+r+23)+'" text-anchor="middle" font-size="8.5" fill="#8899aa" font-family="\'72\',sans-serif">VAN: '+(d.van>=0?"+":"")+fmt(d.van,0)+' k€</text>');
+        out.push('<text x="'+bx+'" y="'+(by+r+11)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-family="\'72\',sans-serif">'+shortN+'</text>');
+        out.push('<text x="'+bx+'" y="'+(by+r+21)+'" text-anchor="middle" font-size="8.5" fill="#8899aa" font-family="\'72\',sans-serif">VAN: '+(d.van>=0?"+":"")+fmt(d.van,0)+' k€</text>');
+        bubbles.push({ bx:bx, by:by, r:r, prj:d.prj, van:d.van, tir:d.tir, capex:d.capex });
       });
+
+      /* Tooltip SVG layer */
+      out.push('<g id="portTip" visibility="hidden" pointer-events="none" transform="translate(0,0)">'
+        +'<rect id="portTipBg" x="0" y="0" width="168" height="62" rx="5" fill="white" stroke="#c8d5df" stroke-width="0.75" opacity="0.96"/>'
+        +'<text id="portTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="#0a2e5c" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipVan" x="8" y="26" font-size="9" fill="#107e3e" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipTir" x="8" y="38" font-size="9" fill="#6b2d8b" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipCap" x="8" y="50" font-size="9" fill="#3b4a5c" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipBu" x="8" y="62" font-size="8.5" fill="#8899aa" font-family="\'72\',sans-serif"> </text>'
+        +'</g>');
+      out.push('<rect id="portOverlay" x="'+padL+'" y="'+padT+'" width="'+cW+'" height="'+cH+'" fill="transparent" cursor="crosshair" style="pointer-events:all;"/>');
+
       svg.innerHTML=out.join("");
+      this._portHoverData = { bubbles:bubbles, W:W, H:H, padL:padL, padT:padT, cW:cW, cH:cH };
+      this._attachPortMouseEvents();
     }
 
     /* ── P&L Bridge waterfall chart ── */
     _renderPLBridge() {
       var self = this;
-      var W=700, H=190, padL=18, padR=18, padT=16, padB=52;
+      var W=700, H=165, padL=18, padR=18, padT=16, padB=48;
       var cW=W-padL-padR, cH=H-padT-padB;
 
       var buGroups = {};
@@ -1187,6 +1416,162 @@
       lines.push("• Presupuesto: " + (t.totalCapex <= this._props.budgetCap ? "✓ Dentro del Budget Cap" : "✗ EXCEDE el Budget Cap en " + fmt(t.totalCapex-this._props.budgetCap) + " k€"));
 
       return lines.join("\n");
+    }
+
+    /* ── Tooltip event handlers ── */
+    _attachCfMouseEvents() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("cfChart");
+      if (!svg) return;
+      if (this._cfMoveHandler) svg.removeEventListener("mousemove", this._cfMoveHandler);
+      if (this._cfLeaveHandler) svg.removeEventListener("mouseleave", this._cfLeaveHandler);
+      var d = this._cfHoverData;
+      if (!d) return;
+      this._cfMoveHandler = function(e) {
+        var rect = svg.getBoundingClientRect();
+        var svgX = (e.clientX - rect.left) / rect.width * d.W;
+        var svgY = (e.clientY - rect.top) / rect.height * d.H;
+        var month = Math.min(d.maxMonths, Math.max(0, Math.round((svgX - d.padL) / d.cW * d.maxMonths)));
+        var hairline = self._shadowRoot.getElementById("cfHairline");
+        var tip = self._shadowRoot.getElementById("cfTip");
+        if (!hairline || !tip) return;
+        var lineX = d.padL + (month / d.maxMonths) * d.cW;
+        hairline.setAttribute("x1", lineX.toFixed(1));
+        hairline.setAttribute("x2", lineX.toFixed(1));
+        hairline.setAttribute("visibility", "visible");
+        var monthLabel = month === 0 ? "Inicio" : (month % 12 === 0 ? "Año " + (month/12) : "Mes " + month);
+        var tipMonth = self._shadowRoot.getElementById("cfTipMonth");
+        if (tipMonth) tipMonth.textContent = monthLabel;
+        d.curves.forEach(function(curve, di) {
+          var valEl = self._shadowRoot.getElementById("cfTipVal" + di);
+          if (!valEl) return;
+          var val = month < curve.pts.length ? curve.pts[month] : curve.pts[curve.pts.length - 1];
+          var sign = val >= 0 ? "+" : "";
+          var shortName = curve.prj.name.length > 20 ? curve.prj.name.substring(0, 18) + "…" : curve.prj.name;
+          valEl.textContent = shortName + ": " + sign + fmt(val, 0) + " k€";
+        });
+        var tipBg = self._shadowRoot.getElementById("cfTipBg");
+        var tipW = tipBg ? Number(tipBg.getAttribute("width")) : 160;
+        var tipH2 = tipBg ? Number(tipBg.getAttribute("height")) : 60;
+        var tipX = lineX + 12;
+        var tipY = svgY - tipH2 / 2;
+        if (tipX + tipW > d.W - 8) tipX = lineX - tipW - 12;
+        if (tipY < 6) tipY = 6;
+        if (tipY + tipH2 > d.H - 6) tipY = d.H - tipH2 - 6;
+        tip.setAttribute("transform", "translate("+tipX.toFixed(1)+","+tipY.toFixed(1)+")");
+        tip.setAttribute("visibility", "visible");
+      };
+      this._cfLeaveHandler = function() {
+        var hairline = self._shadowRoot.getElementById("cfHairline");
+        var tip = self._shadowRoot.getElementById("cfTip");
+        if (hairline) hairline.setAttribute("visibility", "hidden");
+        if (tip) tip.setAttribute("visibility", "hidden");
+      };
+      svg.addEventListener("mousemove", this._cfMoveHandler);
+      svg.addEventListener("mouseleave", this._cfLeaveHandler);
+    }
+
+    _attachCapexMouseEvents(capexData) {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("capexChart");
+      if (!svg) return;
+      if (this._capexMoveHandler) svg.removeEventListener("mousemove", this._capexMoveHandler);
+      if (this._capexLeaveHandler) svg.removeEventListener("mouseleave", this._capexLeaveHandler);
+      var d = capexData;
+      this._capexMoveHandler = function(e) {
+        var rect = svg.getBoundingClientRect();
+        var svgY = (e.clientY - rect.top) / rect.height * d.H;
+        var svgX = (e.clientX - rect.left) / rect.width * d.W;
+        var idx = Math.floor((svgY - d.topPad) / d.rowH);
+        var tip = self._shadowRoot.getElementById("capexTip");
+        if (!tip) return;
+        if (idx < 0 || idx >= d.projects.length) { tip.setAttribute("visibility","hidden"); return; }
+        var prj = d.projects[idx];
+        var capex = d.capB[idx];
+        var pct = d.totalCapex > 0 ? Math.round(capex / d.totalCapex * 100) : 0;
+        var tipName = self._shadowRoot.getElementById("capexTipName");
+        var tipVal  = self._shadowRoot.getElementById("capexTipVal");
+        var tipPct  = self._shadowRoot.getElementById("capexTipPct");
+        var tipDiff = self._shadowRoot.getElementById("capexTipDiff");
+        if (tipName) tipName.textContent = prj.name;
+        if (tipVal)  tipVal.textContent  = "CAPEX: " + fmt(capex) + " k€";
+        if (tipPct)  tipPct.textContent  = pct + "% del portfolio total";
+        if (tipDiff && d.hasA) {
+          var diff = capex - d.capA[idx];
+          var sign = diff >= 0 ? "+" : "";
+          tipDiff.textContent = "vs Esc. A: " + sign + fmt(diff) + " k€";
+        } else if (tipDiff) {
+          tipDiff.textContent = prj.bu + " · " + (prj.buType === "digital" ? "Digital IT" : "Retail Físico");
+        }
+        var tipBg = self._shadowRoot.getElementById("capexTipBg");
+        var tipW = tipBg ? Number(tipBg.getAttribute("width")) : 170;
+        var tipH2 = d.hasA ? 56 : 44;
+        if (tipBg) tipBg.setAttribute("height", tipH2);
+        var tipX = svgX + 14;
+        var tipY = svgY - tipH2 / 2;
+        if (tipX + tipW > d.W - 8) tipX = svgX - tipW - 14;
+        if (tipY < 4) tipY = 4;
+        if (tipY + tipH2 > d.H - 4) tipY = d.H - tipH2 - 4;
+        tip.setAttribute("transform", "translate("+tipX.toFixed(1)+","+tipY.toFixed(1)+")");
+        tip.setAttribute("visibility", "visible");
+      };
+      this._capexLeaveHandler = function() {
+        var tip = self._shadowRoot.getElementById("capexTip");
+        if (tip) tip.setAttribute("visibility", "hidden");
+      };
+      svg.addEventListener("mousemove", this._capexMoveHandler);
+      svg.addEventListener("mouseleave", this._capexLeaveHandler);
+    }
+
+    _attachPortMouseEvents() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("portfolioChart");
+      if (!svg) return;
+      if (this._portMoveHandler) svg.removeEventListener("mousemove", this._portMoveHandler);
+      if (this._portLeaveHandler) svg.removeEventListener("mouseleave", this._portLeaveHandler);
+      var d = this._portHoverData;
+      if (!d) return;
+      this._portMoveHandler = function(e) {
+        var rect = svg.getBoundingClientRect();
+        var svgX = (e.clientX - rect.left) / rect.width * d.W;
+        var svgY = (e.clientY - rect.top) / rect.height * d.H;
+        var tip = self._shadowRoot.getElementById("portTip");
+        if (!tip) return;
+        /* Find nearest bubble within its radius */
+        var hit = null;
+        for (var bi = 0; bi < d.bubbles.length; bi++) {
+          var b = d.bubbles[bi];
+          var dist = Math.sqrt((svgX-b.bx)*(svgX-b.bx) + (svgY-b.by)*(svgY-b.by));
+          if (dist <= b.r + 4) { hit = b; break; }
+        }
+        if (!hit) { tip.setAttribute("visibility","hidden"); return; }
+        var tipName = self._shadowRoot.getElementById("portTipName");
+        var tipVan  = self._shadowRoot.getElementById("portTipVan");
+        var tipTir  = self._shadowRoot.getElementById("portTipTir");
+        var tipCap  = self._shadowRoot.getElementById("portTipCap");
+        var tipBu   = self._shadowRoot.getElementById("portTipBu");
+        if (tipName) tipName.textContent = hit.prj.name;
+        if (tipVan)  tipVan.textContent  = "VAN: " + (hit.van>=0?"+":"") + fmt(hit.van,0) + " k€";
+        if (tipTir)  tipTir.textContent  = "TIR: " + (!isNaN(hit.tir)?fmt(hit.tir*100,1)+"%":"N/D");
+        if (tipCap)  tipCap.textContent  = "CAPEX: " + fmt(hit.capex,0) + " k€";
+        if (tipBu)   tipBu.textContent   = hit.prj.bu + " · " + hit.prj.buName;
+        var tipBg = self._shadowRoot.getElementById("portTipBg");
+        var tipW = tipBg ? Number(tipBg.getAttribute("width")) : 168;
+        var tipH2 = 68;
+        var tipX = hit.bx + hit.r + 8;
+        var tipY = hit.by - tipH2 / 2;
+        if (tipX + tipW > d.W - 8) tipX = hit.bx - hit.r - tipW - 8;
+        if (tipY < 4) tipY = 4;
+        if (tipY + tipH2 > d.H - 4) tipY = d.H - tipH2 - 4;
+        tip.setAttribute("transform", "translate("+tipX.toFixed(1)+","+tipY.toFixed(1)+")");
+        tip.setAttribute("visibility", "visible");
+      };
+      this._portLeaveHandler = function() {
+        var tip = self._shadowRoot.getElementById("portTip");
+        if (tip) tip.setAttribute("visibility", "hidden");
+      };
+      svg.addEventListener("mousemove", this._portMoveHandler);
+      svg.addEventListener("mouseleave", this._portLeaveHandler);
     }
 
     /* ── Save scenario ── */
