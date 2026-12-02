@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.7.1";
+  var VERSION = "2.7.2";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
