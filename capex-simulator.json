@@ -1,6 +1,6 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "2.8.0",
+  "version": "2.8.2",
   "name": "VECI CAPEX Investment Simulator",
   "description": "Simulador CAPEX con Joule en la cabecera, Estudio Comparativo de 8 algoritmos de Forecasting, Escudo Fiscal IS configurable, Monte Carlo y diseño uniforme de gráficas. Conectado al modelo VECI_CAPEX de SAP Analytics Cloud.",
   "newInstancePrefix": "CapexSimulator",
