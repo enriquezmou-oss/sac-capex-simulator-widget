@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.1.0";
+  var VERSION = "3.1.1";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -2431,7 +2431,7 @@
       var self = this;
       var svg = this._shadowRoot.getElementById("cfChart");
       if (!svg) return;
-      var W=700,H=185,padL=62,padR=18,padT=14,padB=32;
+      var W=700,H=185,padL=62,padR=88,padT=14,padB=32;
       var cW=W-padL-padR, cH=H-padT-padB;
       var maxMonthsFull = Math.max.apply(null, this._projects.filter(function(p){ return p.enabled !== false; }).map(function(p){ return p.usefulLife; }).concat([12]));
       var maxMonths = Math.min(maxMonthsFull, this._cfRange || 60);
@@ -2633,6 +2633,20 @@
         out.push('<text x="'+(Number(aLastX)+5)+'" y="'+(Number(aLastY)+4)+'" font-size="9" fill="'+self._tc("#b35900","#fb923c")+'" font-weight="700" font-family="\'72\',sans-serif">Amort.</text>');
       }
 
+      /* Pre-compute vertical offsets so overlapping payback pills don't collide */
+      var pbOffsets = {};
+      projectCurves.forEach(function(d, di) {
+        if (!d.paybackM || d.paybackM <= 0) return;
+        pbOffsets[di] = 0;
+        for (var dj = 0; dj < di; dj++) {
+          var other = projectCurves[dj];
+          if (!other.paybackM || other.paybackM <= 0) continue;
+          if (Math.abs(xP(d.paybackM) - xP(other.paybackM)) < 36) {
+            pbOffsets[di] = (pbOffsets[dj] || 0) + 14;
+          }
+        }
+      });
+
       /* Main lines + markers (with IDs for interactive legend) */
       projectCurves.forEach(function(d, di){
         var color=BU_COLORS[d.prj.bu]||"#555";
@@ -2643,15 +2657,18 @@
         /* main line */
         out.push('<path id="cfCurvePath'+di+'" d="'+bezierPath+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="cf-draw" style="animation-delay:'+(di*0.12).toFixed(2)+'s"/>');
         out.push('<circle cx="'+xP(0).toFixed(2)+'" cy="'+yP(d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'" stroke="white" stroke-width="1.5"/>');
-        if (d.paybackM && d.paybackM<=maxMonths && d.paybackM>0) {
-          var pbX=xP(d.paybackM).toFixed(2), yZ=yP(0).toFixed(2);
-          /* payback badge background */
-          out.push('<rect x="'+(Number(pbX)-16).toFixed(2)+'" y="'+(padT+1)+'" width="32" height="12" rx="4" fill="white" opacity="0.92" stroke="'+color+'" stroke-width="0.75"/>');
-          out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="6" fill="white" stroke="'+color+'" stroke-width="2.5"/>');
-          out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="2.5" fill="'+color+'"/>');
-          if (yP(0)-padT>18) {
-            out.push('<line x1="'+pbX+'" y1="'+(yP(0)-10).toFixed(2)+'" x2="'+pbX+'" y2="'+(padT+14).toFixed(2)+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>');
-            out.push('<text x="'+pbX+'" y="'+(padT+10)+'" font-size="8.5" fill="'+color+'" font-weight="700" text-anchor="middle" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
+        if (d.paybackM && d.paybackM <= maxMonths && d.paybackM > 0) {
+          var pbX = xP(d.paybackM).toFixed(2);
+          var yZ  = yP(0).toFixed(2);
+          var tx = Number(pbX), ty = Number(yZ);
+          /* Triangle marker ▼ on the zero line */
+          var triPath = 'M'+(tx-5)+','+(ty-9)+' L'+(tx+5)+','+(ty-9)+' L'+tx+','+(ty-1)+' Z';
+          out.push('<path d="'+triPath+'" fill="'+color+'" opacity="0.85"/>');
+          if (ty - padT > 20) {
+            var pillY = padT + 1 + (pbOffsets[di] || 0);
+            out.push('<line x1="'+pbX+'" y1="'+(ty-9)+'" x2="'+pbX+'" y2="'+(pillY+12)+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3,2" opacity="0.35"/>');
+            out.push('<rect x="'+(tx-16).toFixed(1)+'" y="'+pillY+'" width="32" height="12" rx="4" fill="white" opacity="0.92" stroke="'+color+'" stroke-width="0.75"/>');
+            out.push('<text x="'+pbX+'" y="'+(pillY+9)+'" font-size="8.5" fill="'+color+'" font-weight="700" text-anchor="middle" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
           }
         }
         var lastV=d.pts[d.pts.length-1], endX=xP(d.pts.length-1).toFixed(2), endY=yP(lastV).toFixed(2);

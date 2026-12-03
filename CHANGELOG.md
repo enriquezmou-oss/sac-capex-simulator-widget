@@ -5,6 +5,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.1.1] — Diciembre 2026
+
+### Corregido
+- **CF chart: labels cortados a la derecha**: ampliado el margen derecho (`padR` 18 → 88) para que los valores finales de cada curva (VAN acumulado, Total, Amort.) sean siempre visibles.
+- **CF chart: marcadores de payback**: reemplazados los anillos solapados por triángulos ▼ más compactos sobre la línea cero.
+- **CF chart: pills de payback solapadas**: las etiquetas de mes se escalan verticalmente cuando dos proyectos tienen payback cercano.
+
+---
+
 ## [3.1.0] — Diciembre 2026
 
 ### Añadido
@@ -333,6 +342,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+[3.1.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.9.0...v3.0.0
 [2.9.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.2...v2.9.0

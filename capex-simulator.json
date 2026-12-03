@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.1.0 — Edición de escenarios guardados (botón ✏), comparativa CF multi-escenario con overlay de todos los escenarios activos y gráfica comparativa de KPIs (CAPEX, VAN, Payback, TIR) seleccionable mediante toggle 👁.",
+  "description": "v3.1.1 — Fix CF chart: labels de fin de curva visibles (padR ampliado), marcadores de payback reemplazados por triángulos ▼ compactos, pills solapadas separadas verticalmente.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
