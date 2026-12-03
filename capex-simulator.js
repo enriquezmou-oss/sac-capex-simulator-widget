@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.8.1";
+  var VERSION = "2.8.2";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -1965,6 +1965,7 @@
       this._renderRanking();
       this._renderTornado();
       this._renderGantt();
+      this._runModelComparison();
       if (savedCount > 0) { this._shadowRoot.getElementById("scenarioPanel").style.display=""; this._renderScenarioComparison(); }
       else { this._shadowRoot.getElementById("scenarioPanel").style.display="none"; }
     }
