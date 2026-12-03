@@ -2893,6 +2893,29 @@
       var q = prompt.toLowerCase();
       var self = this;
 
+      /* ── Identidad y saludos ── */
+      if (q.indexOf("llamas") !== -1 || q.indexOf("nombre") !== -1 || q.indexOf("quién eres") !== -1 || q.indexOf("quien eres") !== -1 || q.indexOf("qué eres") !== -1 || q.indexOf("que eres") !== -1) {
+        return "Soy <b>Joule</b>, el asistente de análisis de inversiones CAPEX de VECI. Puedo ayudarte a analizar el portfolio, comparar proyectos por TIR o VAN, revisar el payback, interpretar el Monte Carlo y mucho más. ¿En qué te ayudo?";
+      }
+      if (q.indexOf("hola") !== -1 || q.indexOf("buenas") !== -1 || q.indexOf("hey") !== -1 || q === "hi" || q === "hello") {
+        return "Hola &#128075; Soy <b>Joule</b>. Estoy listo para analizar tu portfolio CAPEX. Puedes preguntarme sobre TIR, VAN, payback, Monte Carlo o pedir un resumen ejecutivo.";
+      }
+      if (q.indexOf("gracias") !== -1 || q.indexOf("perfecto") !== -1 || q.indexOf("genial") !== -1 || q.indexOf("ok") === 0 || q === "thanks") {
+        return "De nada &#128522; Si necesitas algo más sobre el portfolio, aquí estoy.";
+      }
+      if (q.indexOf("ayuda") !== -1 || q.indexOf("qué puedes") !== -1 || q.indexOf("que puedes") !== -1 || q.indexOf("qué sabes") !== -1 || q.indexOf("comandos") !== -1) {
+        return "Puedo responder sobre:<br><br>" +
+          "&#9830; <b>TIR / rentabilidad</b> — ranking de proyectos por retorno<br>" +
+          "&#9830; <b>VAN / valor</b> — creón de valor por proyecto<br>" +
+          "&#9830; <b>Payback</b> — proyectos que cumplen el objetivo<br>" +
+          "&#9830; <b>Ranking PI &amp; EVA</b> — índice de rentabilidad y valor económico<br>" +
+          "&#9830; <b>Resumen ejecutivo</b> — KPIs globales del portfolio<br>" +
+          "&#9830; <b>CAPEX / presupuesto</b> — situación vs Budget Cap<br>" +
+          "&#9830; <b>Forecast / algoritmo</b> — método activo y MAPE<br>" +
+          "&#9830; <b>Monte Carlo</b> — P10/P50/P90 y probabilidad VAN&gt;0<br>" +
+          "&#9830; <b>Gantt / cronograma</b> — vista temporal de proyectos";
+      }
+
       if (q.indexOf("tir") !== -1 || q.indexOf("rentabilidad") !== -1 || (q.indexOf("mejor") !== -1 && q.indexOf("proyecto") !== -1)) {
         var prjList = [];
         this._projects.forEach(function(prj){ if (prj.enabled !== false && !isNaN(prj._tir)) prjList.push(prj); });
