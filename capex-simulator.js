@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.3.0";
+  var VERSION = "3.4.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -399,6 +399,29 @@
       /* ── Scenario toggle (active/inactive) ── */
       .scen-vis-btn { background:none; border:none; font-size:13px; cursor:pointer; padding:0 2px; vertical-align:middle; opacity:0.9; }
       .scen-vis-btn.inactive { opacity:0.3; }
+
+      /* ── Scenario cards (v3.4.0) ── */
+      .scen-card { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:8px; transition:box-shadow 0.15s; }
+      .scen-card:hover { box-shadow:0 2px 8px rgba(0,91,211,0.1); }
+      .scen-card-editing { border-color:#005BD3; box-shadow:0 0 0 2px rgba(0,91,211,0.15); }
+      .scen-card-top { display:flex; align-items:center; gap:7px; margin-bottom:6px; }
+      .scen-card-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+      .scen-card-name { font-weight:600; font-size:11.5px; color:#1e3a5f; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .scen-card-actions { display:flex; gap:3px; align-items:center; flex-shrink:0; }
+      .scen-act-btn { padding:1px 7px; font-size:10px; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; color:#64748b; cursor:pointer; transition:all 0.12s; white-space:nowrap; }
+      .scen-act-btn:hover { border-color:#005BD3; color:#005BD3; }
+      .scen-btn-load { background:#005BD3; color:#fff; border-color:#005BD3; font-weight:600; }
+      .scen-btn-load:hover { background:#0047aa; color:#fff; }
+      .scen-btn-base { background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; }
+      .scen-btn-base:hover { background:#dcfce7; }
+      .scen-baseline-badge { background:#16a34a; color:#fff; font-size:9px; border-radius:4px; padding:0 4px; margin-right:3px; }
+      .scen-card-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:4px; }
+      .scen-kpi-cell { text-align:center; background:#f8fafc; border-radius:6px; padding:4px 2px; }
+      .scen-kpi-lbl { display:block; font-size:9px; color:#94a3b8; }
+      .scen-kpi-num { display:block; font-size:12px; font-weight:700; color:#1e3a5f; }
+      .scen-delta { font-size:10px; font-weight:600; }
+      .scen-card-comment { font-size:10px; color:#64748b; font-style:italic; margin-top:4px; }
+      .scen-card-meta { font-size:9px; color:#cbd5e1; margin-top:3px; }
 
       /* ── Dark theme ── */
       :host([data-theme="dark"]) { background:#0f172a; color:#e2e8f0; }
@@ -1024,6 +1047,7 @@
     <!-- Scenario comparison -->
     <div class="scenario-panel" id="scenarioPanel" style="display:none;">
       <div class="scenario-header" id="scenarioHeader">Comparativa de Escenarios</div>
+      <div id="scenarioSection" style="margin-bottom:12px;"></div>
       <div id="scenarioTableContainer"></div>
       <div id="scenKpiChartSection" style="display:none;margin-top:16px;">
         <div style="margin-bottom:8px;"><span style="font-weight:600;font-size:12px;color:#3d4f61;">Comparativa visual de KPIs</span><span style="font-size:10.5px;color:#94a3b8;margin-left:8px;">Activa/desactiva escenarios con \u{1F441} para actualizar</span></div>
@@ -1169,7 +1193,7 @@
     { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200, enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" }
   ];
   var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
-  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44"];
+  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44","#9b1c1c","#1e3a8a","#854d0e"];
   function getBuColor(bu, customBUs) {
     if (customBUs && customBUs[bu]) return customBUs[bu].color;
     return BU_COLORS[bu] || "#64748b";
@@ -4196,9 +4220,9 @@
       }
 
       /* ── Create mode ── */
-      if (this._scenarios.length >= 5) { this._showToast("Máximo 5 escenarios guardados — elimina uno para continuar"); return; }
+      if (this._scenarios.length >= 8) { this._showToast("Máximo 8 escenarios guardados — elimina uno para continuar"); return; }
       var color = SLOT_COLORS[this._scenarios.length % SLOT_COLORS.length];
-      this._scenarios.push({ name: name, color: color, active: true, comment: comment, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
+      this._scenarios.push({ name: name, color: color, active: true, comment: comment, isBaseline: false, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
       if (inp) inp.value = "";
       if (commentInp) commentInp.value = "";
       this._shadowRoot.getElementById("scenarioPanel").style.display = "";
@@ -4209,8 +4233,151 @@
       this._showToast("Escenario \"" + name + "\" guardado — modifica sliders para comparar");
     }
 
+    _renderScenarioCards() {
+      var self = this;
+      var container = self._shadowRoot.getElementById("scenarioSection");
+      if (!container) return;
+
+      if (!self._scenarios.length) {
+        container.innerHTML = '<p style="color:#94a3b8;font-size:11px;text-align:center;padding:12px 0;">No hay escenarios guardados. Pulsa \u{1F4CC} Guardar para crear el primero.</p>';
+        return;
+      }
+
+      var baselineIdx = -1;
+      self._scenarios.forEach(function(sc, bi) { if (sc.isBaseline) baselineIdx = bi; });
+
+      var cards = self._scenarios.map(function(s, i) {
+        var totalCapex = 0, totalVan = 0, avgPayback = 0, pbCount = 0;
+        s.projects.forEach(function(p) {
+          if (p.active === false) return;
+          totalCapex += (p.units || 1) * (p.unitCost || 100);
+          totalVan   += p._van || 0;
+          if (p._payback > 0) { avgPayback += p._payback; pbCount++; }
+        });
+        if (pbCount) avgPayback = Math.round(avgPayback / pbCount);
+
+        var vanSign  = totalVan >= 0 ? "+" : "";
+        var vanColor = totalVan >= 0 ? "#16a34a" : "#dc2626";
+        var pbColor  = (avgPayback > 0 && avgPayback <= (self._paybackTarget || 18)) ? "#16a34a" : "#dc2626";
+
+        var deltaHtml = "";
+        if (baselineIdx >= 0 && baselineIdx !== i) {
+          var base = self._scenarios[baselineIdx];
+          var baseVan = 0;
+          base.projects.forEach(function(p) {
+            if (p.active === false) return;
+            baseVan += p._van || 0;
+          });
+          var dVan = totalVan - baseVan;
+          var dSign = dVan >= 0 ? "+" : "";
+          var dColor = dVan >= 0 ? "#16a34a" : "#dc2626";
+          deltaHtml = '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">Δ vs Base</span><span class="scen-kpi-num scen-delta" style="color:'+dColor+'">'+dSign+Math.round(dVan)+'k</span></div>';
+        }
+
+        var isActive   = s.active !== false;
+        var isBaseline = !!s.isBaseline;
+        var isEditing  = self._editingScenIdx === i;
+
+        return '<div class="scen-card'+(isEditing?" scen-card-editing":"")+'" data-scen-idx="'+i+'">'
+          + '<div class="scen-card-top">'
+          +   '<span class="scen-card-dot" style="background:'+s.color+'"></span>'
+          +   '<span class="scen-card-name">'+(isBaseline?'<span class="scen-baseline-badge">BASE</span> ':'')+s.name+'</span>'
+          +   '<div class="scen-card-actions">'
+          +     (isBaseline ? '<button class="scen-act-btn scen-btn-base scen-btn-unbase" data-idx="'+i+'" title="Quitar como Baseline">★ Base</button>' : '<button class="scen-act-btn scen-btn-base" data-idx="'+i+'" title="Marcar como Baseline">Base</button>')
+          +     '<button class="scen-act-btn scen-btn-clone" data-idx="'+i+'" title="Duplicar escenario">⧉</button>'
+          +     '<button class="scen-act-btn scen-btn-load" data-idx="'+i+'" title="Cargar parámetros en la simulación">Cargar</button>'
+          +     '<button class="scen-act-btn scen-vis-btn'+(isActive?'':' inactive')+'" data-idx="'+i+'" title="Mostrar/ocultar en CF">\u{1F441}</button>'
+          +     '<button class="scen-act-btn scen-del-btn" data-idx="'+i+'">✕</button>'
+          +   '</div>'
+          + '</div>'
+          + '<div class="scen-card-kpis">'
+          +   '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">CAPEX</span><span class="scen-kpi-num">'+Math.round(totalCapex)+'k</span></div>'
+          +   '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">VAN</span><span class="scen-kpi-num" style="color:'+vanColor+'">'+vanSign+Math.round(totalVan)+'k</span></div>'
+          +   '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">Payback</span><span class="scen-kpi-num" style="color:'+pbColor+'">'+(avgPayback?'M'+avgPayback:'—')+'</span></div>'
+          +   (deltaHtml || '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">Proyectos</span><span class="scen-kpi-num">'+s.projects.filter(function(p){return p.active!==false;}).length+'</span></div>')
+          + '</div>'
+          + (s.comment ? '<div class="scen-card-comment">'+s.comment+'</div>' : '')
+          + '<div class="scen-card-meta">Guardado '+s.savedAt+'</div>'
+          + '</div>';
+      }).join("");
+
+      container.innerHTML = cards;
+
+      container.querySelectorAll(".scen-vis-btn").forEach(function(btn) {
+        btn.addEventListener("click", function(e) {
+          e.stopPropagation();
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          if (self._scenarios[idx]) {
+            self._scenarios[idx].active = !self._scenarios[idx].active;
+            self._renderScenarioCards();
+            self._renderCashFlowChart();
+            self._renderScenarioKpiChart();
+          }
+        });
+      });
+
+      container.querySelectorAll(".scen-del-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          self._scenarios.splice(idx, 1);
+          if (self._editingScenIdx === idx) {
+            self._editingScenIdx = -1;
+            var saveBtn = self._shadowRoot.getElementById("btnSaveScen");
+            if (saveBtn) saveBtn.textContent = "\u{1F4CC} Guardar";
+            var banner = self._shadowRoot.getElementById("scenEditBanner");
+            if (banner) { banner.style.display = "none"; banner.textContent = ""; }
+          }
+          if (!self._scenarios.length) {
+            self._shadowRoot.getElementById("scenarioPanel").style.display = "none";
+          }
+          self._renderScenarioCards();
+          self._renderScenarioComparison();
+          self._renderCashFlowChart();
+          self._renderScenarioKpiChart();
+        });
+      });
+
+      container.querySelectorAll(".scen-btn-load").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          self._loadScenarioForEdit(idx);
+        });
+      });
+
+      container.querySelectorAll(".scen-btn-base, .scen-btn-unbase").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          var wasBase = self._scenarios[idx].isBaseline;
+          self._scenarios.forEach(function(sc) { sc.isBaseline = false; });
+          if (!wasBase) self._scenarios[idx].isBaseline = true;
+          self._renderScenarioCards();
+        });
+      });
+
+      container.querySelectorAll(".scen-btn-clone").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          if (self._scenarios.length >= 8) {
+            self._showToast("Máximo 8 escenarios — elimina uno para duplicar");
+            return;
+          }
+          var orig  = self._scenarios[idx];
+          var clone = JSON.parse(JSON.stringify(orig));
+          clone.name       = orig.name + " (copia)";
+          clone.isBaseline = false;
+          clone.savedAt    = new Date().toLocaleTimeString("es-ES");
+          clone.color      = SLOT_COLORS[self._scenarios.length % SLOT_COLORS.length];
+          self._scenarios.push(clone);
+          self._renderScenarioCards();
+          self._renderScenarioComparison();
+          self._renderCashFlowChart();
+        });
+      });
+    }
+
     _renderScenarioComparison() {
       var self = this;
+      self._renderScenarioCards();
       if (!this._scenarios.length) return;
       var simTotals = this._calcTotals(this._projects, this._props);
 
@@ -4268,16 +4435,19 @@
       this._shadowRoot.getElementById("scenarioTableContainer").innerHTML = '<table class="scenario-table"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
       this._shadowRoot.getElementById("scenarioHeader").textContent = "Comparativa: " + this._scenarios.map(function(s){return s.name;}).join(", ") + " vs Simulación actual";
 
-      this._shadowRoot.querySelectorAll(".scen-del-btn").forEach(function(btn){
-        btn.addEventListener("click", function(){
+      var tableEl = self._shadowRoot.getElementById("scenarioTableContainer");
+      tableEl.querySelectorAll(".scen-del-btn").forEach(function(btn){
+        btn.addEventListener("click", function(e){
+          e.stopPropagation();
           var idx = parseInt(btn.getAttribute("data-idx"), 10);
           self._scenarios.splice(idx, 1);
           self._recalculate();
         });
       });
 
-      this._shadowRoot.querySelectorAll(".scen-edit-btn").forEach(function(btn){
-        btn.addEventListener("click", function(){
+      tableEl.querySelectorAll(".scen-edit-btn").forEach(function(btn){
+        btn.addEventListener("click", function(e){
+          e.stopPropagation();
           var idx = parseInt(btn.getAttribute("data-idx"), 10);
           self._loadScenarioForEdit(idx);
         });

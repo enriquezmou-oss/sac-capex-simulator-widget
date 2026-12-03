@@ -3,6 +3,14 @@
 Todas las versiones notables del **VECI CAPEX Investment Simulator** se documentan aquí.
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [3.4.0] — Diciembre 2026
+
+### Mejorado
+- **Gestor de Escenarios rediseñado**: cada escenario se muestra como tarjeta con CAPEX, VAN, Payback y delta vs Baseline a primera vista. Botones Cargar (carga parámetros en la simulación), Duplicar (clona el escenario para variantes), y Base (marca como línea de referencia para comparar deltas).
+- **Límite de escenarios ampliado** de 5 a 8.
+- **Baseline para comparativa**: marca cualquier escenario como "Base" y todos los demás muestran automáticamente su delta de VAN respecto a él. Vuelve a pulsar para quitar el Baseline.
+- **Duplicar escenario**: clona un escenario con un click para explorar variantes sin perder el original.
+
 ---
 
 ## [3.3.0] — Diciembre 2026

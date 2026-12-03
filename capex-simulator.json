@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.3.0 — Gantt interactivo: arrastra el inicio de proyectos en tiempo real, KPIs inline TIR/VAN/PB por barra, Explorador de Proyecto con sliders live. Tooltips explicativos de algoritmos en Estudio Comparativo.",
+  "description": "v3.4.0 — Gestor de Escenarios rediseñado: tarjetas con KPIs inline (CAPEX/VAN/Payback/Δ vs Base), Baseline, Duplicar, límite ampliado a 8 escenarios.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
