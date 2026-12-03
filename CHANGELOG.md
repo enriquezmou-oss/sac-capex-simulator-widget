@@ -5,6 +5,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.8.1] — Diciembre 2026
+
+### Mejorado
+- **Gantt rediseñado**: barra de vida útil en color BU (opacidad 0.65) + overlay ambar `#ffa726` para el período de rampa comercial — ahora visualmente distinguible. Se añade línea punteada de payback (verde si ≤ objetivo, rojo si lo supera) y polyline de amortización acumulada en la banda superior del chart.
+- **Comentarios en escenarios**: nuevo campo "Nota opcional..." junto al nombre del escenario. El comentario se guarda con el escenario y aparece bajo el nombre en la cabecera de la tabla comparativa.
+
+---
+
 ## [2.8.0] — Diciembre 2026
 
 ### Añadido
@@ -255,6 +263,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+[2.8.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.2...v2.8.0
 [2.7.2]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.1...v2.7.2
 [2.7.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.0...v2.7.1

@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.8.0";
+  var VERSION = "2.8.1";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -172,6 +172,8 @@
       .scen-grp { display:flex; gap:4px; align-items:center; }
       .scen-name-input { width:92px; padding:0 7px; height:26px; border:1.5px solid rgba(255,255,255,0.3); border-radius:5px; background:rgba(255,255,255,0.08); color:#e0eeff; font-size:11px; outline:none; }
       .scen-name-input::placeholder { color:rgba(224,238,255,0.4); }
+      .scenario-comment-input { width:110px; padding:0 7px; height:26px; border:1.5px solid rgba(255,255,255,0.22); border-radius:5px; background:rgba(255,255,255,0.05); color:#c8d8ea; font-size:10px; outline:none; font-style:italic; }
+      .scenario-comment-input::placeholder { color:rgba(200,216,234,0.35); }
       .btn-slot { min-width:28px; height:28px; border-radius:5px; font-size:11px; font-weight:700; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#e0eeff; cursor:pointer; transition:all 0.15s; padding:0 9px; }
       .btn-slot:hover { background:rgba(255,255,255,0.22); }
       .scen-del-btn { background:none; border:none; color:#bb0000; font-size:12px; cursor:pointer; padding:0 2px; vertical-align:middle; line-height:1; }
@@ -663,6 +665,7 @@
         <span class="scen-label">ESCENARIOS</span>
         <div class="scen-grp">
           <input type="text" id="scenNameInput" class="scen-name-input" placeholder="Nombre..." maxlength="22"/>
+          <input type="text" id="scenCommentInput" class="scenario-comment-input" placeholder="Nota opcional..." maxlength="60"/>
           <button class="btn-slot" id="btnSaveScen" title="Guardar escenario actual">📌 Guardar</button>
         </div>
         <button class="btn btn-brief"  id="btnBrief">Brief</button>
@@ -2142,44 +2145,99 @@
       svg.innerHTML = parts.join("");
     }
 
-    /* ── v2.5.0 Gantt + Despliegue ── */
+    /* ── v2.8.1 Gantt rediseñado ── */
     _renderGantt() {
       var self = this;
       var svg = this._shadowRoot.getElementById("ganttChart");
       if (!svg) return;
-      var W=700, padL=180, padR=20, padT=20, rowH=28;
+      var W=700, padL=180, padR=20, padT=44, rowH=30, barH=18;
       var active = this._projects.filter(function(p){ return p.enabled !== false && p.units > 0; });
-      var H = padT + active.length * rowH + 20;
+      var H = padT + active.length * rowH + 22;
       var maxEnd = 0;
       active.forEach(function(prj){
-        var end = (prj.startMonth || 1) - 1 + prj.usefulLife;
+        var end = (prj.startMonth || 1) - 1 + (prj.usefulLife || 60);
         if (end > maxEnd) maxEnd = end;
       });
       maxEnd = Math.max(maxEnd, 24);
-      var chartW = W - padL - padR;
-      var toX = function(m){ return padL + m / maxEnd * chartW; };
+      var barAreaW = W - padL - padR;
+      var toX = function(m){ return padL + m / maxEnd * barAreaW; };
+
       var parts = [];
+
+      /* Amortización acumulada (polyline en banda superior y=[8,28]) */
+      var amortTopY = 8, amortH = 22;
+      var totalCapex = 0;
+      active.forEach(function(ap){ totalCapex += ap.units * ap.unitCost; });
+      if (totalCapex <= 0) totalCapex = 1;
+      var amorPts = [];
+      for (var am = 0; am <= maxEnd; am += Math.max(1, Math.round(maxEnd/40))) {
+        var amortAcc = 0;
+        active.forEach(function(ap){
+          var sm2 = (ap.startMonth || 1) - 1;
+          var elapsed = Math.max(0, am - sm2);
+          var monthly = (ap.units * ap.unitCost) / (ap.usefulLife || 60);
+          amortAcc += Math.min(elapsed, ap.usefulLife || 60) * monthly;
+        });
+        var xAm = toX(am);
+        var yAm = amortTopY + (1 - Math.min(1, amortAcc / totalCapex)) * amortH;
+        amorPts.push(xAm.toFixed(1)+","+yAm.toFixed(1));
+      }
+      parts.push('<text x="'+(padL-6)+'" y="'+(amortTopY+amortH/2+3)+'" font-size="8" fill="#94a3b8" text-anchor="end">Amort.</text>');
+      parts.push('<polyline points="'+amorPts.join(" ")+'" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.75"/>');
+
+      /* Grid lines + axis labels */
       for (var gm = 0; gm <= maxEnd; gm += 6) {
         var gx = toX(gm);
-        parts.push('<line x1="'+gx.toFixed(1)+'" y1="'+padT+'" x2="'+gx.toFixed(1)+'" y2="'+(H-10)+'" stroke="#e0e0e0" stroke-width="0.6"/>');
+        parts.push('<line x1="'+gx.toFixed(1)+'" y1="'+padT+'" x2="'+gx.toFixed(1)+'" y2="'+(H-10)+'" stroke="#e8ecf0" stroke-width="0.7"/>');
         parts.push('<text x="'+gx.toFixed(1)+'" y="'+(H-2)+'" font-size="8" fill="#aaa" text-anchor="middle">M'+gm+'</text>');
       }
+
+      /* Bars per project */
       active.forEach(function(prj, i){
-        var y = padT + i * rowH;
-        var sm = (prj.startMonth || 1) - 1;
-        var em = sm + prj.usefulLife;
+        var yRow = padT + i * rowH;
+        var yBar = yRow + (rowH - barH) / 2;
+        var sm   = (prj.startMonth || 1) - 1;
+        var lifeM = prj.usefulLife || 60;
+        var rampM = Math.max(0, self._props.rampUpMonths || 0);
+        var paybackM = prj._payback || 0;
         var disbLabel = prj.disbProfile === "milestones" ? "Hitos" : prj.disbProfile === "scurve" ? "Curva S" : "Contado";
-        var col = BU_COLORS[prj.bu] || "#555";
-        var x1 = toX(sm), x2 = toX(em);
-        var rmEnd = sm + Math.max(0, self._props.rampUpMonths || 0);
-        var xramp = toX(Math.min(rmEnd, em));
-        parts.push('<rect x="'+x1.toFixed(1)+'" y="'+(y+4)+'" width="'+(x2-x1).toFixed(1)+'" height="'+(rowH-8)+'" fill="'+col+'" opacity="0.25" rx="3"/>');
-        parts.push('<rect x="'+x1.toFixed(1)+'" y="'+(y+4)+'" width="'+(xramp-x1).toFixed(1)+'" height="'+(rowH-8)+'" fill="'+col+'" opacity="0.65" rx="3"/>');
-        parts.push('<circle cx="'+x1.toFixed(1)+'" cy="'+(y+rowH/2)+'" r="4" fill="'+col+'" opacity="0.9"/>');
-        parts.push('<text x="'+(padL-6)+'" y="'+(y+rowH/2)+'" font-size="10" fill="#3d4f61" text-anchor="end" dominant-baseline="middle">'+prj.name.substring(0,24)+'</text>');
-        parts.push('<text x="'+(x1+4)+'" y="'+(y+4)+'" font-size="8" fill="'+col+'">'+disbLabel+'</text>');
+        var col  = BU_COLORS[prj.bu] || "#555";
+
+        var xStart   = toX(sm);
+        var xLifeEnd = toX(sm + lifeM);
+        var xRampEnd = rampM > 0 ? toX(Math.min(sm + rampM, sm + lifeM)) : xStart;
+        var xPayback = (paybackM > 0 && paybackM <= lifeM) ? toX(sm + paybackM) : -1;
+
+        /* Full life bar — BU color */
+        parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+yBar.toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="'+col+'" opacity="0.65"/>');
+
+        /* Ramp overlay — amber */
+        if (rampM > 0 && xRampEnd > xStart) {
+          parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+yBar.toFixed(1)+'" width="'+(xRampEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="#ffa726" opacity="0.7"/>');
+        }
+
+        /* Payback marker */
+        if (xPayback > 0) {
+          var pbOk = paybackM <= (self._props.paybackTarget || 18);
+          var pbCol = pbOk ? "#107e3e" : "#e53935";
+          parts.push('<line x1="'+xPayback.toFixed(1)+'" y1="'+(yBar-3)+'" x2="'+xPayback.toFixed(1)+'" y2="'+(yBar+barH+3)+'" stroke="'+pbCol+'" stroke-width="2.5" stroke-dasharray="3,2"/>');
+          parts.push('<text x="'+(xPayback+3).toFixed(1)+'" y="'+(yBar-4).toFixed(1)+'" font-size="9" fill="'+pbCol+'" font-family="sans-serif" font-weight="600">M'+Math.round(paybackM)+'</text>');
+        }
+
+        /* Start dot */
+        parts.push('<circle cx="'+xStart.toFixed(1)+'" cy="'+(yBar+barH/2)+'" r="4" fill="'+col+'" opacity="0.95"/>');
+
+        /* Disb label inside bar */
+        parts.push('<text x="'+(xStart+8)+'" y="'+(yBar+barH/2+4)+'" font-size="9" fill="#fff" font-family="sans-serif" font-weight="600">'+disbLabel+'</text>');
+
+        /* Row label */
+        parts.push('<text x="'+(padL-8)+'" y="'+(yBar+barH/2+4)+'" font-size="10" fill="'+self._tc("#3d4f61","#cbd5e1")+'" text-anchor="end" font-family="sans-serif">'+prj.name.substring(0,24)+'</text>');
       });
-      if (active.length === 0) parts.push('<text x="350" y="70" font-size="13" fill="#aaa" text-anchor="middle">Sin proyectos activos</text>');
+
+      if (active.length === 0) {
+        parts.push('<text x="350" y="80" font-size="13" fill="#aaa" text-anchor="middle">Sin proyectos activos</text>');
+      }
+
       svg.setAttribute("viewBox", "0 0 "+W+" "+H);
       svg.innerHTML = parts.join("");
     }
@@ -3260,9 +3318,12 @@
     _saveScenario(name) {
       if (this._scenarios.length >= 5) { this._showToast("Máximo 5 escenarios guardados — elimina uno para continuar"); return; }
       var color = SLOT_COLORS[this._scenarios.length % SLOT_COLORS.length];
-      this._scenarios.push({ name: name, color: color, active: true, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
+      var commentInp = this._shadowRoot.getElementById("scenCommentInput");
+      var comment = commentInp ? (commentInp.value || "").trim() : "";
+      this._scenarios.push({ name: name, color: color, active: true, comment: comment, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
       var inp = this._shadowRoot.getElementById("scenNameInput");
       if (inp) inp.value = "";
+      if (commentInp) commentInp.value = "";
       this._shadowRoot.getElementById("scenarioPanel").style.display = "";
       this._renderScenarioComparison();
       this._renderChart();
@@ -3277,7 +3338,7 @@
       var simTotals = this._calcTotals(this._projects, this._props);
 
       /* Show all scenarios in header (with 👁 toggle), but only active ones in data columns */
-      var allColData   = this._scenarios.map(function(s,i){ return { label:s.name, color:s.color, active:s.active, idx:i, totals:self._calcTotals(s.projects, s.params) }; });
+      var allColData   = this._scenarios.map(function(s,i){ return { label:s.name, color:s.color, active:s.active, comment:s.comment||"", idx:i, totals:self._calcTotals(s.projects, s.params) }; });
       var colData      = allColData.filter(function(c){ return c.active !== false; });
 
       var rows = [
@@ -3299,7 +3360,9 @@
         return '<th style="color:'+c.color+';">'
           + '<button class="'+eyeClass+'" data-idx="'+c.idx+'" title="'+eyeTitle+'">👁</button> '
           + c.label
-          + ' <button class="scen-del-btn" data-idx="'+c.idx+'" title="Eliminar escenario">✕</button></th>';
+          + ' <button class="scen-del-btn" data-idx="'+c.idx+'" title="Eliminar escenario">✕</button>'
+          + (c.comment ? '<div style="font-size:9px;font-style:italic;color:#8899aa;font-weight:400;margin-top:1px;">'+c.comment+'</div>' : '')
+          + '</th>';
       }).join("") + '<th>Sim. Actual</th>';
 
       /* Data rows: all scenarios (inactive ones show dimmed placeholder) */
