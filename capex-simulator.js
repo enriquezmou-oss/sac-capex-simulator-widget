@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.2.0";
+  var VERSION = "3.0.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -44,6 +44,17 @@
     }
     return d;
   }
+  function randNorm() {
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+  function lightenColor(hex, amount) {
+    var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+    r = Math.min(255, r + amount); g = Math.min(255, g + amount); b = Math.min(255, b + amount);
+    return "#" + ("0"+r.toString(16)).slice(-2) + ("0"+g.toString(16)).slice(-2) + ("0"+b.toString(16)).slice(-2);
+  }
 
   /* ── SAP logo ─────────────────────────────────────────────────────────────── */
   var SAP_LOGO_SVG = '<svg width="54" height="26" viewBox="0 0 54 26" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SAP">'
@@ -68,9 +79,10 @@
     + '<ul class="help-list"><li><strong>Inmediata:</strong> el proyecto genera el 100% del TTV desde el mes 1.</li>'
     + '<li><strong>Estándar (6m):</strong> curva S — crece del 0% al 100% en 6 meses (realista para reformas físicas).</li>'
     + '<li><strong>Gradual (12m):</strong> maduración lenta — adecuada para integraciones IT de alto alcance.</li></ul></div>'
-    + '<div class="help-section"><div class="help-sec-title">4 · Escenarios A / B / C</div>'
-    + '<ul class="help-list"><li>Pulsa <strong>A</strong>, <strong>B</strong> o <strong>C</strong> en la cabecera para guardar el estado actual.</li>'
-    + '<li>Los escenarios aparecen como columnas en la tabla comparativa y como líneas discontinuas en la curva de caja.</li></ul></div>'
+    + '<div class="help-section"><div class="help-sec-title">4 · Escenarios con nombre libre</div>'
+    + '<ul class="help-list"><li>Escribe un nombre en el campo de cabecera y pulsa <strong>📌 Guardar</strong> para capturar el estado actual del portfolio.</li>'
+    + '<li>Puedes guardar hasta 5 escenarios simultáneos. Haz clic en <strong>✕</strong> en la cabecera de la columna del escenario para eliminarlo.</li>'
+    + '<li>Los escenarios aparecen como columnas en la tabla comparativa y el primero guardado aparece como línea discontinua en la curva de caja.</li></ul></div>'
     + '<div class="help-section"><div class="help-sec-title">5 · Gráficas</div>'
     + '<ul class="help-list"><li><strong>Barras CAPEX:</strong> comparativa visual por proyecto y BU.</li>'
     + '<li><strong>Curvas de caja:</strong> flujo acumulado mensual con payback visual, Escenario A en línea discontinua y banda de confianza ±10%.</li>'
@@ -92,7 +104,7 @@
     + '<li>&#10003; Donut SVG mix estratégico Físico vs Digital en tiempo real</li>'
     + '<li>&#10003; OPEX recurrente inducido como % del CAPEX (impacto en TCO y EBITDA)</li>'
     + '<li>&#10003; Rampa de maduración comercial: Inmediata / Estándar (6m) / Gradual (12m)</li>'
-    + '<li>&#10003; Comparador multi-escenario 3 slots (A, B, C) con tabla de deltas</li>'
+    + '<li>&#10003; Comparador multi-escenario con nombre libre (hasta 5) y tabla de deltas</li>'
     + '<li>&#10003; Semáforo Investment Gateway por proyecto (TIR vs WACC+5pp, Payback vs objetivo)</li>'
     + '<li>&#10003; Resumen Ejecutivo auto-generado con copia al portapapeles</li>'
     + '<li>&#10003; Puente P&amp;L — vista previa del impacto en VECI_FIN_PNL por BU</li>'
@@ -139,6 +151,15 @@
       .header-right { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
       .ver-badge { font-size:10px; font-weight:700; padding:3px 8px; background:rgba(255,255,255,0.15); border-radius:10px; color:#d8ebff; cursor:pointer; border:none; transition:background 0.15s; }
       .ver-badge:hover { background:rgba(255,255,255,0.25); }
+      .btn-optimize { font-size:11px; font-weight:700; padding:3px 10px; background:#bb0000; color:#fff; border:none; border-radius:10px; cursor:pointer; margin-left:8px; transition:background 0.15s; display:none; }
+      .btn-optimize:hover { background:#990000; }
+
+      /* ── Animaciones ── */
+      @keyframes kpiPop { 0%{transform:scale(1)} 40%{transform:scale(1.06)} 100%{transform:scale(1)} }
+      .kpi-value { transition:color 0.2s; }
+      .kpi-anim  { animation:kpiPop 0.28s ease-out; }
+      @keyframes cfDraw { from{stroke-dashoffset:1} to{stroke-dashoffset:0} }
+      .cf-draw { stroke-dasharray:1; animation:cfDraw 0.65s cubic-bezier(0.4,0,0.2,1) forwards; }
       .btn { border:none; border-radius:6px; padding:7px 12px; font-size:11px; font-weight:600; cursor:pointer; transition:all 0.15s; }
       .btn-icon { width:32px; height:32px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:15px; border:none; cursor:pointer; transition:background 0.15s; background:rgba(255,255,255,0.15); color:#fff; }
       .btn-icon:hover { background:rgba(255,255,255,0.28); }
@@ -153,18 +174,26 @@
 
       /* Scenario slots */
       .scen-label { font-size:10px; color:#bfd8f8; font-weight:600; letter-spacing:0.5px; }
-      .scen-grp { display:flex; gap:3px; align-items:center; }
-      .btn-slot { min-width:28px; height:28px; border-radius:5px; font-size:11px; font-weight:700; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#e0eeff; cursor:pointer; transition:all 0.15s; padding:0 7px; }
-      .btn-slot.saved { background:rgba(16,126,62,0.35); border-color:rgba(16,126,62,0.55); color:#d4f7e4; }
+      .scen-grp { display:flex; gap:4px; align-items:center; }
+      .scen-name-input { width:92px; padding:0 7px; height:26px; border:1.5px solid rgba(255,255,255,0.3); border-radius:5px; background:rgba(255,255,255,0.08); color:#e0eeff; font-size:11px; outline:none; }
+      .scen-name-input::placeholder { color:rgba(224,238,255,0.4); }
+      .scenario-comment-input { width:110px; padding:0 7px; height:26px; border:1.5px solid rgba(255,255,255,0.22); border-radius:5px; background:rgba(255,255,255,0.05); color:#c8d8ea; font-size:10px; outline:none; font-style:italic; }
+      .scenario-comment-input::placeholder { color:rgba(200,216,234,0.35); }
+      .btn-slot { min-width:28px; height:28px; border-radius:5px; font-size:11px; font-weight:700; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#e0eeff; cursor:pointer; transition:all 0.15s; padding:0 9px; }
       .btn-slot:hover { background:rgba(255,255,255,0.22); }
+      .scen-del-btn { background:none; border:none; color:#bb0000; font-size:12px; cursor:pointer; padding:0 2px; vertical-align:middle; line-height:1; }
 
       /* Fin params bar */
-      .fin-params-bar { display:flex; gap:11px; align-items:center; flex-wrap:wrap; background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:8px 14px; margin-bottom:10px; font-size:12px; }
-      .fin-params-bar label { display:flex; align-items:center; gap:5px; color:#3b4a5c; font-weight:600; white-space:nowrap; }
+      .fin-params-bar { display:flex; gap:11px; align-items:flex-start; flex-wrap:wrap; background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:8px 14px; margin-bottom:10px; font-size:12px; }
+      .fin-params-bar label { display:flex; flex-direction:column; gap:2px; color:#3b4a5c; font-weight:600; white-space:nowrap; }
+      .param-row { display:flex; align-items:center; gap:5px; }
+      .param-hint { font-size:9.5px; color:#8899aa; font-weight:400; line-height:1.2; max-width:90px; white-space:normal; }
       .param-input { width:60px; padding:3px 7px; border:1px solid #b0bec5; border-radius:5px; font-weight:700; text-align:right; color:#0a2e5c; font-size:12px; }
       .param-input:focus { outline:2px solid #0070f2; border-color:transparent; }
-      .param-sep { color:#d9e0e8; font-size:18px; }
-      .analysis-badge { background:#e8f2ff; color:#0070f2; font-size:9.5px; font-weight:700; padding:1px 7px; border-radius:8px; white-space:nowrap; }
+      .param-sep { color:#d9e0e8; font-size:18px; align-self:center; }
+      .analysis-badge { background:#e8f2ff; color:#0070f2; font-size:9.5px; font-weight:700; padding:1px 7px; border-radius:8px; white-space:nowrap; align-self:center; }
+      .cap-limit-wrap { display:flex; align-items:center; gap:5px; font-size:12px; color:#3b4a5c; font-weight:600; }
+      .cap-limit-input { width:70px; padding:2px 7px; border:1.5px solid #0070f2; border-radius:5px; font-weight:700; text-align:right; color:#0a2e5c; font-size:12px; background:#f0f8ff; }
 
       /* Ramp-up pills */
       .ramp-grp { display:flex; gap:3px; }
@@ -207,6 +236,42 @@
       .legend-item    { display:flex; align-items:center; gap:6px; font-size:11px; color:#3b4a5c; }
       .legend-swatch  { width:22px; height:3px; border-radius:2px; flex-shrink:0; }
       .legend-dash    { width:22px; height:0; border-top:2px dashed #aaa; flex-shrink:0; }
+      .legend-item    { cursor:pointer; border-radius:4px; padding:2px 4px; transition:background 0.12s; }
+      .legend-item:hover { background:#f0f4f8; }
+      .legend-del-proj { background:none; border:none; color:#bb0000; cursor:pointer; font-size:11px; padding:0 1px; margin-left:3px; opacity:0.6; }
+      .legend-del-proj:hover { opacity:1; }
+
+      /* Chart compact sizing */
+      #capexChart, #cfChart, #portfolioChart { max-width:700px; display:block; }
+
+      /* Projection panel */
+      .proj-panel { background:#f8fafc; border:1px solid #d9e0e8; border-radius:7px; padding:8px 12px; margin-top:7px; }
+      .proj-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+      .proj-title { font-size:11px; font-weight:700; color:#3b4a5c; letter-spacing:0.1px; }
+      .btn-add-proj { font-size:10.5px; font-weight:600; background:#e8f2ff; color:#0070f2; border:1px solid #c5dcff; border-radius:5px; padding:3px 9px; cursor:pointer; transition:background 0.15s; }
+      .btn-add-proj:hover { background:#d0e8ff; }
+      .btn-add-proj:disabled { opacity:0.4; cursor:not-allowed; }
+      .proj-form { background:#fff; border:1px solid #d9e0e8; border-radius:6px; padding:9px 11px; margin-top:6px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+      .proj-form-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+      .proj-name-input { padding:4px 8px; border:1px solid #c0cdd8; border-radius:5px; font-size:11px; width:160px; }
+      .proj-name-input:focus { outline:2px solid #0070f2; border-color:transparent; }
+      .proj-adj-label { font-size:10.5px; color:#5b6b7c; font-weight:600; white-space:nowrap; }
+      .proj-ttv-slider { width:80px; cursor:pointer; }
+      .proj-ttv-val { font-size:11px; font-weight:700; color:#0a2e5c; min-width:36px; }
+      .proj-colors { display:flex; gap:4px; align-items:center; }
+      .col-btn { width:18px; height:18px; border-radius:4px; border:2px solid transparent; cursor:pointer; transition:all 0.12s; }
+      .col-btn.active { border-color:#0a2e5c; transform:scale(1.2); }
+      .btn-proj-confirm { font-size:10.5px; font-weight:700; background:#0070f2; color:#fff; border:none; border-radius:5px; padding:4px 10px; cursor:pointer; }
+      .btn-proj-confirm:hover { background:#005ecb; }
+      .btn-proj-cancel { font-size:10.5px; font-weight:600; background:#f0f4f8; color:#5b6b7c; border:1px solid #d9e0e8; border-radius:5px; padding:4px 9px; cursor:pointer; }
+      .btn-proj-cancel:hover { background:#e8edf3; }
+      .proj-list { display:flex; flex-direction:column; gap:3px; }
+      .proj-pill { display:flex; align-items:center; gap:7px; padding:4px 8px; background:#fff; border:1px solid #d9e0e8; border-radius:5px; }
+      .proj-pill-swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
+      .proj-pill-name { flex:1; font-size:10.5px; font-weight:600; color:#3b4a5c; }
+      .proj-pill-adj { font-size:10px; color:#8899aa; }
+      .btn-del-proj { background:none; border:none; color:#bb0000; cursor:pointer; font-size:13px; padding:0 2px; opacity:0.55; transition:opacity 0.1s; }
+      .btn-del-proj:hover { opacity:1; }
 
       /* Gateway badge */
       .gateway-badge { font-size:10.5px; font-weight:700; text-align:center; padding:5px 11px; border-radius:5px; margin-top:6px; letter-spacing:0.2px; }
@@ -292,9 +357,304 @@
       .cl-list li { margin-bottom:3px; }
       .cl-current { background:#f8fafc; border-radius:8px; padding:12px 14px; }
 
+      /* ── Theme switcher ── */
+      .theme-switcher { display:flex; gap:3px; align-items:center; margin-left:4px; }
+      .theme-btn { width:20px; height:20px; border-radius:50%; border:2px solid rgba(255,255,255,0.3); cursor:pointer; transition:all 0.15s; padding:0; }
+      .theme-btn.active { border-color:#fff; transform:scale(1.25); }
+      .theme-btn:hover:not(.active) { border-color:rgba(255,255,255,0.7); transform:scale(1.1); }
+
+      /* ── Chart expand button ── */
+      .btn-expand { background:none; border:1px solid #d0dae5; color:#5b6b7c; font-size:13px; padding:2px 7px; border-radius:5px; cursor:pointer; transition:all 0.12s; margin-left:6px; }
+      .btn-expand:hover { background:#e8f2ff; border-color:#0070f2; color:#0070f2; }
+
+      /* ── CF chart controls ── */
+      .cf-ctrl-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+      .range-pills { display:flex; gap:3px; }
+      .range-pill { padding:2px 9px; border-radius:10px; font-size:10.5px; font-weight:600; border:1px solid #c8d5e0; background:#f4f7fa; color:#5b6b7c; cursor:pointer; transition:all 0.13s; }
+      .range-pill.active { background:#0070f2; border-color:#0070f2; color:#fff; }
+      .range-pill:hover:not(.active) { background:#e8f2ff; border-color:#0070f2; color:#0070f2; }
+      .curve-toggle { padding:2px 9px; border-radius:10px; font-size:10.5px; font-weight:600; border:1px solid #c8d5e0; background:#f4f7fa; color:#5b6b7c; cursor:pointer; transition:all 0.13s; }
+      .curve-toggle.active { background:#1e293b; border-color:#1e293b; color:#fff; }
+      .curve-toggle:hover:not(.active) { background:#f0f4f8; }
+
+      /* ── Heatmap ── */
+      .heatmap-section { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+      .heatmap-title { font-size:12px; font-weight:700; color:#0a2e5c; margin-bottom:9px; }
+      .heatmap-grid { display:grid; grid-template-columns:70px repeat(3,1fr); gap:4px; font-size:11px; }
+      .hm-cell { padding:7px 6px; border-radius:5px; text-align:center; font-weight:700; font-size:11px; transition:opacity 0.15s; }
+      .hm-label { background:none; color:#5b6b7c; font-weight:600; display:flex; align-items:center; justify-content:flex-end; padding-right:8px; font-size:10.5px; }
+      .hm-header { background:#f0f4f8; color:#3b4a5c; font-weight:700; border-radius:5px; padding:5px; text-align:center; font-size:10.5px; }
+
+      /* ── Chart modal ── */
+      .chart-modal { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(5,15,30,0.82); z-index:200; display:flex; align-items:center; justify-content:center; padding:12px; }
+      .chart-modal-box { background:#fff; border-radius:10px; box-shadow:0 12px 48px rgba(0,0,0,0.4); width:100%; max-height:100%; overflow:auto; padding:16px; }
+      .chart-modal-hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+      .chart-modal-title { font-size:14px; font-weight:700; color:#0a2e5c; }
+      .chart-modal-close { background:#f0f4f8; border:1px solid #d9e0e8; color:#5b6b7c; font-size:12px; border-radius:6px; padding:5px 12px; cursor:pointer; font-weight:600; }
+      .chart-modal-close:hover { background:#e8f2ff; color:#0070f2; }
+
+      /* ── Scenario toggle (active/inactive) ── */
+      .scen-vis-btn { background:none; border:none; font-size:13px; cursor:pointer; padding:0 2px; vertical-align:middle; opacity:0.9; }
+      .scen-vis-btn.inactive { opacity:0.3; }
+
+      /* ── Dark theme ── */
+      :host([data-theme="dark"]) { background:#0f172a; color:#e2e8f0; }
+      :host([data-theme="dark"]) .header-bar { background:linear-gradient(135deg,#0f172a 0%,#1a2744 100%); box-shadow:0 2px 8px rgba(0,0,0,0.5); }
+      :host([data-theme="dark"]) .fin-params-bar { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .fin-params-bar label { color:#94a3b8; }
+      :host([data-theme="dark"]) .param-input { background:#0f172a; border-color:#334155; color:#e2e8f0; }
+      :host([data-theme="dark"]) .param-hint { color:#64748b; }
+      :host([data-theme="dark"]) .param-sep { color:#334155; }
+      :host([data-theme="dark"]) .kpi-card { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .kpi-value { color:#e2e8f0; }
+      :host([data-theme="dark"]) .kpi-label { color:#64748b; }
+      :host([data-theme="dark"]) .kpi-sub   { color:#64748b; }
+      :host([data-theme="dark"]) .chart-section { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .chart-title { color:#94a3b8; }
+      :host([data-theme="dark"]) .scenario-panel { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .scenario-header { color:#94a3b8; }
+      :host([data-theme="dark"]) .scenario-table th { background:#0f172a; color:#94a3b8; border-bottom-color:#334155; }
+      :host([data-theme="dark"]) .scenario-table td { border-bottom-color:#334155; color:#cbd5e1; }
+      :host([data-theme="dark"]) .metric-label { color:#94a3b8; }
+      :host([data-theme="dark"]) .pl-bridge { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .pl-bridge-title { color:#94a3b8; }
+      :host([data-theme="dark"]) .budget-cap-box { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .pill-btn { background:#0f172a; border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .pill-btn.active { background:#0070f2; color:#fff; }
+      :host([data-theme="dark"]) .range-pill { background:#0f172a; border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .range-pill.active { background:#0070f2; color:#fff; }
+      :host([data-theme="dark"]) .curve-toggle { background:#0f172a; border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .curve-toggle.active { background:#e2e8f0; color:#0f172a; }
+      :host([data-theme="dark"]) .proj-panel { background:#0f172a; border-color:#334155; }
+      :host([data-theme="dark"]) .prj-card { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .prj-card:hover { border-color:#0070f2; }
+      :host([data-theme="dark"]) .prj-title { color:#e2e8f0; }
+      :host([data-theme="dark"]) .prj-code { color:#64748b; }
+      :host([data-theme="dark"]) .prj-head { border-bottom-color:#334155; }
+      :host([data-theme="dark"]) .prj-metrics { background:#0f172a; }
+      :host([data-theme="dark"]) .m-val { color:#e2e8f0; }
+      :host([data-theme="dark"]) .slider-label { color:#94a3b8; }
+      :host([data-theme="dark"]) .heatmap-section { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .heatmap-title { color:#94a3b8; }
+      :host([data-theme="dark"]) .hm-header { background:#0f172a; color:#94a3b8; }
+      :host([data-theme="dark"]) .hm-label { color:#64748b; }
+      :host([data-theme="dark"]) .btn-expand { border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .btn-expand:hover { background:#1e293b; }
+      :host([data-theme="dark"]) .chart-modal-box { background:#1e293b; }
+      :host([data-theme="dark"]) .chart-modal-title { color:#e2e8f0; }
+      :host([data-theme="dark"]) .chart-modal-close { background:#0f172a; border-color:#334155; color:#94a3b8; }
+      :host([data-theme="dark"]) .progress-track { background:#0f172a; }
+      :host([data-theme="dark"]) .cap-limit-input { background:#0f172a; border-color:#334155; color:#e2e8f0; }
+
+      /* ── VECI Corporate theme ── */
+      :host([data-theme="veci"]) { background:#f0faf4; }
+      :host([data-theme="veci"]) .header-bar { background:linear-gradient(135deg,#006837 0%,#107e3e 100%); }
+      :host([data-theme="veci"]) .kpi-value { color:#006837; }
+      :host([data-theme="veci"]) .chart-title { color:#006837; }
+      :host([data-theme="veci"]) .scenario-header { color:#006837; }
+      :host([data-theme="veci"]) .delta-pos { color:#107e3e; }
+      :host([data-theme="veci"]) .btn-sync { background:#107e3e; }
+      :host([data-theme="veci"]) .pill-btn.active { background:#107e3e; border-color:#107e3e; }
+      :host([data-theme="veci"]) .range-pill.active { background:#107e3e; border-color:#107e3e; }
+      :host([data-theme="veci"]) .param-input:focus { outline-color:#107e3e; }
+      :host([data-theme="veci"]) .analysis-badge { background:#d4f7e4; color:#107e3e; }
+      :host([data-theme="veci"]) .heatmap-section { background:#fff; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .heatmap-title { color:#006837; }
+
       /* Toast */
       .toast { position:absolute; bottom:16px; right:16px; background:#0a2e5c; color:#fff; padding:9px 15px; border-radius:6px; font-size:12px; opacity:0; pointer-events:none; transition:opacity 0.25s; box-shadow:0 4px 12px rgba(0,0,0,0.2); z-index:200; }
       .toast.show { opacity:1; }
+
+      /* ── v2.5.0 Go/No-Go toggle ── */
+      .go-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+      .go-label { font-size:11px; font-weight:600; color:#5b6b7c; letter-spacing:.4px; }
+      .go-toggle { position:relative; display:inline-block; width:36px; height:20px; flex-shrink:0; }
+      .go-toggle input { opacity:0; width:0; height:0; position:absolute; }
+      .go-slider { position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background:#ccc; border-radius:20px; transition:.2s; }
+      .go-slider:before { position:absolute; content:""; height:14px; width:14px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.2s; }
+      .go-toggle input:checked + .go-slider { background:#107e3e; }
+      .go-toggle input:checked + .go-slider:before { transform:translateX(16px); }
+      .prj-card.prj-disabled { opacity:.45; filter:grayscale(.6); }
+      .prj-disabled .gateway-badge { background:#e0e0e0 !important; color:#9e9e9e !important; }
+
+      /* ── v2.5.0 Financing + Schedule controls ── */
+      .financing-row { display:flex; align-items:center; gap:10px; margin:5px 0; font-size:11.5px; }
+      .financing-row label { display:flex; align-items:center; gap:4px; cursor:pointer; }
+      .financing-row input[type="radio"] { margin:0; }
+      .proj-schedule { display:flex; align-items:center; gap:8px; margin:4px 0; font-size:11.5px; color:#5b6b7c; }
+      .proj-schedule select { font-size:11px; padding:2px 4px; border:1px solid #c5cdd6; border-radius:4px; background:#fff; }
+
+      /* ── v2.5.0 New Project form ── */
+      .btn-new-project { margin:10px 0 0 0; padding:7px 16px; background:#14488a; color:#fff; border:none; border-radius:6px; font-size:12.5px; font-weight:600; cursor:pointer; letter-spacing:.3px; }
+      .btn-new-project:hover { background:#0d3570; }
+      .new-project-form { display:none; background:#f4f7fb; border:1px solid #c5cdd6; border-radius:8px; padding:14px; margin-top:8px; }
+      .np-row { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; }
+      .np-field { display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:#3d4f61; }
+      .np-field input, .np-field select { font-size:12px; padding:4px 7px; border:1px solid #c5cdd6; border-radius:4px; background:#fff; width:110px; }
+      .np-field.wide input { width:160px; }
+      .btn-np-confirm { padding:6px 14px; background:#107e3e; color:#fff; border:none; border-radius:5px; font-size:12px; font-weight:600; cursor:pointer; }
+      .btn-np-cancel  { padding:6px 10px; background:#e53935; color:#fff; border:none; border-radius:5px; font-size:12px; cursor:pointer; }
+
+      /* ── v2.5.0 Escudo Fiscal ── */
+      .tax-shield-wrap { display:flex; align-items:center; gap:5px; padding:0 4px; font-size:11.5px; color:#3d4f61; }
+      .tax-shield-wrap input[type="checkbox"] { margin:0; cursor:pointer; }
+
+      /* ── v2.5.0 Ranking section ── */
+      .ranking-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .ranking-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
+      :host([data-theme="dark"]) .ranking-section { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .ranking-title { color:#e2eaf4; }
+      :host([data-theme="veci"]) .ranking-section { background:#f9fdf9; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .ranking-title { color:#006837; }
+
+      /* ── v2.5.0 Tornado section ── */
+      .tornado-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .tornado-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
+      :host([data-theme="dark"]) .tornado-section { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .tornado-title { color:#e2eaf4; }
+      :host([data-theme="veci"]) .tornado-section { background:#f9fdf9; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .tornado-title { color:#006837; }
+
+      /* ── v2.5.0 Monte Carlo section ── */
+      .montecarlo-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .montecarlo-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
+      .btn-mc-run { padding:7px 16px; background:#14488a; color:#fff; border:none; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; margin-bottom:10px; }
+      .btn-mc-run:hover { background:#0d3570; }
+      .mc-percentiles { display:flex; gap:18px; font-size:12px; color:#3d4f61; margin-top:8px; flex-wrap:wrap; }
+      .mc-percentiles span { font-weight:600; }
+      :host([data-theme="dark"]) .montecarlo-section { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .montecarlo-title { color:#e2eaf4; }
+      :host([data-theme="veci"]) .montecarlo-section { background:#f9fdf9; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .montecarlo-title { color:#006837; }
+
+      /* ── v2.5.0 Gantt section ── */
+      .gantt-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .gantt-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
+      :host([data-theme="dark"]) .gantt-section { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .gantt-title { color:#e2eaf4; }
+      :host([data-theme="veci"]) .gantt-section { background:#f9fdf9; border-color:#b8d8c0; }
+      :host([data-theme="veci"]) .gantt-title { color:#006837; }
+
+      /* ── v2.7.0 Help buttons + tooltips ── */
+      .help-btn { width:18px; height:18px; border-radius:50%; border:1.5px solid #9aaabb; background:transparent; color:#6b7c8d; font-size:9px; font-weight:700; cursor:pointer; padding:0; line-height:1; display:inline-flex; align-items:center; justify-content:center; margin-left:6px; vertical-align:middle; transition:all 0.15s; }
+      .help-btn:hover { background:#0070f2; border-color:#0070f2; color:#fff; }
+      .help-tooltip { position:absolute; z-index:300; background:#1a2535; color:#e2eaf4; font-size:11px; line-height:1.5; padding:9px 12px; border-radius:7px; max-width:280px; box-shadow:0 4px 16px rgba(0,0,0,0.3); pointer-events:none; opacity:0; transition:opacity 0.18s; }
+      .help-tooltip.visible { opacity:1; }
+      :host([data-theme="dark"]) .help-btn { border-color:#4a5f74; color:#8899aa; }
+
+      /* ── v2.7.0 Forecast selector ── */
+      .forecast-row { display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; }
+      .forecast-label { font-size:11px; color:#5b6b7c; font-weight:600; }
+      .forecast-select { font-size:11px; padding:3px 7px; border:1px solid #c5cdd6; border-radius:5px; background:#fff; color:#1d2d3e; cursor:pointer; height:26px; }
+      .mape-badge { font-size:10px; padding:2px 7px; background:#e8f2ff; color:#14488a; border-radius:10px; font-weight:700; }
+      :host([data-theme="dark"]) .forecast-select { background:#1a2535; color:#e2eaf4; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .mape-badge { background:#0d1f33; color:#7db8f7; }
+
+      /* ── v2.7.0 MC profile pills ── */
+      .mc-profile-row { display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+      .mc-profile-pill { padding:4px 12px; border:1.5px solid #c5cdd6; border-radius:12px; background:transparent; font-size:11px; color:#5b6b7c; cursor:pointer; transition:all 0.15s; }
+      .mc-profile-pill.active { background:#14488a; border-color:#14488a; color:#fff; }
+      .mc-profile-pill[data-profile="pesimista"].active { background:#bb0000; border-color:#bb0000; }
+      .mc-profile-pill[data-profile="optimista"].active { background:#107e3e; border-color:#107e3e; }
+      .mc-iter-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:11px; color:#5b6b7c; }
+      .mc-iter-input { width:70px; padding:3px 7px; border:1px solid #c5cdd6; border-radius:5px; font-size:11px; }
+      .mc-kpi-chips { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+      .mc-kpi-chip { padding:5px 12px; border-radius:8px; font-size:11px; font-weight:700; }
+      .mc-kpi-chip.p10 { background:#fce8e8; color:#bb0000; }
+      .mc-kpi-chip.p50 { background:#e8f0fb; color:#14488a; }
+      .mc-kpi-chip.p90 { background:#e8f7ee; color:#107e3e; }
+      .mc-kpi-chip.ppos { background:#f4f6f9; color:#3d4f61; }
+      :host([data-theme="dark"]) .mc-profile-pill { border-color:#2d3f56; color:#94a3b8; }
+      :host([data-theme="dark"]) .mc-kpi-chip.p10 { background:#2a1a1a; color:#ff6b6b; }
+      :host([data-theme="dark"]) .mc-kpi-chip.p50 { background:#0d1f33; color:#7db8f7; }
+      :host([data-theme="dark"]) .mc-kpi-chip.p90 { background:#0d2010; color:#6fcf97; }
+
+      /* ── v2.7.0 AI Copilot panel ── */
+      .ai-copilot-panel { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:0; margin:10px 0; overflow:hidden; }
+      .ai-copilot-header { display:flex; align-items:center; gap:8px; padding:11px 14px; background:linear-gradient(90deg,#0070f2 0%,#107e3e 100%); color:#fff; cursor:pointer; }
+      .ai-copilot-icon { font-size:16px; }
+      .ai-copilot-header span { font-size:13px; font-weight:700; flex:1; }
+      .ai-toggle-btn { background:transparent; border:none; color:#fff; font-size:14px; cursor:pointer; padding:0 4px; line-height:1; }
+      .ai-copilot-body { padding:12px 14px; }
+      .ai-messages { max-height:200px; overflow-y:auto; margin-bottom:10px; display:flex; flex-direction:column; gap:7px; }
+      .ai-msg { padding:7px 11px; border-radius:8px; font-size:12px; line-height:1.5; max-width:88%; }
+      .ai-msg.user { background:#0070f2; color:#fff; align-self:flex-end; border-radius:8px 8px 2px 8px; }
+      .ai-msg.assistant { background:#f1f4f9; color:#1d2d3e; align-self:flex-start; border-radius:8px 8px 8px 2px; }
+      .ai-input-row { display:flex; gap:7px; margin-bottom:8px; }
+      .ai-input { flex:1; padding:7px 10px; border:1.5px solid #c5cdd6; border-radius:7px; font-size:12px; outline:none; }
+      .ai-input:focus { border-color:#0070f2; }
+      .ai-send-btn { padding:7px 14px; background:#0070f2; color:#fff; border:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; }
+      .ai-send-btn:hover { background:#005ecb; }
+      .ai-suggestions-row { display:flex; gap:6px; flex-wrap:wrap; }
+      .ai-suggestion-pill { padding:4px 10px; border:1px solid #c5cdd6; border-radius:12px; background:transparent; color:#3d4f61; font-size:11px; cursor:pointer; transition:all 0.15s; }
+      .ai-suggestion-pill:hover { background:#0070f2; color:#fff; border-color:#0070f2; }
+      :host([data-theme="dark"]) .ai-copilot-panel { background:#1a2535; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .ai-msg.assistant { background:#0d1a28; color:#e2eaf4; }
+      :host([data-theme="dark"]) .ai-input { background:#0d1a28; color:#e2eaf4; border-color:#2d3f56; }
+      :host([data-theme="dark"]) .ai-suggestion-pill { border-color:#2d3f56; color:#94a3b8; }
+
+      /* ── v2.7.1 chart context + legend helpers ── */
+      .chart-ctx { font-size:11.5px; color:#5b6b7c; margin:0 0 8px 0; line-height:1.5; padding:0 2px; }
+      .legend-item { display:flex; align-items:center; gap:5px; font-size:10.5px; color:#5b6b7c; }
+      .legend-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+      .legend-line { width:20px; height:3px; border-radius:2px; flex-shrink:0; }
+      .legend-dash { width:20px; border-top:2px dashed; flex-shrink:0; }
+      .legend-rect { width:14px; height:10px; border-radius:2px; flex-shrink:0; }
+      :host([data-theme="dark"]) .chart-ctx { color:#94a3b8; }
+      :host([data-theme="dark"]) .legend-item { color:#94a3b8; }
+
+      /* ── v2.8.0 Joule button in header ── */
+      .topbar-joule-btn { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#005BD3,#107e3e); color:#fff; border:none; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,91,211,0.35); flex-shrink:0; transition:transform 0.15s; }
+      .topbar-joule-btn:hover { transform:scale(1.1); }
+
+      /* ── v2.7.1 Copilot popup ── */
+      .copilot-popup { position:fixed; top:52px; right:16px; width:340px; background:#fff; border-radius:14px; box-shadow:0 8px 40px rgba(0,0,0,0.22); z-index:9999; display:flex; flex-direction:column; overflow:hidden; border:1px solid #dde3ea; max-height:520px; }
+      .copilot-popup-header { background:linear-gradient(135deg,#005BD3,#107e3e); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:8px; }
+      .copilot-icon { font-size:16px; }
+      .copilot-title { font-size:13px; font-weight:700; flex:1; }
+      .copilot-close { background:transparent; border:none; color:#fff; font-size:14px; cursor:pointer; padding:2px 6px; border-radius:4px; }
+      .copilot-close:hover { background:rgba(255,255,255,0.2); }
+      .copilot-messages { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; min-height:200px; max-height:300px; background:#f8fafc; }
+      .copilot-msg { max-width:88%; padding:9px 12px; border-radius:10px; font-size:12px; line-height:1.5; }
+      .copilot-msg.user { background:#005BD3; color:#fff; align-self:flex-end; border-radius:10px 10px 2px 10px; }
+      .copilot-msg.assistant { background:#fff; color:#1d2d3e; align-self:flex-start; border:1px solid #e2e8f0; border-radius:10px 10px 10px 2px; }
+      .copilot-msg svg { display:block; margin-top:8px; border-radius:6px; overflow:hidden; }
+      .copilot-suggestions { display:flex; flex-wrap:wrap; gap:5px; padding:8px 12px; background:#fff; border-top:1px solid #edf0f4; }
+      .copilot-pill { font-size:10.5px; padding:4px 10px; border-radius:20px; border:1px solid #c5d0de; background:#f1f5f9; color:#3b4a5c; cursor:pointer; transition:all 0.15s; }
+      .copilot-pill:hover { background:#005BD3; color:#fff; border-color:#005BD3; }
+      .copilot-input-row { display:flex; gap:6px; padding:10px 12px; border-top:1px solid #edf0f4; background:#fff; }
+      .copilot-input { flex:1; border:1px solid #c5d0de; border-radius:7px; padding:7px 10px; font-size:12px; outline:none; }
+      .copilot-input:focus { border-color:#005BD3; }
+      .copilot-send { background:#005BD3; color:#fff; border:none; border-radius:7px; padding:7px 12px; font-size:13px; cursor:pointer; }
+      :host([data-theme="dark"]) .copilot-popup { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-messages { background:#0f172a; }
+      :host([data-theme="dark"]) .copilot-msg.assistant { background:#1e293b; color:#e2e8f0; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-suggestions { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-input-row { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-input { background:#0f172a; color:#e2e8f0; border-color:#334155; }
+      :host([data-theme="dark"]) .copilot-pill { background:#334155; color:#94a3b8; border-color:#475569; }
+      .svg-chart { width:100%; height:auto; display:block; }
+      /* ── v2.8.0 Inline number input ── */
+      .section-block { background:#fff; border-radius:10px; padding:16px 18px; margin:0 0 16px; box-shadow:0 1px 4px rgba(0,0,0,0.07); border:1px solid #edf0f4; }
+      .section-header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+      .section-title { font-size:13px; font-weight:700; color:#0a2e5c; margin:0; }
+      .btn-secondary { background:#fff; color:#005BD3; border:1px solid #005BD3; border-radius:7px; padding:5px 12px; font-size:12px; cursor:pointer; transition:all 0.15s; }
+      .btn-secondary:hover { background:#005BD3; color:#fff; }
+      .btn-sm { font-size:11px; padding:4px 10px; }
+      .inline-num-input { width:38px; padding:1px 4px; border:1px solid #c5d0de; border-radius:4px; font-size:12px; text-align:center; background:#fff; color:#1d2d3e; }
+      .inline-num-input:focus { border-color:#005BD3; outline:none; }
+      /* ── v2.8.0 Model Comparison ── */
+      .model-compare-table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+      .model-compare-table th { text-align:left; padding:5px 8px; color:#5b6b7c; font-weight:600; border-bottom:2px solid #e2e8f0; }
+      .model-compare-table td { padding:5px 8px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+      .model-compare-table tr.recommended { background:#f0fdf4; }
+      .model-compare-table tr.active-model { font-weight:700; }
+      .model-bar-wrap { width:120px; height:10px; background:#e2e8f0; border-radius:5px; display:inline-block; }
+      .model-bar { height:10px; border-radius:5px; background:#005BD3; display:block; }
+      .model-compare-rec { font-size:12px; color:#107e3e; font-weight:600; margin:8px 0 0 0; }
+      .btn-use-model { font-size:10.5px; padding:3px 10px; border-radius:12px; border:1px solid #005BD3; background:#fff; color:#005BD3; cursor:pointer; }
+      .btn-use-model:hover { background:#005BD3; color:#fff; }
+      .star-rec { color:#f59e0b; margin-right:4px; }
     </style>
 
     <!-- Header -->
@@ -309,55 +669,75 @@
       <div class="header-right">
         <span class="scen-label">ESCENARIOS</span>
         <div class="scen-grp">
-          <button class="btn-slot" id="btnSlotA" title="Guardar Escenario A">A</button>
-          <button class="btn-slot" id="btnSlotB" title="Guardar Escenario B">B</button>
-          <button class="btn-slot" id="btnSlotC" title="Guardar Escenario C">C</button>
+          <input type="text" id="scenNameInput" class="scen-name-input" placeholder="Nombre..." maxlength="22"/>
+          <input type="text" id="scenCommentInput" class="scenario-comment-input" placeholder="Nota opcional..." maxlength="60"/>
+          <button class="btn-slot" id="btnSaveScen" title="Guardar escenario actual">📌 Guardar</button>
         </div>
         <button class="btn btn-brief"  id="btnBrief">Brief</button>
         <button class="btn btn-export" id="btnExportCsv">CSV</button>
         <button class="btn btn-reset"  id="btnReset">Restaurar</button>
         <button class="btn btn-sync"   id="btnSync">Sincronizar SAC</button>
-        <button class="ver-badge" id="btnVersion">v2.1.0</button>
+        <div class="theme-switcher" title="Tema visual">
+          <button class="theme-btn active" id="themeLight" style="background:#e8f2ff;" title="SAP Horizon Light"></button>
+          <button class="theme-btn"        id="themeDark"  style="background:#1e293b;" title="Executive Dark"></button>
+          <button class="theme-btn"        id="themeVeci"  style="background:#107e3e;" title="VECI Corporate"></button>
+        </div>
+        <button class="ver-badge" id="btnVersion">v${VERSION}</button>
+        <button id="copilotFab" class="topbar-joule-btn" title="Joule &#8212; Asistente IA">&#9830;</button>
         <button class="btn-icon"  id="btnHelp">?</button>
       </div>
     </div>
 
     <!-- Fin params bar -->
     <div class="fin-params-bar">
-      <label>WACC:
-        <input type="number" id="discRateInput" class="param-input" value="8" min="1" max="50" step="0.5"/>%
+      <label>WACC
+        <div class="param-row"><input type="number" id="discRateInput" class="param-input" value="8" min="1" max="50" step="0.5"/>%</div>
+        <span class="param-hint">Coste de capital para VAN/TIR</span>
       </label>
       <span class="param-sep">|</span>
-      <label>Payback obj.:
-        <input type="number" id="paybackTargetInput" class="param-input" value="18" min="1" max="120" step="1"/>m
+      <label>Payback obj.
+        <div class="param-row"><input type="number" id="paybackTargetInput" class="param-input" value="18" min="1" max="120" step="1"/>m</div>
+        <span class="param-hint">Meses máx. para semáforo verde</span>
       </label>
       <span class="param-sep">|</span>
-      <label>Margen neto:
-        <input type="number" id="netMarginInput" class="param-input" value="12" min="1" max="80" step="0.5"/>%
+      <label>Margen neto
+        <div class="param-row"><input type="number" id="netMarginInput" class="param-input" value="12" min="1" max="80" step="0.5"/>%</div>
+        <span class="param-hint">% del TTV que se convierte en margen</span>
       </label>
       <span class="param-sep">|</span>
-      <label>Budget Cap:
-        <input type="number" id="budgetCapInput" class="param-input" value="1500" step="50" min="100"/>k&#8364;
+      <label>Budget Cap
+        <div class="param-row"><input type="number" id="budgetCapInput" class="param-input" value="1500" step="50" min="100"/>k&#8364;</div>
+        <span class="param-hint">Techo presupuestario aprobado</span>
       </label>
       <span class="param-sep">|</span>
       <span class="analysis-badge">Análisis</span>
-      <label>Crec. TTV:
-        <input type="number" id="growthRateInput" class="param-input" value="0" min="-20" max="50" step="0.5"/>%/a
+      <label>Crec. TTV
+        <div class="param-row"><input type="number" id="growthRateInput" class="param-input" value="0" min="-20" max="50" step="0.5"/>%/a</div>
+        <span class="param-hint">Crecimiento anual de ingresos</span>
       </label>
-      <label>Riesgo:
-        <input type="number" id="riskFactorInput" class="param-input" value="0" min="0" max="80" step="1"/>%
+      <label>Riesgo
+        <div class="param-row"><input type="number" id="riskFactorInput" class="param-input" value="0" min="0" max="80" step="1"/>%</div>
+        <span class="param-hint">Haircut conservador sobre TTV</span>
       </label>
-      <label>OPEX rec.:
-        <input type="number" id="opexRateInput" class="param-input" value="0" min="0" max="50" step="1"/>%
+      <label>OPEX rec.
+        <div class="param-row"><input type="number" id="opexRateInput" class="param-input" value="0" min="0" max="50" step="1"/>%</div>
+        <span class="param-hint">Gasto operativo anual / CAPEX</span>
       </label>
       <span class="param-sep">|</span>
-      <label style="gap:6px;">Maduración:
+      <label style="gap:4px;">Maduración
         <div class="ramp-grp">
           <button class="pill-btn active" data-ramp="0"  id="rampBtn0">Inmediata</button>
           <button class="pill-btn"        data-ramp="6"  id="rampBtn6">6m</button>
           <button class="pill-btn"        data-ramp="12" id="rampBtn12">12m</button>
         </div>
+        <span class="param-hint">Meses hasta alcanzar el 100% del TTV</span>
       </label>
+      <span class="param-sep">|</span>
+      <div class="tax-shield-wrap">
+        <input type="checkbox" id="taxShieldChk" title="Activa el escudo fiscal IS sobre amortización"/>
+        <label for="taxShieldChk" style="cursor:pointer;">Escudo Fiscal IS <input type="number" id="taxShieldRateInput" class="inline-num-input" min="1" max="50" step="1" value="25"/> %</label>
+        <span class="param-hint" style="display:block;">Ahorro IS sobre amort. mensual</span>
+      </div>
     </div>
 
     <!-- KPI strip — 4 executive KPIs -->
@@ -403,15 +783,19 @@
       <div class="kpi-card slate">
         <div class="kpi-label">Escenarios Guardados</div>
         <div class="kpi-value" id="kpiScenarios">—</div>
-        <div class="kpi-sub"  id="kpiScenarioSub">Pulsa A / B / C para guardar</div>
+        <div class="kpi-sub"  id="kpiScenarioSub">Guarda un escenario para comparar</div>
       </div>
     </div>
 
     <!-- Budget progress bar -->
     <div class="budget-cap-box">
       <div class="cap-top">
-        <span>Control de Techo Presupuestario:
+        <span>Techo Presupuestario:
           <span id="capStatusText" style="color:#107e3e;">Dentro de Presupuesto</span>
+          <button class="btn-optimize" id="btnOptimize">⚡ Optimizar al Budget Cap</button>
+        </span>
+        <span class="cap-limit-wrap">
+          Límite: <input type="number" id="capLimitInline" class="cap-limit-input" value="1500" step="50" min="100"/> k€
         </span>
       </div>
       <div class="progress-track">
@@ -422,32 +806,143 @@
     <!-- Projects grid -->
     <div class="projects-grid" id="projectsGrid"></div>
 
+    <!-- New project button + form -->
+    <div style="padding:0 2px;">
+      <button class="btn-new-project" id="btnNewProject">+ Nuevo Proyecto</button>
+      <div class="new-project-form" id="newProjectForm">
+        <div class="np-row">
+          <div class="np-field wide"><span>Nombre</span><input id="npName" type="text" placeholder="Nombre del proyecto" maxlength="40"/></div>
+          <div class="np-field"><span>ID</span><input id="npId" type="text" placeholder="PRJ_XXX" maxlength="15"/></div>
+          <div class="np-field"><span>BU</span>
+            <select id="npBu">
+              <option value="BU1">BU1 Vacacional</option>
+              <option value="BU3">BU3 Tour Op.</option>
+              <option value="BU4">BU4 Banco Camas</option>
+              <option value="BU5">BU5 Otros</option>
+            </select>
+          </div>
+          <div class="np-field"><span>Tipo</span>
+            <select id="npType">
+              <option value="physical">Físico</option>
+              <option value="digital">Digital IT</option>
+            </select>
+          </div>
+          <div class="np-field"><span>Coste unit. k€</span><input id="npCost" type="number" value="100" min="1" step="10"/></div>
+          <div class="np-field"><span>Vida útil (m)</span><input id="npLife" type="number" value="36" min="12" max="120" step="12"/></div>
+          <div class="np-field"><span>TTV/unidad k€</span><input id="npTtv" type="number" value="500" min="1" step="50"/></div>
+        </div>
+        <div class="np-row" style="margin-top:8px;">
+          <button class="btn-np-confirm" id="btnNpConfirm">✓ Añadir</button>
+          <button class="btn-np-cancel"  id="btnNpCancel">✕ Cancelar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- CAPEX bar chart -->
     <div class="chart-section">
       <div class="chart-header">
-        <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k&#8364;)</span>
-        <span style="font-size:10.5px;color:#5b6b7c;" id="chartSubtitle"></span>
+        <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k&#8364;)<button class="help-btn" data-help-id="capex">?</button></span>
+        <span>
+          <span style="font-size:10.5px;color:#5b6b7c;" id="chartSubtitle"></span>
+          <button class="btn-expand" id="btnExpandCapex" title="Pantalla completa">&#10022;</button>
+        </span>
       </div>
-      <svg id="capexChart" viewBox="0 0 700 192" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <p class="chart-ctx">Cada barra muestra la inversi&#243;n total del proyecto (Unidades &#215; Coste unitario). Las barras difuminadas representan el primer escenario guardado para comparaci&#243;n directa.</p>
+      <svg id="capexChart" class="svg-chart" viewBox="0 0 700 172" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" id="capexLegend"></div>
     </div>
 
     <!-- Cash flow curves -->
     <div class="chart-section">
       <div class="chart-header">
-        <span class="chart-title">Curvas de Flujo de Caja Acumulado (k&#8364;)</span>
-        <span style="font-size:10.5px;color:#5b6b7c;">&#9675; Payback · &#9472;&#9472; Simulación · &#9548; Escenario A · sombra = &#177;10%</span>
+        <span class="chart-title">Curvas de Flujo de Caja Acumulado (k&#8364;)<button class="help-btn" data-help-id="cf">?</button></span>
+        <span>
+          <button class="btn-expand" id="btnExpandCf" title="Pantalla completa">&#10022;</button>
+        </span>
       </div>
-      <svg id="cfChart" viewBox="0 0 700 210" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <p class="chart-ctx">El flujo acumulado muestra mes a mes cu&#225;nto ha recuperado la inversi&#243;n. Cuando la curva cruza el eje cero, el proyecto ha alcanzado su payback. Curvas por encima de cero generan valor neto positivo.</p>
+      <div class="cf-ctrl-row">
+        <div class="range-pills">
+          <button class="range-pill" data-range="12" id="rangeBtn12">12m</button>
+          <button class="range-pill" data-range="24" id="rangeBtn24">24m</button>
+          <button class="range-pill" data-range="36" id="rangeBtn36">36m</button>
+          <button class="range-pill active" data-range="60" id="rangeBtn60">Todo</button>
+        </div>
+        <button class="curve-toggle" id="cfTogglePortfolio">+ Portfolio total</button>
+        <button class="curve-toggle" id="cfToggleAmort">+ Amortización</button>
+      </div>
+      <div class="forecast-row">
+        <span class="forecast-label">Forecast:</span>
+        <select id="forecastSelect">
+          <option value="holt_winters">Holt-Winters</option>
+          <option value="base">Base lineal</option>
+          <option value="damped">Damped trend</option>
+          <option value="wma">WMA 3p</option>
+          <option value="arima_seas">ARIMA seasonal</option>
+          <option value="log_sat">Logístico S</option>
+          <option value="exp_aggr">Exp. agresivo</option>
+          <option value="ensemble">Ensemble</option>
+        </select>
+        <span class="mape-badge" id="mapeBadge">MAPE: —</span>
+      </div>
+      <svg id="cfChart" class="svg-chart" viewBox="0 0 700 185" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" id="cfLegend"></div>
+      <!-- Projection panel -->
+      <div class="proj-panel" id="projPanel">
+        <div class="proj-header">
+          <span class="proj-title">Proyecciones personalizadas sobre las curvas de caja</span>
+          <button class="btn-add-proj" id="btnAddProj">+ Nueva proyección</button>
+        </div>
+        <div class="proj-list" id="projList"></div>
+        <div class="proj-form" id="projForm" style="display:none;">
+          <div class="proj-form-row">
+            <input type="text" class="proj-name-input" id="projNameInput" placeholder="Nombre (ej. Optimista)">
+          </div>
+          <div class="proj-form-row">
+            <span class="proj-adj-label">TTV ±%:</span>
+            <input type="range" class="proj-ttv-slider" id="projTtvSlider" min="-30" max="30" step="5" value="15">
+            <span class="proj-ttv-val" id="projTtvVal">+15%</span>
+          </div>
+          <div class="proj-form-row">
+            <span class="proj-adj-label">Color:</span>
+            <div class="proj-colors" id="projColors">
+              <button class="col-btn active" data-color="#f59e0b" style="background:#f59e0b;" title="Ámbar"></button>
+              <button class="col-btn" data-color="#ef4444" style="background:#ef4444;" title="Coral"></button>
+              <button class="col-btn" data-color="#8b5cf6" style="background:#8b5cf6;" title="Violeta"></button>
+              <button class="col-btn" data-color="#10b981" style="background:#10b981;" title="Verde"></button>
+            </div>
+          </div>
+          <button class="btn-proj-confirm" id="btnProjConfirm">Añadir</button>
+          <button class="btn-proj-cancel" id="btnProjCancel">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estudio Comparativo de Modelos -->
+    <div class="section-block" id="modelCompareSection">
+      <div class="section-header">
+        <h3 class="section-title">Estudio Comparativo de Modelos de Forecasting</h3>
+        <button id="btnRunComparison" class="btn-secondary btn-sm">&#9654; Ejecutar comparativa</button>
+      </div>
+      <p class="chart-ctx">Compara los 8 algoritmos de forecasting sobre el horizonte de 24 meses. El algoritmo con menor desviaci&#243;n frente al ensemble se recomienda autom&#225;ticamente.</p>
+      <div id="modelCompareResult" style="display:none">
+        <div id="modelCompareChart"></div>
+        <p class="model-compare-rec" id="modelCompareRec"></p>
+      </div>
     </div>
 
     <!-- Portfolio matrix -->
     <div class="chart-section">
       <div class="chart-header">
-        <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto</span>
-        <span style="font-size:10.5px;color:#5b6b7c;">Tamaño = CAPEX · Línea roja = WACC</span>
+        <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto<button class="help-btn" data-help-id="scenarios">?</button></span>
+        <span>
+          <span style="font-size:10.5px;color:#5b6b7c;">Tama&#241;o = CAPEX · L&#237;nea roja = WACC</span>
+          <button class="btn-expand" id="btnExpandPortfolio" title="Pantalla completa">&#10022;</button>
+        </span>
       </div>
-      <svg id="portfolioChart" viewBox="0 0 700 230" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <p class="chart-ctx">Cada burbuja es un proyecto. El eje X muestra la TIR (rentabilidad), el eje Y el VAN (valor creado). El tama&#241;o de la burbuja es proporcional al CAPEX invertido. La l&#237;nea roja marca el WACC — proyectos a su derecha crean valor.</p>
+      <svg id="portfolioChart" class="svg-chart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" id="portfolioLegend"></div>
     </div>
 
     <!-- P&L Bridge -->
@@ -463,6 +958,93 @@
     <div class="scenario-panel" id="scenarioPanel" style="display:none;">
       <div class="scenario-header" id="scenarioHeader">Comparativa de Escenarios</div>
       <div id="scenarioTableContainer"></div>
+    </div>
+
+    <!-- Sensitivity heatmap -->
+    <div class="heatmap-section" id="heatmapSection">
+      <div class="heatmap-title">Sensibilidad: VAN Portfolio — Demanda TTV × Puesta en Marcha<button class="help-btn" data-help-id="heatmap">?</button></div>
+      <p class="chart-ctx">Cada celda simula el VAN del portfolio combinando un nivel de demanda TTV (filas) con un retraso en la puesta en marcha (columnas). Verde = crea valor, rojo = destruye valor. La celda central es el escenario base actual.</p>
+      <div id="heatmapContainer"></div>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#107e3e"></span>VAN positivo</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#ffa726"></span>VAN neutral</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#bb0000"></span>VAN negativo</span></div>
+    </div>
+
+    <!-- Ranking PI & EVA -->
+    <div class="ranking-section" id="rankingSection">
+      <div class="ranking-title">Ranking de Proyectos — &#205;ndice de Rentabilidad (PI) &amp; EVA</div>
+      <p class="chart-ctx">PI (&#205;ndice de Rentabilidad) = VAN / CAPEX. PI &gt; 0 crea valor por euro invertido. EVA = (TIR &#8722; WACC) &#215; CAPEX mide el valor econ&#243;mico a&#241;adido. Proyectos ordenados de mayor a menor PI.</p>
+      <svg id="rankingChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#107e3e"></span>PI positivo (crea valor)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#bb0000"></span>PI negativo (destruye valor)</span></div>
+    </div>
+
+    <!-- Tornado Chart -->
+    <div class="tornado-section" id="tornadoSection">
+      <div class="tornado-title">An&#225;lisis de Sensibilidad — Tornado Chart (&#177;10% por par&#225;metro)<button class="help-btn" data-help-id="tornado">?</button></div>
+      <p class="chart-ctx">Sensibilidad del VAN portfolio a una variaci&#243;n de &#177;10% en cada par&#225;metro. Las barras m&#225;s largas indican los drivers de mayor riesgo. Izquierda = impacto negativo (&#8722;10%), derecha = impacto positivo (+10%).</p>
+      <svg id="tornadoChart" class="svg-chart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#107e3e"></span>+10% (optimista)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#bb0000"></span>&#8722;10% (pesimista)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-dash" style="border-color:#3b4a5c"></span>Valor base VAN</span></div>
+    </div>
+
+    <!-- Monte Carlo -->
+    <div class="montecarlo-section" id="montecarloSection">
+      <div class="montecarlo-title">Simulaci&#243;n Monte Carlo — VAN Portfolio (hasta 10.000 iteraciones)<button class="help-btn" data-help-id="montecarlo">?</button></div>
+      <p class="chart-ctx">Distribuci&#243;n del VAN portfolio sobre iteraciones con perturbaci&#243;n gaussiana. P10/P50/P90 marcan los percentiles de riesgo. P(VAN&gt;0) indica la probabilidad de que el portfolio cree valor.</p>
+      <div class="mc-profile-row">
+        <span style="font-size:11px;color:#5b6b7c;font-weight:600;">Perfil:</span>
+        <button class="mc-profile-pill" data-profile="pesimista">Pesimista</button>
+        <button class="mc-profile-pill active" data-profile="base">Base</button>
+        <button class="mc-profile-pill" data-profile="optimista">Optimista</button>
+      </div>
+      <div class="mc-iter-row">
+        <span>Iteraciones:</span>
+        <input type="number" class="mc-iter-input" id="mcIterInput" value="1000" min="100" max="10000" step="100"/>
+      </div>
+      <button class="btn-mc-run" id="btnMcRun">▶ Ejecutar Simulación</button>
+      <svg id="montecarloChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="mc-percentiles" id="mcPercentiles"></div>
+      <div class="mc-kpi-chips" id="mcKpiChips"></div>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-line" style="background:#e53935"></span>P10 (pesimista)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-line" style="background:#005BD3"></span>P50 (mediana)</span><span class="legend-item" style="margin-left:12px;"><span class="legend-line" style="background:#107e3e"></span>P90 (optimista)</span></div>
+    </div>
+
+    <!-- Mini-Gantt + Despliegue -->
+    <div class="gantt-section" id="ganttSection">
+      <div class="gantt-title">Planificaci&#243;n — Inicio y Perfil de Desembolso por Proyecto</div>
+      <p class="chart-ctx">Planificaci&#243;n temporal de cada proyecto. La barra muestra la duraci&#243;n de vida &#250;til desde el mes de inicio. La zona sombreada indica el periodo de rampa de maduraci&#243;n comercial.</p>
+      <svg id="ganttChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
+      <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#005BD3;opacity:0.7"></span>Vida &#250;til</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#ffa726;opacity:0.5"></span>Rampa comercial</span></div>
+    </div>
+
+    <!-- AI Copilot popup panel -->
+    <div id="copilotPopup" class="copilot-popup" style="display:none">
+      <div class="copilot-popup-header">
+        <span class="copilot-icon">&#9830;</span>
+        <span class="copilot-title">Joule</span>
+        <button id="copilotClose" class="copilot-close">&#10005;</button>
+      </div>
+      <div id="copilotMessages" class="copilot-messages"></div>
+      <div class="copilot-suggestions">
+        <button class="copilot-pill" data-prompt="&#191;Cu&#225;l es el proyecto con mejor TIR?">Mejor TIR</button>
+        <button class="copilot-pill" data-prompt="&#191;Qu&#233; proyectos superan el payback objetivo?">Payback OK</button>
+        <button class="copilot-pill" data-prompt="Resumen ejecutivo del portfolio">Resumen</button>
+        <button class="copilot-pill" data-prompt="&#191;Cu&#225;l es el ranking de proyectos por VAN?">Ranking VAN</button>
+      </div>
+      <div class="copilot-input-row">
+        <input type="text" id="copilotInput" class="copilot-input" placeholder="Pregunta sobre tu portfolio..."/>
+        <button id="copilotSend" class="copilot-send">&#9654;</button>
+      </div>
+    </div>
+
+    <!-- Floating help tooltip -->
+    <div class="help-tooltip" id="helpTooltip"></div>
+
+    <!-- Chart modal (full-screen) -->
+    <div class="chart-modal" id="chartModal" style="display:none;">
+      <div class="chart-modal-box">
+        <div class="chart-modal-hdr">
+          <span class="chart-modal-title" id="chartModalTitle">Gráfica</span>
+          <button class="chart-modal-close" id="chartModalClose">✕ Cerrar</button>
+        </div>
+        <div id="chartModalBody" style="overflow:auto;"></div>
+      </div>
     </div>
 
     <!-- Help overlay -->
@@ -496,14 +1078,15 @@
 
   /* ── Default project data ─────────────────────────────────────────────────── */
   var DEFAULT_PROJECTS = [
-    { id:"PRJ_FLAGSHIP",   name:"Reforma Oficinas Flagship",       bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202601", units:4,  maxUnits:15, unitCost:120, maxCost:250, usefulLife:60, ttvPerUnit:800  },
-    { id:"PRJ_CORNER_ECI", name:"Corners Centros El Corte Inglés", bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202602", units:10, maxUnits:30, unitCost:45,  maxCost:100, usefulLife:60, ttvPerUnit:450  },
-    { id:"PRJ_MOTOR_WEB",  name:"Motor Reservas Web / App",        bu:"BU3", buName:"Tour Operadores", buType:"digital",  time:"202601", units:1,  maxUnits:5,  unitCost:280, maxCost:500, usefulLife:36, ttvPerUnit:5000 },
-    { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200 }
+    { id:"PRJ_FLAGSHIP",   name:"Reforma Oficinas Flagship",       bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202601", units:4,  maxUnits:15, unitCost:120, maxCost:250, usefulLife:60, ttvPerUnit:800,  enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" },
+    { id:"PRJ_CORNER_ECI", name:"Corners Centros El Corte Inglés", bu:"BU1", buName:"Vacacional",      buType:"physical", time:"202602", units:10, maxUnits:30, unitCost:45,  maxCost:100, usefulLife:60, ttvPerUnit:450,  enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" },
+    { id:"PRJ_MOTOR_WEB",  name:"Motor Reservas Web / App",        bu:"BU3", buName:"Tour Operadores", buType:"digital",  time:"202601", units:1,  maxUnits:5,  unitCost:280, maxCost:500, usefulLife:36, ttvPerUnit:5000, enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" },
+    { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200, enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" }
   ];
-  var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b" };
-  var SLOT_NAMES = ["A","B","C"];
-  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b"];
+  var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
+  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44"];
+  var ALGO_COLORS = { base:"#64748b", holt_winters:"#f59e0b", damped:"#8b5cf6", wma:"#06b6d4", arima_seas:"#ec4899", log_sat:"#10b981", exp_aggr:"#ef4444", ensemble:"#3b82f6" };
+  var ALGO_DESC   = { base:"Base lineal", holt_winters:"Holt-Winters", damped:"Amortiguado", wma:"Media Móvil (WMA)", arima_seas:"ARIMA Estacional", log_sat:"Saturación Log.", exp_aggr:"Exponencial Agresivo", ensemble:"Ensemble" };
 
   /* ── Web Component ───────────────────────────────────────────────────────── */
   class VeciCapexSimulatorV2 extends HTMLElement {
@@ -511,11 +1094,26 @@
       super();
       this._shadowRoot = this.attachShadow({ mode:"open" });
       this._shadowRoot.appendChild(template.content.cloneNode(true));
-      this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0 };
+      this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0, taxShield:false };
       this._projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
-      this._scenarios = [null, null, null];
+      this._scenarios = [];
+      this._projections = [];
+      this._activeProj = { name:"", ttvMult:1.15, color:"#f59e0b" };
+      this._prevKpis = {};
       this._lastChangedProjectId = "PRJ_FLAGSHIP";
       this._totals = {};
+      this._theme = "light";
+      this._cfRange = 60;
+      this._cfShowPortfolio = false;
+      this._cfShowAmort = false;
+      this._forecastMethod = "holt_winters";
+      this._mcProfile = "base";
+      this._mcP10 = 0; this._mcP50 = 0; this._mcP90 = 0;
+      this._mcProbPos = 0; this._forecastMAPE = 0;
+      this._taxShieldRate = 0.25;
+      this._recommendedForecastMethod = "";
+      this._modelCompareResults = [];
+      this._comparedMethods = [];
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("helpContent").innerHTML = HELP_CONTENT;
       this._shadowRoot.getElementById("changelogContent").innerHTML = CHANGELOG_CONTENT;
@@ -525,7 +1123,7 @@
 
     onCustomWidgetBeforeUpdate(c) { this._props = Object.assign({}, this._props, c); }
     onCustomWidgetAfterUpdate(c) {
-      if (c.budgetCap !== undefined)      this._shadowRoot.getElementById("budgetCapInput").value = c.budgetCap;
+      if (c.budgetCap !== undefined) { this._shadowRoot.getElementById("budgetCapInput").value = c.budgetCap; this._shadowRoot.getElementById("capLimitInline").value = c.budgetCap; }
       if (c.discountRate !== undefined)   this._shadowRoot.getElementById("discRateInput").value = (c.discountRate*100).toFixed(1);
       if (c.paybackTarget !== undefined)  this._shadowRoot.getElementById("paybackTargetInput").value = c.paybackTarget;
       if (c.netMarginRate !== undefined)  this._shadowRoot.getElementById("netMarginInput").value = (c.netMarginRate*100).toFixed(1);
@@ -539,6 +1137,7 @@
           if (btn) btn.classList.toggle("active", v===c.rampUpMonths);
         });
       }
+      if (c.forecastMethod !== undefined) { this._forecastMethod = c.forecastMethod; }
       this._recalculate();
     }
 
@@ -546,7 +1145,8 @@
       var self = this;
       var $ = function (id) { return self._shadowRoot.getElementById(id); };
 
-      $("budgetCapInput").addEventListener("input",     function(e){ self._props.budgetCap = Number(e.target.value)||1500; self._recalculate(); });
+      $("budgetCapInput").addEventListener("input",     function(e){ self._props.budgetCap = Number(e.target.value)||1500; $("capLimitInline").value = self._props.budgetCap; self._recalculate(); });
+      $("capLimitInline").addEventListener("input",     function(e){ self._props.budgetCap = Number(e.target.value)||1500; $("budgetCapInput").value = self._props.budgetCap; self._recalculate(); });
       $("discRateInput").addEventListener("input",      function(e){ self._props.discountRate = (Number(e.target.value)||8)/100; self._recalculate(); });
       $("paybackTargetInput").addEventListener("input", function(e){ self._props.paybackTarget = Number(e.target.value)||18; self._recalculate(); });
       $("netMarginInput").addEventListener("input",     function(e){ self._props.netMarginRate = (Number(e.target.value)||12)/100; self._recalculate(); });
@@ -584,9 +1184,406 @@
       $("closeChangelog").addEventListener("click",  function(){ $("changelogOverlay").classList.remove("active"); });
       $("changelogOverlay").addEventListener("click",function(e){ if(e.target===$("changelogOverlay")) $("changelogOverlay").classList.remove("active"); });
 
-      ["A","B","C"].forEach(function(slotName, i){
-        $("btnSlot"+slotName).addEventListener("click", function(){ self._saveScenario(i); });
+      $("btnOptimize").addEventListener("click", function(){ self._autoOptimize(); });
+
+      $("btnSaveScen").addEventListener("click", function(){
+        var name = ($("scenNameInput").value||"").trim() || ("Escenario "+(self._scenarios.length+1));
+        self._saveScenario(name);
       });
+
+      /* Projection panel */
+      $("btnAddProj").addEventListener("click", function(){
+        if (self._projections.length >= 4) { self._showToast("Máximo 4 proyecciones simultáneas"); return; }
+        $("projForm").style.display = "";
+        $("projNameInput").value = "";
+        $("projTtvSlider").value = "15";
+        $("projTtvVal").textContent = "+15%";
+        self._activeProj = { name:"", ttvMult:1.15, color:"#f59e0b" };
+        var colBtns = self._shadowRoot.querySelectorAll("#projColors .col-btn");
+        colBtns.forEach(function(b,i){ b.classList.toggle("active",i===0); });
+      });
+      $("projTtvSlider").addEventListener("input", function(e){
+        var val = Number(e.target.value);
+        $("projTtvVal").textContent = (val>=0?"+":"")+val+"%";
+        self._activeProj.ttvMult = 1 + val/100;
+      });
+      self._shadowRoot.querySelectorAll("#projColors .col-btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          self._shadowRoot.querySelectorAll("#projColors .col-btn").forEach(function(b){ b.classList.remove("active"); });
+          btn.classList.add("active");
+          self._activeProj.color = btn.dataset.color;
+        });
+      });
+      $("btnProjConfirm").addEventListener("click", function(){
+        var name = ($("projNameInput").value||"").trim() || ("Proyección "+(self._projections.length+1));
+        self._activeProj.name = name;
+        self._activeProj.id = "proj_"+Date.now();
+        self._projections.push(JSON.parse(JSON.stringify(self._activeProj)));
+        $("projForm").style.display = "none";
+        self._recalculate();
+      });
+      $("btnProjCancel").addEventListener("click", function(){
+        $("projForm").style.display = "none";
+      });
+
+      /* Legend hover – highlight/dim curves (event delegation) */
+      var legendEl = self._shadowRoot.getElementById("cfLegend");
+      legendEl.addEventListener("mouseover", function(e){
+        var item = e.target.closest("[data-di]");
+        if (!item) return;
+        var di = Number(item.dataset.di);
+        var total = self._cfHoverData ? self._cfHoverData.curves.length : 4;
+        for (var i=0; i<total; i++){
+          var isMine = (i===di);
+          ["cfCurvePath","cfCurveArea","cfCurveBand"].forEach(function(prefix){
+            var el = self._shadowRoot.getElementById(prefix+i);
+            if (el) el.setAttribute("opacity", isMine?"1":"0.12");
+          });
+        }
+      });
+      legendEl.addEventListener("mouseleave", function(){
+        var total = self._cfHoverData ? self._cfHoverData.curves.length : 4;
+        for (var i=0; i<total; i++){
+          ["cfCurvePath","cfCurveArea","cfCurveBand"].forEach(function(prefix){
+            var el = self._shadowRoot.getElementById(prefix+i);
+            if (el) el.removeAttribute("opacity");
+          });
+        }
+      });
+      /* Legend delete projection (event delegation) */
+      legendEl.addEventListener("click", function(e){
+        var delBtn = e.target.closest(".legend-del-proj");
+        if (!delBtn) return;
+        e.stopPropagation();
+        self._projections = self._projections.filter(function(p){ return p.id!==delBtn.dataset.id; });
+        self._recalculate();
+      });
+
+      /* Theme switcher */
+      $("themeLight").addEventListener("click", function(){ self._applyTheme("light"); });
+      $("themeDark").addEventListener("click",  function(){ self._applyTheme("dark"); });
+      $("themeVeci").addEventListener("click",  function(){ self._applyTheme("veci"); });
+
+      /* CF time-range pills */
+      [12,24,36,60].forEach(function(v){
+        var btn = $("rangeBtn"+v);
+        if (btn) btn.addEventListener("click", function(){
+          self._cfRange = v;
+          [12,24,36,60].forEach(function(x){
+            var b = self._shadowRoot.getElementById("rangeBtn"+x);
+            if (b) b.classList.toggle("active", x===v);
+          });
+          self._recalculate();
+        });
+      });
+
+      /* CF curve toggles */
+      $("cfTogglePortfolio").addEventListener("click", function(){
+        self._cfShowPortfolio = !self._cfShowPortfolio;
+        this.classList.toggle("active", self._cfShowPortfolio);
+        self._recalculate();
+      });
+      $("cfToggleAmort").addEventListener("click", function(){
+        self._cfShowAmort = !self._cfShowAmort;
+        this.classList.toggle("active", self._cfShowAmort);
+        self._recalculate();
+      });
+
+      /* Chart expand (full-screen modal) */
+      $("btnExpandCf").addEventListener("click",         function(){ self._openModal("cfChart",        "Curvas de Flujo de Caja Acumulado (k€)"); });
+      $("btnExpandCapex").addEventListener("click",      function(){ self._openModal("capexChart",      "CAPEX por Proyecto y Unidad de Negocio (k€)"); });
+      if ($("btnExpandPortfolio")) $("btnExpandPortfolio").addEventListener("click", function(){ self._openModal("portfolioChart", "Matriz VAN vs TIR — Portfolio (k€)"); });
+
+      /* Modal close */
+      $("chartModalClose").addEventListener("click", function(){
+        $("chartModal").style.display = "none";
+        $("chartModalBody").innerHTML = "";
+      });
+      $("chartModal").addEventListener("click", function(e){
+        if (e.target === $("chartModal")) {
+          $("chartModal").style.display = "none";
+          $("chartModalBody").innerHTML = "";
+        }
+      });
+
+      /* Scenario visibility toggle + delete — event delegation on comparison panel */
+      self._shadowRoot.getElementById("scenarioPanel").addEventListener("click", function(e){
+        var visBtn = e.target.closest(".scen-vis-btn");
+        if (visBtn) {
+          e.stopPropagation();
+          var idx = Number(visBtn.dataset.idx);
+          if (self._scenarios[idx]) {
+            self._scenarios[idx].active = !self._scenarios[idx].active;
+            self._renderScenarioComparison();
+            self._renderCashFlowChart();
+            self._renderChart();
+          }
+          return;
+        }
+      });
+
+      /* Escudo Fiscal toggle */
+      $("taxShieldChk").addEventListener("change", function(){
+        self._props.taxShield = this.checked;
+        self._recalculate();
+      });
+
+      /* Go/No-Go toggle (event delegation on projectsGrid) */
+      self._shadowRoot.getElementById("projectsGrid").addEventListener("change", function(e){
+        var goChk = e.target.closest(".go-chk");
+        var finRadio = e.target.closest(".fin-radio");
+        var startSel = e.target.closest(".start-month-sel");
+        var disbSel = e.target.closest(".disb-profile-sel");
+        if (goChk) {
+          var i = Number(goChk.dataset.idx);
+          self._projects[i].enabled = goChk.checked;
+          var card = self._shadowRoot.querySelector('[data-prjidx="'+i+'"]');
+          if (card) card.classList.toggle("prj-disabled", !goChk.checked);
+          self._recalculate();
+        } else if (finRadio) {
+          var i2 = Number(finRadio.dataset.idx);
+          self._projects[i2].financingType = finRadio.value;
+          self._recalculate();
+        } else if (startSel) {
+          var i3 = Number(startSel.dataset.idx);
+          self._projects[i3].startMonth = Number(startSel.value);
+          self._recalculate();
+        } else if (disbSel) {
+          var i4 = Number(disbSel.dataset.idx);
+          self._projects[i4].disbProfile = disbSel.value;
+          self._recalculate();
+        }
+      });
+
+      /* +Nuevo Proyecto */
+      $("btnNewProject").addEventListener("click", function(){
+        if (self._projects.length >= 8) { self._showToast("Máximo 8 proyectos"); return; }
+        $("newProjectForm").style.display = "block";
+      });
+      $("btnNpCancel").addEventListener("click", function(){
+        $("newProjectForm").style.display = "none";
+      });
+      $("btnNpConfirm").addEventListener("click", function(){
+        var name = $("npName").value.trim() || "Nuevo Proyecto";
+        var id = ($("npId").value.trim() || "PRJ_NEW").toUpperCase().replace(/[^A-Z0-9_]/g,"_");
+        var buSel = $("npBu").value;
+        var buName = { BU1:"Vacacional", BU3:"Tour Operadores", BU4:"Banco de Camas", BU5:"Otros" }[buSel] || buSel;
+        var cost = Number($("npCost").value) || 100;
+        var life = Number($("npLife").value) || 36;
+        var ttv = Number($("npTtv").value) || 500;
+        var buType = $("npType").value;
+        self._projects.push({
+          id: id, name: name, bu: buSel, buName: buName, buType: buType,
+          time: "202601", units: 1, maxUnits: 10, unitCost: cost, maxCost: cost * 2.5,
+          usefulLife: life, ttvPerUnit: ttv, enabled: true, startMonth: 1,
+          disbProfile: "upfront", financingType: "capex"
+        });
+        $("newProjectForm").style.display = "none";
+        $("npName").value = ""; $("npId").value = "";
+        self._render();
+      });
+
+      /* Monte Carlo run button */
+      $("btnMcRun").addEventListener("click", function(){ self._runMonteCarlo(); });
+
+      /* Forecast select */
+      $("forecastSelect").addEventListener("change", function(e){
+        self._forecastMethod = e.target.value;
+        self._calcForecastMAPE();
+        self._recalculate();
+        self._dispatchSacEvent("onChange");
+      });
+
+      /* MC profile pills */
+      self._shadowRoot.querySelectorAll(".mc-profile-pill").forEach(function(pill){
+        pill.addEventListener("click", function(){
+          self._mcProfile = this.dataset.profile;
+          self._shadowRoot.querySelectorAll(".mc-profile-pill").forEach(function(p){ p.classList.remove("active"); });
+          this.classList.add("active");
+        });
+      });
+
+      /* Contextual help buttons (event delegation on shadow root) */
+      var helpTooltip = $("helpTooltip");
+      self._shadowRoot.addEventListener("click", function(e){
+        var btn = e.target.closest(".help-btn");
+        if (btn) {
+          e.stopPropagation();
+          var id = btn.dataset.helpId;
+          var texts = {
+            capex: "Barras CAPEX: cada barra muestra la inversión total por proyecto y su peso sobre el techo. El color indica la BU. Pasa el ratón para ver el detalle.",
+            cf: "Curvas de flujo de caja acumulado: muestran el retorno mensual desde el primer desembolso. El cruce de cero marca el Payback. Usa las pills para cambiar el horizonte temporal.",
+            montecarlo: "Monte Carlo: simula hasta 10.000 escenarios perturbando margen neto, riesgo y crecimiento. Perfil Base es el caso estándar; Pesimista usa mayor dispersión; Optimista menor. P10/P50/P90 son los percentiles del VAN.",
+            tornado: "Tornado: muestra la sensibilidad del VAN portfolio ante variaciones ±10% en cada parámetro global. La barra más larga indica el factor de mayor impacto.",
+            scenarios: "Matriz VAN vs TIR: cada burbuja es un proyecto (tamaño = CAPEX). Los proyectos sobre la línea WACC son los que más valor crean. El cuadrante superior-derecho es el ideal.",
+            heatmap: "Heatmap 2D: cruza dos factores externos (demanda TTV y retraso de lanzamiento) para ver cómo varía el VAN portfolio. Verde = positivo, rojo = negativo."
+          };
+          var text = texts[id] || "Sin descripción.";
+          var rect = btn.getBoundingClientRect();
+          var hostRect = self.getBoundingClientRect();
+          helpTooltip.textContent = text;
+          helpTooltip.style.top = (rect.bottom - hostRect.top + 6) + "px";
+          helpTooltip.style.left = Math.min(rect.left - hostRect.left, hostRect.width - 290) + "px";
+          helpTooltip.classList.toggle("visible");
+          setTimeout(function(){ helpTooltip.classList.remove("visible"); }, 4000);
+          return;
+        }
+        helpTooltip.classList.remove("visible");
+      });
+
+      /* AI Copilot FAB */
+      $("copilotFab").addEventListener("click", function(){
+        var popup = $("copilotPopup");
+        var isOpen = popup.style.display !== "none";
+        popup.style.display = isOpen ? "none" : "flex";
+        if (!isOpen && $("copilotMessages").children.length === 0) {
+          self._copilotAddMessage("assistant", "Hola &#128075; Soy Joule, tu asistente de inversiones. Puedes preguntarme sobre los proyectos del portfolio, TIR, VAN, payback o pedirme un resumen ejecutivo.");
+        }
+      });
+      $("copilotClose").addEventListener("click", function(){ $("copilotPopup").style.display = "none"; });
+      $("copilotSend").addEventListener("click", function(){ self._copilotHandleInput(); });
+      $("copilotInput").addEventListener("keydown", function(e){ if (e.key === "Enter") self._copilotHandleInput(); });
+      self._shadowRoot.querySelectorAll(".copilot-pill").forEach(function(pill){
+        pill.addEventListener("click", function(){
+          $("copilotInput").value = this.dataset.prompt;
+          self._copilotHandleInput();
+        });
+      });
+
+      /* Tax shield IS rate */
+      $("taxShieldRateInput").addEventListener("change", function(){
+        var val = parseFloat(this.value);
+        if (!isNaN(val) && val >= 1 && val <= 50) {
+          self._taxShieldRate = val / 100;
+          self._recalculate();
+        }
+      });
+
+      /* Model comparison */
+      $("btnRunComparison").addEventListener("click", function(){ self._runModelComparison(); });
+    }
+
+    _applyTheme(theme) {
+      var self = this;
+      var $ = function(id){ return self._shadowRoot.getElementById(id); };
+      this._theme = theme;
+      this.setAttribute("data-theme", theme === "light" ? "" : theme);
+      if (theme === "light") this.removeAttribute("data-theme");
+      else this.setAttribute("data-theme", theme);
+      ["themeLight","themeDark","themeVeci"].forEach(function(id){
+        var btn = $(id);
+        if (btn) btn.classList.remove("active");
+      });
+      var activeId = theme === "dark" ? "themeDark" : theme === "veci" ? "themeVeci" : "themeLight";
+      var activeBtn = $(activeId);
+      if (activeBtn) activeBtn.classList.add("active");
+      this._recalculate();
+    }
+
+    _tc(light, dark) {
+      return this._theme === "dark" ? dark : light;
+    }
+
+    _openModal(svgId, title) {
+      var self = this;
+      var $ = function(id){ return self._shadowRoot.getElementById(id); };
+      var srcSvg = $(svgId);
+      if (!srcSvg) return;
+      var clone = srcSvg.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.setAttribute("width",  "100%");
+      clone.setAttribute("height", "100%");
+      clone.style.maxWidth  = "none";
+      clone.style.width     = "100%";
+      $("chartModalTitle").textContent = title;
+      $("chartModalBody").innerHTML = "";
+      $("chartModalBody").appendChild(clone);
+      $("chartModal").style.display = "flex";
+    }
+
+    _renderHeatmap() {
+      var self    = this;
+      var $       = function(id){ return self._shadowRoot.getElementById(id); };
+      var ctr     = $("heatmapContainer");
+      if (!ctr) return;
+
+      var ttvMults  = [0.85, 1.00, 1.15];
+      var delays    = [0, 3, 6];
+      var cells     = [];
+      var vanValues = [];
+
+      ttvMults.forEach(function(tm){
+        delays.forEach(function(dl){
+          var totals = self._calcTotalsWithOverrides(tm, dl);
+          vanValues.push(totals.totalVan);
+          cells.push({ tm: tm, dl: dl, van: totals.totalVan });
+        });
+      });
+
+      var minV = Math.min.apply(null, vanValues);
+      var maxV = Math.max.apply(null, vanValues);
+      var range = maxV - minV || 1;
+
+      function cellColor(v) {
+        var t = (v - minV) / range;
+        if (self._theme === "dark" || self._theme === "veci") {
+          if (t > 0.65) return "#166534";
+          if (t > 0.35) return "#854d0e";
+          return "#7f1d1d";
+        }
+        if (t > 0.65) return "#dcfce7";
+        if (t > 0.35) return "#fef9c3";
+        return "#fee2e2";
+      }
+      function textColor(v) {
+        var t = (v - minV) / range;
+        if (self._theme === "dark" || self._theme === "veci") return "#e2e8f0";
+        return t > 0.65 ? "#166534" : t > 0.35 ? "#713f12" : "#991b1b";
+      }
+
+      var ttvLabels  = ["-15% TTV", "Base TTV", "+15% TTV"];
+      var delayLabels = ["Sin retraso", "+3m retraso", "+6m retraso"];
+
+      var html = '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+      html += '<thead><tr><th style="padding:6px 4px;text-align:left;color:'+self._tc("#5b6b7c","#94a3b8")+';">Demanda TTV \\ Puesta en marcha</th>';
+      delayLabels.forEach(function(dl){
+        html += '<th style="padding:6px 8px;text-align:center;font-weight:600;color:'+self._tc("#14488a","#93c5fd")+';">'+dl+'</th>';
+      });
+      html += '</tr></thead><tbody>';
+
+      ttvMults.forEach(function(tm, ri){
+        html += '<tr>';
+        html += '<td style="padding:6px 4px;font-weight:600;color:'+self._tc("#5b6b7c","#94a3b8")+';">'+ttvLabels[ri]+'</td>';
+        delays.forEach(function(dl, ci){
+          var cell = cells[ri * delays.length + ci];
+          var bg   = cellColor(cell.van);
+          var fg   = textColor(cell.van);
+          var sign = cell.van >= 0 ? "+" : "";
+          html += '<td style="padding:8px;text-align:center;background:'+bg+';border-radius:4px;margin:2px;">'
+            + '<div style="font-weight:700;color:'+fg+';">'+sign+Math.round(cell.van)+' k€</div>'
+            + '<div style="font-size:10px;color:'+fg+';opacity:0.75;">VAN portfolio</div>'
+            + '</td>';
+        });
+        html += '</tr>';
+      });
+
+      html += '</tbody></table>';
+      ctr.innerHTML = html;
+    }
+
+    _calcTotalsWithOverrides(ttvMult, launchDelay) {
+      var self   = this;
+      var params = Object.assign({}, this._props);
+      /* Scale TTV per unit on each project; delay shifts rampUpMonths to model later start */
+      var projects = this._projects.map(function(prj){
+        var p = Object.assign({}, prj);
+        p.ttvPerUnit = prj.ttvPerUnit * ttvMult;
+        p.startDelay = launchDelay;   /* consumed by _buildMonthlyCfs if present */
+        return p;
+      });
+      /* Apply delay by adding it to rampUpMonths (conservative model) */
+      var delayedParams = Object.assign({}, params, { rampUpMonths: (params.rampUpMonths || 0) + launchDelay });
+      return this._calcTotals(projects, delayedParams);
     }
 
     _render() {
@@ -595,11 +1592,38 @@
       grid.innerHTML = "";
       this._projects.forEach(function(prj, idx){
         var card = document.createElement("div");
-        card.className = "prj-card";
+        card.className = "prj-card" + (prj.enabled === false ? " prj-disabled" : "");
+        card.setAttribute("data-prjidx", idx);
+        var isLeasing = prj.financingType === "leasing";
         card.innerHTML = '<div class="prj-head">'
           + '<div><div class="prj-title">'+prj.name+'</div>'
           + '<div class="prj-code">'+prj.id+' · Vida útil: '+prj.usefulLife+'m · '+(prj.buType==="digital"?"🔵 Digital IT":"🏢 Retail Físico")+'</div></div>'
           + '<span class="bu-badge">'+prj.bu+' · '+prj.buName+'</span></div>'
+          /* Go/No-Go toggle */
+          + '<div class="go-row">'
+          + '<span class="go-label">GO / NO-GO</span>'
+          + '<label class="go-toggle"><input type="checkbox" data-idx="'+idx+'" class="go-chk"'+(prj.enabled===false?'':' checked')+'><span class="go-slider"></span></label>'
+          + '</div>'
+          /* Financing type */
+          + '<div class="financing-row">'
+          + '<strong style="font-size:11px;color:#5b6b7c;">Financiación:</strong>'
+          + '<label><input type="radio" name="fin_'+idx+'" class="fin-radio" data-idx="'+idx+'" value="capex"'+(isLeasing?'':' checked')+'> CAPEX</label>'
+          + '<label><input type="radio" name="fin_'+idx+'" class="fin-radio" data-idx="'+idx+'" value="leasing"'+(isLeasing?' checked':'')+'> Renting IT</label>'
+          + '</div>'
+          /* Schedule: start month + disbursement profile */
+          + '<div class="proj-schedule">'
+          + '<span>Inicio:</span>'
+          + '<select class="start-month-sel" data-idx="'+idx+'">'
+          + (function(){ var opts=""; for(var m=1;m<=12;m++) opts+='<option value="'+m+'"'+(prj.startMonth===m?' selected':'')+'>M'+m+'</option>'; return opts; })()
+          + '</select>'
+          + '<span>Desembolso:</span>'
+          + '<select class="disb-profile-sel" data-idx="'+idx+'">'
+          + '<option value="upfront"'+(prj.disbProfile==="upfront"?' selected':'')+'>Contado</option>'
+          + '<option value="milestones"'+(prj.disbProfile==="milestones"?' selected':'')+'>Hitos 30-40-30</option>'
+          + '<option value="scurve"'+(prj.disbProfile==="scurve"?' selected':'')+'>Curva S</option>'
+          + '</select>'
+          + '</div>'
+          /* Sliders */
           + '<div class="slider-row"><div class="slider-label"><span>Unidades / Sprints:</span><strong id="lblUnits_'+idx+'">'+prj.units+' uds</strong></div>'
           + '<input type="range" min="0" max="'+prj.maxUnits+'" step="1" value="'+prj.units+'" data-idx="'+idx+'" data-type="units"/></div>'
           + '<div class="slider-row"><div class="slider-label"><span>Coste unitario:</span><strong id="lblCost_'+idx+'">'+prj.unitCost+' k€</strong></div>'
@@ -640,11 +1664,61 @@
       var baseMonthlyCF = (prj.units * prj.ttvPerUnit * (1 - (p.riskFactor||0)) * (p.netMarginRate||0.12)) / 12;
       var g = p.growthRate||0, rm = Math.max(0, p.rampUpMonths||0);
       var monthlyOpex = capex * (p.opexRate||0) / 12;
-      var months = [-capex];
-      for (var m = 1; m <= prj.usefulLife; m++) {
-        var year = Math.floor((m - 1) / 12);
-        var ramp = rm > 0 ? Math.min(1, m / rm) : 1;
-        months.push(baseMonthlyCF * Math.pow(1 + g, year) * ramp - monthlyOpex);
+      var amortMonth = prj.usefulLife > 0 ? capex / prj.usefulLife : 0;
+      var taxShieldMonth = (p.taxShield && prj.financingType !== "leasing") ? amortMonth * this._taxShieldRate : 0;
+      var startM = Math.max(0, (prj.startMonth || 1) - 1);
+      var totalMonths = startM + prj.usefulLife;
+
+      /* Disbursement profile: how capex flows out in month 0..startM */
+      var disbMonths = startM + 1;
+      var disburse = [];
+      var disb = prj.disbProfile || "upfront";
+      if (disb === "milestones" && disbMonths >= 3) {
+        /* 30% at start, 40% at middle, 30% at end */
+        var dArr = new Array(disbMonths).fill(0);
+        dArr[0] = capex * 0.30;
+        dArr[Math.floor(disbMonths / 2)] = capex * 0.40;
+        dArr[disbMonths - 1] = capex * 0.30;
+        disburse = dArr;
+      } else if (disb === "scurve" && disbMonths >= 2) {
+        /* S-curve: sin² distribution */
+        var dArr2 = [];
+        var sTotal = 0;
+        for (var si = 0; si < disbMonths; si++) {
+          var sVal = Math.pow(Math.sin(Math.PI * (si + 0.5) / disbMonths), 2);
+          dArr2.push(sVal); sTotal += sVal;
+        }
+        disburse = dArr2.map(function(v){ return capex * v / sTotal; });
+      } else {
+        /* upfront: all in month 0 */
+        var dArr3 = new Array(disbMonths).fill(0);
+        dArr3[0] = capex;
+        disburse = dArr3;
+      }
+
+      var months = [];
+      /* Leasing: replace capex outflow with monthly lease payment */
+      var leaseMonthly = prj.financingType === "leasing" ? (capex * 1.20 / prj.usefulLife) : 0;
+
+      for (var m = 0; m <= totalMonths; m++) {
+        var capexOut = m < disburse.length ? disburse[m] : 0;
+        if (prj.financingType === "leasing") capexOut = 0;
+        if (m <= startM) {
+          months.push(-capexOut);
+        } else {
+          var opMonths = m - startM;
+          var mult;
+          if (this._forecastMethod === "base" || !this._forecastMethod) {
+            var year = Math.floor((opMonths - 1) / 12);
+            var ramp = rm > 0 ? Math.min(1, opMonths / rm) : 1;
+            mult = Math.pow(1 + g, year) * ramp;
+          } else {
+            var mults = this._forecastMultipliers(totalMonths - startM, rm, g, this._forecastMethod);
+            mult = mults[opMonths - 1] !== undefined ? mults[opMonths - 1] : mults[mults.length - 1];
+          }
+          var cf = baseMonthlyCF * mult - monthlyOpex + taxShieldMonth - leaseMonthly;
+          months.push(cf - capexOut);
+        }
       }
       return months;
     }
@@ -652,7 +1726,8 @@
       var monthly = this._buildMonthlyCfs(prj, params);
       var capex = prj.units * prj.unitCost;
       var years = Math.round(prj.usefulLife / 12);
-      var annual = [-capex];
+      var initialOutflow = (prj.financingType === "leasing") ? 0 : -capex;
+      var annual = [initialOutflow];
       for (var y = 0; y < years; y++) {
         var sum = 0;
         for (var mo = 1; mo <= 12; mo++) {
@@ -673,6 +1748,117 @@
       }
       return 0;
     }
+
+    _forecastMultipliers(nMonths, rampUpMonths, growthRate, method) {
+      var rm = Math.max(0, rampUpMonths || 0);
+      var g = growthRate || 0;
+      var mults = [];
+      var phi = 0.92;
+
+      /* base multiplier helper (ramp + annual growth) */
+      function baseMultAt(m) {
+        var year = Math.floor((m - 1) / 12);
+        var ramp = rm > 0 ? Math.min(1, m / rm) : 1;
+        return Math.pow(1 + g, year) * ramp;
+      }
+
+      if (method === "holt_winters") {
+        /* Additive Holt-Winters seeded from base ramp, alpha=0.3 beta=0.1 */
+        var alpha = 0.3, beta = 0.1;
+        var seedLen = Math.max(rm, 3);
+        var l = baseMultAt(1), b = (baseMultAt(2) - baseMultAt(1));
+        for (var i = 0; i < seedLen; i++) {
+          var obs = baseMultAt(i + 1);
+          var lPrev = l, bPrev = b;
+          l = alpha * obs + (1 - alpha) * (lPrev + bPrev);
+          b = beta * (l - lPrev) + (1 - beta) * bPrev;
+        }
+        for (var m = 0; m < nMonths; m++) {
+          mults.push(Math.min(1.5, Math.max(0, l + b)));
+          var obs2 = baseMultAt(m + 1);
+          var lPrev2 = l;
+          l = alpha * obs2 + (1 - alpha) * (lPrev2 + b);
+          b = beta * (l - lPrev2) + (1 - beta) * b;
+        }
+      } else if (method === "damped") {
+        for (var m2 = 0; m2 < nMonths; m2++) {
+          var ramp2 = rm > 0 ? Math.min(1, (m2 + 1) / rm) : 1;
+          var dampRate = g * Math.pow(phi, m2);
+          var year2 = Math.floor(m2 / 12);
+          var dampG = 0;
+          for (var k = 0; k <= year2; k++) dampG += g * Math.pow(phi, k);
+          mults.push(Math.min(1.4, Math.max(0, ramp2 * Math.pow(1 + dampG / Math.max(1, year2 + 1), year2))));
+        }
+      } else if (method === "wma") {
+        /* Warm up with base, then 3-period WMA */
+        var history = [baseMultAt(1), baseMultAt(2), baseMultAt(3)];
+        for (var m3 = 0; m3 < nMonths; m3++) {
+          var prev3 = history.slice(-3);
+          while (prev3.length < 3) prev3.unshift(prev3[0] || 0);
+          var wma = (prev3[0] * 1 + prev3[1] * 2 + prev3[2] * 3) / 6;
+          var out = Math.min(1.5, Math.max(0, wma));
+          mults.push(out);
+          history.push(out);
+        }
+      } else if (method === "arima_seas") {
+        for (var m4 = 0; m4 < nMonths; m4++) {
+          var base4 = baseMultAt(m4 + 1);
+          var seas = 1 + 0.12 * Math.sin(2 * Math.PI * (m4 - 2) / 12);
+          mults.push(Math.max(0, base4 * seas));
+        }
+      } else if (method === "log_sat") {
+        var target = 1.3, k = 0.15;
+        for (var m5 = 0; m5 < nMonths; m5++) {
+          var sat = target / (1 + Math.exp(-k * (m5 - rm - 12)));
+          mults.push(Math.max(0, sat));
+        }
+      } else if (method === "exp_aggr") {
+        for (var m6 = 0; m6 < nMonths; m6++) {
+          var ramp6 = rm > 0 ? Math.min(1, (m6 + 1) / rm) : 1;
+          var v6 = m6 < 24 ? ramp6 * Math.exp(g * 2 * (m6 + 1) / 12) : mults[23] + (m6 - 23) * g / 12;
+          mults.push(Math.min(2.0, Math.max(0, v6)));
+        }
+      } else if (method === "ensemble") {
+        var hw = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "holt_winters");
+        var da = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "damped");
+        var wm = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "wma");
+        var ar = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "arima_seas");
+        var ls = this._forecastMultipliers(nMonths, rampUpMonths, growthRate, "log_sat");
+        for (var me = 0; me < nMonths; me++) {
+          mults.push((hw[me] + da[me] + wm[me] + ar[me] + ls[me]) / 5);
+        }
+      } else {
+        for (var mb = 0; mb < nMonths; mb++) mults.push(baseMultAt(mb + 1));
+      }
+      return mults;
+    }
+
+    _calcForecastMAPE() {
+      if (this._forecastMethod === "base") { this._forecastMAPE = 0; this._updateMAPEBadge(); return; }
+      var nMonths = 24;
+      var rm = this._props.rampUpMonths || 0;
+      var g = this._props.growthRate || 0;
+      /* actuals = base multipliers for 24 months */
+      var actual = [];
+      for (var i = 0; i < nMonths; i++) {
+        var year = Math.floor(i / 12);
+        var ramp = rm > 0 ? Math.min(1, (i + 1) / rm) : 1;
+        actual.push(Math.pow(1 + g, year) * ramp);
+      }
+      var forecast = this._forecastMultipliers(nMonths, rm, g, this._forecastMethod);
+      var mapeSum = 0;
+      for (var j = 0; j < nMonths; j++) {
+        if (actual[j] > 0.001) mapeSum += Math.abs((actual[j] - forecast[j]) / actual[j]);
+      }
+      this._forecastMAPE = Math.round(mapeSum / nMonths * 1000) / 10;
+      this._updateMAPEBadge();
+    }
+
+    _updateMAPEBadge() {
+      var badge = this._shadowRoot.getElementById("mapeBadge");
+      if (!badge) return;
+      badge.textContent = this._forecastMAPE > 0 ? ("MAPE: " + this._forecastMAPE + "%") : "MAPE: Base";
+    }
     _recalculate() {
       var self = this;
       var dr = this._props.discountRate, target = this._props.paybackTarget;
@@ -681,15 +1867,20 @@
       var wTirNum = 0, wTirDen = 0;
 
       this._projects.forEach(function(prj, idx){
-        var capex = prj.units * prj.unitCost;
-        var amort = prj.usefulLife > 0 ? capex / prj.usefulLife : 0;
-        var ttv = prj.units * prj.ttvPerUnit;
-        var cfs = self._buildCfs(prj);
+        var isEnabled = prj.enabled !== false;
+        var card = self._shadowRoot.querySelector('[data-prjidx="'+idx+'"]');
+        if (card) card.classList.toggle("prj-disabled", !isEnabled);
+
+        var capex = isEnabled ? prj.units * prj.unitCost : 0;
+        var amort = (isEnabled && prj.usefulLife > 0) ? capex / prj.usefulLife : 0;
+        var ttv = isEnabled ? prj.units * prj.ttvPerUnit : 0;
+        var cfs = isEnabled ? self._buildCfs(prj) : [-0];
         var year1CF = cfs.length > 1 ? cfs[1] : 0;
         var payback = capex > 0 ? self._calcPaybackMonths(prj) : 0;
         var van = capex > 0 ? calcNPV(cfs, dr) : 0;
         var tir = (capex > 0 && year1CF > 0) ? calcIRR(cfs) : NaN;
         var opexAnn = capex * self._props.opexRate;
+        prj._tir = tir; prj._payback = payback; prj._van = van;
 
         totalCapex += capex; totalAmort += amort; totalTtv += ttv; totalVan += van; totalOpex += opexAnn;
         if (prj.buType === "physical") physicalCapex += capex; else digitalCapex += capex;
@@ -727,9 +1918,11 @@
         }
       });
 
-      var nm = totalTtv * this._props.netMarginRate * (1 - this._props.riskFactor);
+      var nmGross = totalTtv * this._props.netMarginRate * (1 - this._props.riskFactor);
+      var nm = nmGross - totalOpex;
       var wPayback = 0, wPaybackDen = 0;
       this._projects.forEach(function(prj) {
+        if (prj.enabled === false) return;
         var capex = prj.units * prj.unitCost;
         if (capex > 0) { var pb = self._calcPaybackMonths(prj); if (pb > 0) { wPayback += pb * capex; wPaybackDen += capex; } }
       });
@@ -746,14 +1939,17 @@
       this._shadowRoot.getElementById("mixSegD").style.width = digPct + "%";
       this._shadowRoot.getElementById("mixLblF").textContent = physPct + "% Físico";
       this._shadowRoot.getElementById("mixLblD").textContent = digPct + "% Digital";
-      this._shadowRoot.getElementById("kpiTCO").textContent = fmt(tcoAnn, 0) + " k€/a";
       this._shadowRoot.getElementById("kpiTCOsub").textContent = "Amort. " + fmt(totalAmort*12,0) + " + OPEX " + fmt(totalOpex,0) + " k€";
-      this._shadowRoot.getElementById("kpiTotalTtv").textContent = fmt(totalTtv) + " k€";
-      this._shadowRoot.getElementById("kpiMargenNeto").textContent = "Margen Neto (" + fmt(this._props.netMarginRate*100,0) + "%): " + fmt(nm,0) + " k€";
-      this._shadowRoot.getElementById("kpiAvgPayback").textContent = fmt(wPayback,1) + " meses";
-      this._shadowRoot.getElementById("kpiVanTotal").textContent = totalCapex > 0 ? (totalVan>=0?"+":"") + fmt(totalVan,0) + " k€" : "—";
+      this._animateKpi("kpiTotalCapex", totalCapex,  function(v){ return fmt(v)+" k€"; });
+      this._animateKpi("kpiTCO",        tcoAnn,      function(v){ return fmt(v,0)+" k€/a"; });
+      this._animateKpi("kpiTotalTtv",   totalTtv,    function(v){ return fmt(v)+" k€"; });
+      this._animateKpi("kpiAvgPayback", wPayback,    function(v){ return fmt(v,1)+" meses"; });
+      this._animateKpi("kpiVanTotal",   totalVan,    function(v){ return totalCapex>0?((v>=0?"+":"")+fmt(v,0)+" k€"):"—"; });
+      this._animateKpi("kpiTirTotal",   isNaN(wTir)?null:wTir*100, function(v){ return v===null?("—"):(fmt(v,1)+"%"); });
+      this._shadowRoot.getElementById("kpiMargenNeto").textContent = this._props.opexRate > 0
+        ? "Margen neto OPEX (" + fmt(this._props.netMarginRate*100,0) + "% − OPEX): " + fmt(nm,0) + " k€"
+        : "Margen Neto (" + fmt(this._props.netMarginRate*100,0) + "%): " + fmt(nm,0) + " k€";
       this._shadowRoot.getElementById("kpiVanSub").textContent   = "WACC " + fmt(dr*100,1) + "% · " + (totalVan>=0?"Creación de valor":"Destruye valor");
-      this._shadowRoot.getElementById("kpiTirTotal").textContent = !isNaN(wTir) ? fmt(wTir*100,1) + "%" : "—";
       this._shadowRoot.getElementById("kpiTirSub").textContent   = !isNaN(wTir) ? "Spread vs WACC: " + (wTir*100>=dr*100?"+":"") + fmt((wTir-dr)*100,1) + " pp" : "Calcula con unidades > 0";
 
       var cap = this._props.budgetCap || 1500, pct = (totalCapex/cap)*100;
@@ -761,67 +1957,464 @@
       var stxt = this._shadowRoot.getElementById("capStatusText");
       fill.style.width = Math.min(pct,100) + "%";
       fill.classList.remove("warn","over");
-      if (pct > 100) { fill.classList.add("over"); stxt.style.color="#bb0000"; stxt.textContent="EXCESO (+" + fmt(totalCapex-cap) + " k€ · " + pct.toFixed(1) + "%)"; }
-      else if (pct >= 90) { fill.classList.add("warn"); stxt.style.color="#d98200"; stxt.textContent="Cerca del límite (" + pct.toFixed(1) + "%)"; }
-      else { stxt.style.color="#107e3e"; stxt.textContent="Dentro de Presupuesto (" + pct.toFixed(1) + "%)"; }
+      if (pct > 100) { fill.classList.add("over"); stxt.style.color="#bb0000"; stxt.textContent="EXCESO (+" + fmt(totalCapex-cap) + " k€ · " + pct.toFixed(1) + "%)"; this._shadowRoot.getElementById("btnOptimize").style.display="inline-block"; }
+      else if (pct >= 90) { fill.classList.add("warn"); stxt.style.color="#d98200"; stxt.textContent="Cerca del límite (" + pct.toFixed(1) + "%)"; this._shadowRoot.getElementById("btnOptimize").style.display="none"; }
+      else { stxt.style.color="#107e3e"; stxt.textContent="Dentro de Presupuesto (" + pct.toFixed(1) + "%)"; this._shadowRoot.getElementById("btnOptimize").style.display="none"; }
 
       this._totals = { totalCapex, totalAmort, totalTtv, nm, totalVan, weightedTir:wTir, weightedPayback:wPayback, physicalCapex, digitalCapex, physPct, digPct, tcoAnn, totalOpex };
 
       var self2 = this;
-      var savedCount = this._scenarios.filter(function(s){ return s!==null; }).length;
-      this._shadowRoot.getElementById("kpiScenarios").textContent = savedCount > 0 ? SLOT_NAMES.filter(function(n,i){ return self2._scenarios[i]!==null; }).join(", ") : "—";
-      this._shadowRoot.getElementById("kpiScenarioSub").textContent = savedCount > 0 ? "Escenarios guardados · ver comparativa" : "Pulsa A / B / C para guardar";
+      var savedCount = this._scenarios.length;
+      this._shadowRoot.getElementById("kpiScenarios").textContent = savedCount > 0 ? savedCount.toString() : "—";
+      this._shadowRoot.getElementById("kpiScenarioSub").textContent = savedCount > 0 ? this._scenarios.map(function(s){return s.name;}).join(", ") : "Guarda un escenario para comparar";
 
       this._renderChart();
       this._renderCashFlowChart();
       this._renderPortfolioMatrix();
       this._renderPLBridge();
+      this._renderHeatmap();
+      this._renderRanking();
+      this._renderTornado();
+      this._renderGantt();
+      this._calcForecastMAPE();
+      this._runModelComparison();
       if (savedCount > 0) { this._shadowRoot.getElementById("scenarioPanel").style.display=""; this._renderScenarioComparison(); }
+      else { this._shadowRoot.getElementById("scenarioPanel").style.display="none"; }
+    }
+
+    /* ── v2.5.0 Ranking PI & EVA ── */
+    _renderRanking() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("rankingChart");
+      if (!svg) return;
+      var W=700, H=160, labelW=170, rightPad=20, barArea=W-labelW-rightPad-10;
+      var dr = this._props.discountRate;
+      var items = [];
+      this._projects.forEach(function(prj){
+        if (prj.enabled === false) return;
+        var capex = prj.units * prj.unitCost;
+        if (capex <= 0) return;
+        var cfs = self._buildCfs(prj);
+        var van = calcNPV(cfs, dr);
+        var tir = (cfs.length > 1 && cfs[1] > 0) ? calcIRR(cfs) : NaN;
+        var pi = van / capex;
+        var eva = !isNaN(tir) ? (tir - dr) * capex : NaN;
+        items.push({ name: prj.name, capex: capex, pi: pi, eva: eva, color: BU_COLORS[prj.bu] || "#555" });
+      });
+      items.sort(function(a,b){ return b.pi - a.pi; });
+      var rowH = items.length > 0 ? Math.min(36, Math.max(20, (H - 30) / items.length)) : 36;
+      var newH = 30 + items.length * rowH;
+      svg.setAttribute("viewBox", "0 0 "+W+" "+newH);
+      var maxAbsPI = Math.max.apply(null, items.map(function(x){ return Math.abs(x.pi); }).concat([0.5]));
+      var midX = labelW + barArea * maxAbsPI / (2 * maxAbsPI);
+      var defs = [
+        '<linearGradient id="rkPosGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#059669"/><stop offset="100%" stop-color="#34d399"/></linearGradient>',
+        '<linearGradient id="rkNegGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#f87171"/></linearGradient>'
+      ];
+      var parts = ['<defs>'+defs.join("")+'</defs>'];
+      parts.push('<text x="'+labelW+'" y="14" font-size="10" fill="#94a3b8" text-anchor="end" font-family="\'72\',sans-serif">PI = VAN/CAPEX</text>');
+      parts.push('<line x1="'+midX+'" y1="18" x2="'+midX+'" y2="'+(newH-5)+'" stroke="#cbd5e1" stroke-width="1"/>');
+      items.forEach(function(it, i){
+        var y = 24 + i * rowH;
+        var bw = Math.abs(it.pi) / (2*maxAbsPI) * barArea;
+        var bx = it.pi >= 0 ? midX : midX - bw;
+        var evaStr = !isNaN(it.eva) ? (it.eva >= 0 ? "+" : "") + fmt(it.eva, 0) + " k€ EVA" : "EVA N/D";
+        var barColor = it.pi >= 0 ? "#059669" : "#dc2626";
+        var gradId = it.pi >= 0 ? "rkPosGrad" : "rkNegGrad";
+        var barY = y + 3, barH2 = rowH - 8;
+        /* row separator */
+        if (i > 0) parts.push('<line x1="0" y1="'+y+'" x2="'+W+'" y2="'+y+'" stroke="#f1f5f9" stroke-width="0.75"/>');
+        /* shadow */
+        if (bw > 0) parts.push('<rect x="'+(bx+2).toFixed(1)+'" y="'+(barY+2)+'" width="'+bw.toFixed(1)+'" height="'+barH2+'" rx="3" fill="'+barColor+'" opacity="0.10"/>');
+        /* bar */
+        if (bw > 0) parts.push('<rect x="'+bx.toFixed(1)+'" y="'+barY+'" width="'+bw.toFixed(1)+'" height="'+barH2+'" fill="url(#'+gradId+')" rx="3"/>');
+        /* glass highlight */
+        if (bw > 4) parts.push('<rect x="'+(bx+2).toFixed(1)+'" y="'+(barY+1)+'" width="'+(bw-4).toFixed(1)+'" height="'+(barH2/3).toFixed(1)+'" rx="1" fill="white" opacity="0.20"/>');
+        /* end dot */
+        if (bw > 0) {
+          var dotX = it.pi >= 0 ? bx + bw : bx;
+          parts.push('<circle cx="'+dotX.toFixed(1)+'" cy="'+(barY+barH2/2)+'" r="3" fill="'+barColor+'" opacity="0.9"/>');
+        }
+        parts.push('<text x="'+(labelW-6)+'" y="'+(y+rowH/2)+'" font-size="10.5" fill="#1e3a5f" font-weight="600" text-anchor="end" dominant-baseline="middle" font-family="\'72\',sans-serif">'+it.name.substring(0,22)+'</text>');
+        parts.push('<text x="'+(bx+(it.pi>=0?bw+6:-6)).toFixed(1)+'" y="'+(y+rowH/2)+'" font-size="10" fill="'+barColor+'" font-weight="600" text-anchor="'+(it.pi>=0?"start":"end")+'" dominant-baseline="middle" font-family="\'72\',sans-serif">PI '+(it.pi>=0?"+":"")+it.pi.toFixed(2)+' · '+evaStr+'</text>');
+      });
+      if (items.length === 0) parts.push('<text x="350" y="80" font-size="13" fill="#aaa" text-anchor="middle">Sin proyectos activos</text>');
+      svg.innerHTML = parts.join("");
+    }
+
+    /* ── v2.5.0 Tornado Chart ── */
+    _renderTornado() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("tornadoChart");
+      if (!svg) return;
+      var W=700, H=200;
+      var dr = this._props.discountRate;
+      var baseVan = 0;
+      this._projects.forEach(function(prj){
+        if (prj.enabled === false) return;
+        var cfs = self._buildCfs(prj);
+        baseVan += calcNPV(cfs, dr);
+      });
+      var params = [
+        { key:"netMarginRate",  label:"Margen neto",  base:this._props.netMarginRate,  delta:0.1 },
+        { key:"discountRate",   label:"WACC",          base:this._props.discountRate,   delta:0.1 },
+        { key:"riskFactor",     label:"Factor riesgo", base:this._props.riskFactor,     delta:0.1 },
+        { key:"growthRate",     label:"Crec. TTV",     base:this._props.growthRate,     delta:0.1 },
+        { key:"opexRate",       label:"OPEX rate",     base:this._props.opexRate,       delta:0.1 }
+      ];
+      var impacts = params.map(function(par){
+        var pHigh = Object.assign({}, self._props);
+        var pLow  = Object.assign({}, self._props);
+        pHigh[par.key] = par.base * 1.1 + (par.base === 0 ? 0.01 : 0);
+        pLow[par.key]  = par.base * 0.9;
+        var vanHigh = 0, vanLow = 0;
+        self._projects.forEach(function(prj){
+          if (prj.enabled === false) return;
+          vanHigh += calcNPV(self._buildCfs(prj, pHigh), pHigh.discountRate);
+          vanLow  += calcNPV(self._buildCfs(prj, pLow),  pLow.discountRate);
+        });
+        return { label: par.label, low: vanLow, high: vanHigh, spread: Math.abs(vanHigh - vanLow) };
+      });
+      impacts.sort(function(a,b){ return b.spread - a.spread; });
+      var rowH = Math.min(32, (H - 40) / impacts.length);
+      var labelW = 130, rightPad = 80, barArea = W - labelW - rightPad;
+      var allVals = impacts.reduce(function(a,x){ return a.concat([x.low, x.high]); }, [baseVan]);
+      var minV = Math.min.apply(null, allVals), maxV = Math.max.apply(null, allVals);
+      var range = maxV - minV || 1;
+      var toX = function(v){ return labelW + (v - minV) / range * barArea; };
+      var baseX = toX(baseVan);
+      var defs = [
+        '<linearGradient id="tornPosGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1a56db"/><stop offset="100%" stop-color="#60a5fa"/></linearGradient>',
+        '<linearGradient id="tornNegGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#f87171"/></linearGradient>'
+      ];
+      var parts = ['<defs>'+defs.join("")+'</defs>'];
+      /* chart background */
+      parts.push('<rect x="'+labelW+'" y="10" width="'+(barArea+rightPad-20)+'" height="'+(H-20)+'" rx="4" fill="#fafbfd" opacity="0.65"/>');
+      /* base line */
+      parts.push('<line x1="'+baseX.toFixed(1)+'" y1="10" x2="'+baseX.toFixed(1)+'" y2="'+(H-5)+'" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3"/>');
+      /* diamond at top of base line */
+      parts.push('<text x="'+baseX.toFixed(1)+'" y="9" font-size="11" fill="#475569" text-anchor="middle" dominant-baseline="auto">&#9830;</text>');
+      impacts.forEach(function(it, i){
+        var y = 20 + i * rowH;
+        var x1 = toX(Math.min(it.low, it.high));
+        var x2 = toX(Math.max(it.low, it.high));
+        var bw = x2 - x1;
+        var isNeg = it.high < it.low;
+        var gradId = isNeg ? "tornNegGrad" : "tornPosGrad";
+        var barColor = isNeg ? "#dc2626" : "#1a56db";
+        var barY = y + 2, barH2 = rowH - 5;
+        /* shadow */
+        parts.push('<rect x="'+(x1+2).toFixed(1)+'" y="'+(barY+2)+'" width="'+bw.toFixed(1)+'" height="'+barH2+'" rx="3" fill="'+barColor+'" opacity="0.10"/>');
+        /* bar */
+        parts.push('<rect x="'+x1.toFixed(1)+'" y="'+barY+'" width="'+bw.toFixed(1)+'" height="'+barH2+'" fill="url(#'+gradId+')" rx="3"/>');
+        /* glass highlight */
+        if (bw > 4) parts.push('<rect x="'+(x1+2).toFixed(1)+'" y="'+(barY+1)+'" width="'+(bw-4).toFixed(1)+'" height="'+(barH2/3).toFixed(1)+'" rx="1" fill="white" opacity="0.20"/>');
+        parts.push('<text x="'+(labelW-6)+'" y="'+(y+rowH/2)+'" font-size="10.5" fill="#3d4f61" text-anchor="end" dominant-baseline="middle" font-family="\'72\',sans-serif">'+it.label+'</text>');
+        parts.push('<text x="'+(x2+5)+'" y="'+(y+rowH/2)+'" font-size="9.5" fill="'+barColor+'" font-weight="600" dominant-baseline="middle" font-family="\'72\',sans-serif">±'+fmt(it.spread,0)+' k€</text>');
+      });
+      svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+      svg.innerHTML = parts.join("");
+    }
+
+    /* ── v2.5.0 Monte Carlo ── */
+    _runMonteCarlo() {
+      var self = this;
+      var iterInput = this._shadowRoot.getElementById("mcIterInput");
+      var N = iterInput ? Math.min(10000, Math.max(100, Number(iterInput.value) || 1000)) : 1000;
+      var dr = this._props.discountRate;
+      var sigmas = {
+        pesimista: { nm: 0.20, rf: 0.15, gr: 0.08 },
+        base:      { nm: 0.12, rf: 0.10, gr: 0.05 },
+        optimista: { nm: 0.07, rf: 0.05, gr: 0.03 }
+      };
+      var sig = sigmas[this._mcProfile] || sigmas.base;
+      var results = [];
+      for (var iter = 0; iter < N; iter++) {
+        var pSample = Object.assign({}, self._props);
+        pSample.netMarginRate = Math.max(0.01, self._props.netMarginRate * (1 + randNorm() * sig.nm));
+        pSample.riskFactor    = Math.max(0,    self._props.riskFactor    + randNorm() * sig.rf);
+        pSample.growthRate    = self._props.growthRate + randNorm() * sig.gr;
+        var vanTotal = 0;
+        self._projects.forEach(function(prj){
+          if (prj.enabled === false) return;
+          var cfs = self._buildCfs(prj, pSample);
+          vanTotal += calcNPV(cfs, dr);
+        });
+        results.push(vanTotal);
+      }
+      results.sort(function(a,b){ return a-b; });
+      var p10 = results[Math.floor(N*0.10)];
+      var p50 = results[Math.floor(N*0.50)];
+      var p90 = results[Math.floor(N*0.90)];
+      var pPos = results.filter(function(v){ return v > 0; }).length / N;
+      this._mcP10 = p10; this._mcP50 = p50; this._mcP90 = p90; this._mcProbPos = pPos;
+      this._renderMcHistogram(results, p10, p50, p90, N);
+      var pEl = this._shadowRoot.getElementById("mcPercentiles");
+      if (pEl) pEl.innerHTML = '<span>P10: <span style="color:#e53935;">'+fmt(p10,0)+' k€</span></span>'
+        + '<span>P50: <span style="color:#14488a;">'+fmt(p50,0)+' k€</span></span>'
+        + '<span>P90: <span style="color:#107e3e;">'+fmt(p90,0)+' k€</span></span>'
+        + '<span>P(VAN &gt; 0): <span style="font-weight:700;">'+fmt(pPos*100,1)+'%</span></span>';
+      var chips = this._shadowRoot.getElementById("mcKpiChips");
+      if (chips) chips.innerHTML = '<span class="mc-kpi-chip p10">P10: '+fmt(p10,0)+' k€</span>'
+        + '<span class="mc-kpi-chip p50">P50: '+fmt(p50,0)+' k€</span>'
+        + '<span class="mc-kpi-chip p90">P90: '+fmt(p90,0)+' k€</span>'
+        + '<span class="mc-kpi-chip ppos">P(VAN&gt;0): '+fmt(pPos*100,1)+'%</span>';
+    }
+    _renderMcHistogram(results, p10, p50, p90, N) {
+      var svg = this._shadowRoot.getElementById("montecarloChart");
+      if (!svg) return;
+      var W=700, H=160, bins=40, padL=50, padR=20, padT=15, padB=30;
+      var minV = results[0], maxV = results[results.length-1];
+      var binW = (maxV - minV) / bins || 1;
+      var counts = new Array(bins).fill(0);
+      results.forEach(function(v){ var b = Math.min(bins-1, Math.floor((v-minV)/binW)); counts[b]++; });
+      var maxCount = Math.max.apply(null, counts);
+      var chartW = W - padL - padR, chartH = H - padT - padB;
+      var bw = chartW / bins;
+      var defs = [], parts = [];
+      /* gradient defs */
+      defs.push('<linearGradient id="mcPosG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient>');
+      defs.push('<linearGradient id="mcNegG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>');
+      parts.push('<defs>'+defs.join("")+'</defs>');
+      counts.forEach(function(c, i){
+        var x = padL + i * bw;
+        var bh = c / maxCount * chartH;
+        var y = padT + chartH - bh;
+        var v = minV + (i + 0.5) * binW;
+        var gradId = v < 0 ? "mcNegG" : "mcPosG";
+        parts.push('<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+(bw-0.8).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="url(#'+gradId+')" rx="1.5"/>');
+      });
+      var xLabel = function(v){ return padL + (v-minV)/(maxV-minV)*chartW; };
+      [[p10,"#ef4444","P10"],[p50,"#22c55e","P50"],[p90,"#3b82f6","P90"]].forEach(function(arr){
+        var xp = xLabel(arr[0]), col = arr[1], lbl = arr[2];
+        /* label background */
+        parts.push('<rect x="'+(xp-14).toFixed(1)+'" y="'+(padT-13)+'" width="28" height="12" rx="4" fill="'+col+'" opacity="0.9"/>');
+        parts.push('<line x1="'+xp.toFixed(1)+'" y1="'+padT+'" x2="'+xp.toFixed(1)+'" y2="'+(H-padB)+'" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="4,2"/>');
+        parts.push('<text x="'+xp.toFixed(1)+'" y="'+(padT-3)+'" font-size="8.5" fill="white" font-weight="700" text-anchor="middle" font-family="\'72\',sans-serif">'+lbl+'</text>');
+      });
+      var zeroX = xLabel(0);
+      if (zeroX >= padL && zeroX <= padL+chartW) {
+        parts.push('<line x1="'+zeroX.toFixed(1)+'" y1="'+padT+'" x2="'+zeroX.toFixed(1)+'" y2="'+(H-padB)+'" stroke="#64748b" stroke-width="1.2"/>');
+        parts.push('<text x="'+zeroX.toFixed(1)+'" y="'+(H-padB+10)+'" font-size="8" fill="#64748b" text-anchor="middle" font-family="\'72\',sans-serif">0</text>');
+      }
+      parts.push('<text x="'+(padL+chartW/2)+'" y="'+(H-2)+'" font-size="9" fill="#94a3b8" text-anchor="middle" font-family="\'72\',sans-serif">VAN Portfolio (k€) · '+(N||1000)+' iteraciones Box-Muller</text>');
+      svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+      svg.innerHTML = parts.join("");
+    }
+
+    /* ── v2.8.1 Gantt rediseñado ── */
+    _renderGantt() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("ganttChart");
+      if (!svg) return;
+      var W=700, padL=180, padR=20, padT=44, rowH=30, barH=18;
+      var active = this._projects.filter(function(p){ return p.enabled !== false && p.units > 0; });
+      var H = padT + active.length * rowH + 22;
+      var maxEnd = 0;
+      active.forEach(function(prj){
+        var end = (prj.startMonth || 1) - 1 + (prj.usefulLife || 60);
+        if (end > maxEnd) maxEnd = end;
+      });
+      maxEnd = Math.max(maxEnd, 24);
+      var barAreaW = W - padL - padR;
+      var toX = function(m){ return padL + m / maxEnd * barAreaW; };
+
+      var parts = [], ganttDefs = [];
+
+      /* Amortización acumulada (polyline en banda superior y=[8,28]) */
+      var amortTopY = 8, amortH = 22;
+      var totalCapex = 0;
+      active.forEach(function(ap){ totalCapex += ap.units * ap.unitCost; });
+      if (totalCapex <= 0) totalCapex = 1;
+      var amorPts = [];
+      for (var am = 0; am <= maxEnd; am += Math.max(1, Math.round(maxEnd/40))) {
+        var amortAcc = 0;
+        active.forEach(function(ap){
+          var sm2 = (ap.startMonth || 1) - 1;
+          var elapsed = Math.max(0, am - sm2);
+          var monthly = (ap.units * ap.unitCost) / (ap.usefulLife || 60);
+          amortAcc += Math.min(elapsed, ap.usefulLife || 60) * monthly;
+        });
+        var xAm = toX(am);
+        var yAm = amortTopY + (1 - Math.min(1, amortAcc / totalCapex)) * amortH;
+        amorPts.push(xAm.toFixed(1)+","+yAm.toFixed(1));
+      }
+      parts.push('<text x="'+(padL-6)+'" y="'+(amortTopY+amortH/2+3)+'" font-size="8" fill="#94a3b8" text-anchor="end">Amort.</text>');
+      parts.push('<polyline points="'+amorPts.join(" ")+'" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.75"/>');
+
+      /* Grid lines + axis labels */
+      for (var gm = 0; gm <= maxEnd; gm += 6) {
+        var gx = toX(gm);
+        parts.push('<line x1="'+gx.toFixed(1)+'" y1="'+padT+'" x2="'+gx.toFixed(1)+'" y2="'+(H-10)+'" stroke="#e8ecf0" stroke-width="0.7"/>');
+        parts.push('<text x="'+gx.toFixed(1)+'" y="'+(H-2)+'" font-size="8" fill="#aaa" text-anchor="middle">M'+gm+'</text>');
+      }
+
+      /* Bars per project */
+      active.forEach(function(prj, i){
+        var yRow = padT + i * rowH;
+        var yBar = yRow + (rowH - barH) / 2;
+        var sm   = (prj.startMonth || 1) - 1;
+        var lifeM = prj.usefulLife || 60;
+        var rampM = Math.max(0, self._props.rampUpMonths || 0);
+        var paybackM = prj._payback || 0;
+        var disbLabel = prj.disbProfile === "milestones" ? "Hitos" : prj.disbProfile === "scurve" ? "Curva S" : "Contado";
+        var col  = BU_COLORS[prj.bu] || "#555";
+
+        var xStart   = toX(sm);
+        var xLifeEnd = toX(sm + lifeM);
+        var xRampEnd = rampM > 0 ? toX(Math.min(sm + rampM, sm + lifeM)) : xStart;
+        var xPayback = (paybackM > 0 && paybackM <= lifeM) ? toX(sm + paybackM) : -1;
+
+        /* Full life bar — BU color with gradient */
+        var ganttGradId = "ganttG_" + i;
+        var colLight = lightenColor(col, 40);
+        ganttDefs.push('<linearGradient id="'+ganttGradId+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="'+col+'"/><stop offset="100%" stop-color="'+colLight+'" stop-opacity="0.9"/></linearGradient>');
+        /* shadow */
+        parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+(yBar+2).toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="'+col+'" opacity="0.12"/>');
+        /* main bar */
+        parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+yBar.toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="url(#'+ganttGradId+')" opacity="0.78"/>');
+        /* glass highlight */
+        parts.push('<rect x="'+(xStart+2).toFixed(1)+'" y="'+(yBar+1).toFixed(1)+'" width="'+(Math.max(0,xLifeEnd-xStart-4)).toFixed(1)+'" height="'+(barH*0.42).toFixed(1)+'" rx="2" fill="white" opacity="0.20"/>');
+
+        /* Ramp overlay — amber gradient */
+        if (rampM > 0 && xRampEnd > xStart) {
+          parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+yBar.toFixed(1)+'" width="'+(xRampEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="#ffa726" opacity="0.78"/>');
+          parts.push('<rect x="'+(xStart+2).toFixed(1)+'" y="'+(yBar+1).toFixed(1)+'" width="'+(Math.max(0,xRampEnd-xStart-4)).toFixed(1)+'" height="'+(barH*0.42).toFixed(1)+'" rx="2" fill="white" opacity="0.20"/>');
+        }
+
+        /* Payback marker */
+        if (xPayback > 0) {
+          var pbOk = paybackM <= (self._props.paybackTarget || 18);
+          var pbCol = pbOk ? "#107e3e" : "#e53935";
+          parts.push('<line x1="'+xPayback.toFixed(1)+'" y1="'+(yBar-3)+'" x2="'+xPayback.toFixed(1)+'" y2="'+(yBar+barH+3)+'" stroke="'+pbCol+'" stroke-width="2.5" stroke-dasharray="3,2"/>');
+          /* payback badge */
+          parts.push('<rect x="'+(xPayback-11).toFixed(1)+'" y="'+(yBar-14).toFixed(1)+'" width="22" height="11" rx="4" fill="'+pbCol+'" opacity="0.9"/>');
+          parts.push('<text x="'+xPayback.toFixed(1)+'" y="'+(yBar-5).toFixed(1)+'" font-size="8.5" fill="white" font-weight="700" text-anchor="middle" font-family="sans-serif">M'+Math.round(paybackM)+'</text>');
+        }
+
+        /* Start dot */
+        parts.push('<circle cx="'+xStart.toFixed(1)+'" cy="'+(yBar+barH/2)+'" r="4.5" fill="'+col+'" stroke="white" stroke-width="1.5" opacity="0.95"/>');
+
+        /* Disb label inside bar */
+        parts.push('<text x="'+(xStart+12)+'" y="'+(yBar+barH/2+4)+'" font-size="9" fill="#fff" font-family="sans-serif" font-weight="600">'+disbLabel+'</text>');
+
+        /* Row label */
+        parts.push('<text x="'+(padL-8)+'" y="'+(yBar+barH/2+4)+'" font-size="10" fill="'+self._tc("#3d4f61","#cbd5e1")+'" text-anchor="end" font-family="sans-serif">'+prj.name.substring(0,24)+'</text>');
+      });
+
+      if (active.length === 0) {
+        parts.push('<text x="350" y="80" font-size="13" fill="#aaa" text-anchor="middle">Sin proyectos activos</text>');
+      }
+
+      svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+      svg.innerHTML = '<defs>'+ganttDefs.join("")+'</defs>'+parts.join("");
     }
 
     /* ── CAPEX bar chart ── */
     _renderChart() {
+      var self = this;
       var svg = this._shadowRoot.getElementById("capexChart");
-      var W=700,H=192,labelW=188,rightPad=82,barArea=W-labelW-rightPad;
-      var barH=22,rowH=44,topPad=6;
-      var hasA = !!this._scenarios[0];
-      var capB = this._projects.map(function(p){ return p.units*p.unitCost; });
-      var capA = hasA ? this._scenarios[0].projects.map(function(p){ return p.units*p.unitCost; }) : [];
+      var W=700,labelW=188,rightPad=82,barArea=W-labelW-rightPad;
+      var barH=20,rowH=40,topPad=5;
+      var H = topPad + this._projects.length * rowH + 20;
+      var hasA = !!this._scenarios.filter(function(s){ return s.active !== false; })[0];
+      var firstActiveScen = this._scenarios.filter(function(s){ return s.active !== false; })[0];
+      var capB = this._projects.map(function(p){ return p.enabled !== false ? p.units*p.unitCost : 0; });
+      var capA = hasA ? firstActiveScen.projects.map(function(p){ return p.units*p.unitCost; }) : [];
       var maxVal = Math.max.apply(null, capB.concat(capA).concat([100]));
+      var totalCapex = capB.reduce(function(a,v){ return a+v; }, 0);
       var defs = [], out = [];
       var buSeen = {};
       this._projects.forEach(function(prj) {
         if (!buSeen[prj.bu]) {
           buSeen[prj.bu] = true;
           var c = BU_COLORS[prj.bu] || "#555";
-          defs.push('<linearGradient id="barGrad_'+prj.bu+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="'+c+'" stop-opacity="1"/><stop offset="100%" stop-color="'+c+'" stop-opacity="0.78"/></linearGradient>');
+          var cLight = lightenColor(c, 35);
+          defs.push('<linearGradient id="barGrad_'+prj.bu+'" x1="0" y1="0" x2="1" y2="0">'
+            +'<stop offset="0%" stop-color="'+c+'" stop-opacity="1"/>'
+            +'<stop offset="55%" stop-color="'+c+'" stop-opacity="0.88"/>'
+            +'<stop offset="100%" stop-color="'+cLight+'" stop-opacity="0.95"/>'
+            +'</linearGradient>');
         }
       });
+      /* chart background */
+      defs.push('<linearGradient id="capexChartBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#eef2f8"/></linearGradient>');
+      out.push('<rect x="'+labelW+'" y="0" width="'+barArea+'" height="'+H+'" rx="4" fill="url(#capexChartBg)" opacity="0.45"/>');
+      /* vertical grid lines at 25%, 50%, 75% */
+      [0.25, 0.5, 0.75].forEach(function(pct){
+        var gx = labelW + pct * barArea;
+        out.push('<line x1="'+gx.toFixed(1)+'" y1="0" x2="'+gx.toFixed(1)+'" y2="'+H+'" stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="2,3"/>');
+      });
+      /* Tooltip group for CAPEX bars */
+      var tipBg = self._tc("white","#1e293b"), tipBorder = self._tc("#c8d5df","#334155");
+      out.push('<g id="capexTip" visibility="hidden" pointer-events="none" transform="translate(0,0)">'
+        +'<rect id="capexTipBg" x="0" y="0" width="170" height="52" rx="5" fill="'+tipBg+'" stroke="'+tipBorder+'" stroke-width="0.75" opacity="0.96"/>'
+        +'<text id="capexTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="'+self._tc("#0a2e5c","#e2e8f0")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipVal" x="8" y="26" font-size="9" fill="'+self._tc("#3b4a5c","#94a3b8")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipPct" x="8" y="38" font-size="9" fill="'+self._tc("#6b7c8d","#64748b")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="capexTipDiff" x="8" y="50" font-size="9" fill="'+self._tc("#6b7c8d","#64748b")+'" font-family="\'72\',sans-serif"> </text>'
+        +'</g>');
       this._projects.forEach(function(prj,idx){
         var y=topPad+idx*rowH, color=BU_COLORS[prj.bu]||"#555";
         var wB=(capB[idx]/maxVal)*barArea, wA=hasA?(capA[idx]/maxVal)*barArea:0;
         var shortName = prj.name.length>28?prj.name.substring(0,26)+"…":prj.name;
-        out.push('<text x="'+(labelW-7)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="11" fill="#222b35" font-family="\'72\',sans-serif">'+shortName+'</text>');
+        /* row separator */
+        if (idx > 0) out.push('<line x1="0" y1="'+y+'" x2="'+W+'" y2="'+y+'" stroke="#eef2f8" stroke-width="0.5"/>');
+        out.push('<text x="'+(labelW-7)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="11" fill="'+self._tc("#222b35","#e2e8f0")+'" font-family="\'72\',sans-serif">'+shortName+'</text>');
         out.push('<rect x="0" y="'+(y+3)+'" width="34" height="16" rx="8" fill="'+color+'" opacity="0.15"/>');
         out.push('<text x="17" y="'+(y+14)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-weight="700">'+prj.bu+'</text>');
-        out.push('<rect x="'+labelW+'" y="'+y+'" width="'+barArea+'" height="'+barH+'" rx="3" fill="#f0f4f8"/>');
+        out.push('<rect x="'+labelW+'" y="'+y+'" width="'+barArea+'" height="'+barH+'" rx="3" fill="'+self._tc("#f0f4f8","#334155")+'"/>');
         if (hasA && wA>0) out.push('<rect x="'+labelW+'" y="'+(y+2)+'" width="'+wA+'" height="'+(barH-4)+'" rx="2" fill="'+color+'" opacity="0.2"/>');
-        if (wB>0) out.push('<rect x="'+labelW+'" y="'+y+'" width="'+wB.toFixed(1)+'" height="'+barH+'" rx="3" fill="url(#barGrad_'+prj.bu+')"/>');
-        out.push('<text x="'+(labelW+wB+6)+'" y="'+(y+barH/2+4)+'" font-size="11" fill="#0a2e5c" font-weight="700">'+fmt(capB[idx])+' k€</text>');
+        if (wB>0) {
+          /* shadow */
+          out.push('<rect x="'+(labelW+2)+'" y="'+(y+2)+'" width="'+wB.toFixed(1)+'" height="'+barH+'" rx="3" fill="'+color+'" opacity="0.08"/>');
+          /* main bar with animation */
+          out.push('<rect x="'+labelW+'" y="'+y+'" width="'+wB.toFixed(1)+'" height="'+barH+'" rx="3" fill="url(#barGrad_'+prj.bu+')">'
+            +'<animate attributeName="width" from="0" to="'+wB.toFixed(1)+'" dur="0.38s" begin="'+(idx*0.07).toFixed(2)+'s" calcMode="spline" keySplines="0.4 0 0.2 1" fill="freeze"/>'
+            +'</rect>');
+          /* glass highlight */
+          if (wB > 6) out.push('<rect x="'+(labelW+2)+'" y="'+(y+1)+'" width="'+(wB-4).toFixed(1)+'" height="'+(barH/3).toFixed(1)+'" rx="1" fill="white" opacity="0.18"/>');
+          /* end dot */
+          out.push('<circle cx="'+(labelW+wB).toFixed(1)+'" cy="'+(y+barH/2)+'" r="4" fill="'+color+'" opacity="0.9" stroke="white" stroke-width="1"/>');
+        }
+        out.push('<text x="'+(labelW+wB+10)+'" y="'+(y+barH/2+4)+'" font-size="11" fill="'+color+'" font-weight="600" font-family="\'72\',sans-serif">'+fmt(capB[idx])+' k€</text>');
         if (hasA) {
           var diff=capB[idx]-capA[idx];
           if (diff!==0) { var dc=diff>0?"#bb0000":"#107e3e"; out.push('<text x="'+(W-4)+'" y="'+(y+barH/2+4)+'" text-anchor="end" font-size="10" fill="'+dc+'">'+(diff>0?"+":"")+fmt(diff)+'</text>'); }
         }
+        /* Hover zone per row */
+        out.push('<rect class="capex-hover-row" data-idx="'+idx+'" x="0" y="'+y+'" width="'+W+'" height="'+rowH+'" fill="transparent" cursor="crosshair" style="pointer-events:all;"/>');
       });
-      var legY=H-10;
+      var legY=H-9;
       out.push('<rect x="'+labelW+'" y="'+(legY-10)+'" width="13" height="10" rx="2" fill="url(#barGrad_BU1)"/>');
-      out.push('<text x="'+(labelW+17)+'" y="'+legY+'" font-size="10" fill="#444">Simulación actual</text>');
+      out.push('<text x="'+(labelW+17)+'" y="'+legY+'" font-size="10" fill="'+self._tc("#444","#94a3b8")+'">Simulación actual</text>');
       if (hasA) {
+        var scenLabel = firstActiveScen.name;
         out.push('<rect x="'+(labelW+120)+'" y="'+(legY-7)+'" width="13" height="6" rx="2" fill="#aaa" opacity="0.6"/>');
-        out.push('<text x="'+(labelW+137)+'" y="'+legY+'" font-size="10" fill="#444">Escenario A</text>');
+        out.push('<text x="'+(labelW+137)+'" y="'+legY+'" font-size="10" fill="'+self._tc("#444","#94a3b8")+'">'+scenLabel+'</text>');
       }
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
-      this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = Esc. A · Columna derecha = Δ vs A" : "";
+      this._shadowRoot.getElementById("chartSubtitle").textContent = hasA ? "Barras difuminadas = "+firstActiveScen.name+" · Columna derecha = Δ vs "+firstActiveScen.name : "";
+
+      /* Dynamic CAPEX legend by BU */
+      var capexLegend = this._shadowRoot.getElementById("capexLegend");
+      if (capexLegend) {
+        var legendItems = [];
+        var buSeen2 = {};
+        this._projects.forEach(function(prj){
+          if (!buSeen2[prj.bu]) {
+            buSeen2[prj.bu] = true;
+            var c = BU_COLORS[prj.bu] || "#555";
+            legendItems.push('<span class="legend-item" style="margin-right:14px;"><span class="legend-dot" style="background:' + c + '"></span>' + prj.bu + ' ' + prj.buName + '</span>');
+          }
+        });
+        capexLegend.innerHTML = legendItems.join("");
+      }
+
+      /* Store for tooltip */
+      var self = this;
+      var capexData = { projects: this._projects, capB: capB, capA: capA, hasA: hasA, totalCapex: totalCapex, labelW: labelW, rowH: rowH, topPad: topPad, W: W, H: H };
+      this._attachCapexMouseEvents(capexData);
     }
 
     /* ── Cash flow curves chart ── */
@@ -829,11 +2422,13 @@
       var self = this;
       var svg = this._shadowRoot.getElementById("cfChart");
       if (!svg) return;
-      var W=700,H=210,padL=62,padR=18,padT=14,padB=36;
+      var W=700,H=185,padL=62,padR=18,padT=14,padB=32;
       var cW=W-padL-padR, cH=H-padT-padB;
-      var maxMonths = Math.max.apply(null, this._projects.map(function(p){ return p.usefulLife; }).concat([12]));
+      var maxMonthsFull = Math.max.apply(null, this._projects.filter(function(p){ return p.enabled !== false; }).map(function(p){ return p.usefulLife; }).concat([12]));
+      var maxMonths = Math.min(maxMonthsFull, this._cfRange || 60);
 
       var projectCurves = this._projects.map(function(prj){
+        if (prj.enabled === false) return null;
         var capex = prj.units * prj.unitCost;
         if (capex === 0) return null;
         var monthly = self._buildMonthlyCfs(prj);
@@ -864,13 +2459,36 @@
       }
 
       if (projectCurves.length === 0) {
-        svg.innerHTML = '<text x="350" y="105" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos — ajusta los sliders a valores > 0</text>';
+        svg.innerHTML = '<text x="350" y="92" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos — ajusta los sliders a valores > 0</text>';
         return;
       }
 
       var allVals = [];
       projectCurves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); });
       scenACurves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); });
+      /* Include projection extremes in Y range */
+      this._projections.forEach(function(proj){
+        projectCurves.forEach(function(d){
+          var projPrj = JSON.parse(JSON.stringify(d.prj));
+          projPrj.ttvPerUnit = projPrj.ttvPerUnit * proj.ttvMult;
+          var pMonthly = self._buildMonthlyCfs(projPrj);
+          var pPts = [pMonthly[0]];
+          for (var m=1; m<=maxMonths; m++) pPts.push(pPts[pPts.length-1]+(m<pMonthly.length?pMonthly[m]:0));
+          pPts.forEach(function(v){ allVals.push(v); });
+        });
+      });
+      /* Include portfolio total and amortization ranges if toggled on */
+      if (this._cfShowPortfolio) {
+        for (var pv=0; pv<=maxMonths; pv++) {
+          var pvSum=0; projectCurves.forEach(function(d){ pvSum+=(d.pts[pv]!==undefined?d.pts[pv]:d.pts[d.pts.length-1]); });
+          allVals.push(pvSum);
+        }
+      }
+      if (this._cfShowAmort) {
+        var tcfA = projectCurves.reduce(function(a,d){ return a+d.capex; }, 0);
+        var tuA  = Math.max.apply(null, projectCurves.map(function(d){ return d.prj.usefulLife; }).concat([maxMonths]));
+        allVals.push(-(maxMonths * (tuA>0 ? tcfA/tuA : 0)));
+      }
       var yMin=Math.min.apply(null,allVals.concat([0])), yMax=Math.max.apply(null,allVals.concat([0]));
       var yRange=(yMax-yMin)||1;
       yMin-=yRange*0.07; yMax+=yRange*0.07; yRange=yMax-yMin;
@@ -884,15 +2502,24 @@
 
       var defs = [], out = [];
 
-      /* Gradient defs per project */
+      /* Background + zone bands */
+      defs.push('<linearGradient id="cfBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fafbfd"/><stop offset="100%" stop-color="#f1f5fa"/></linearGradient>');
+      out.push('<rect x="'+padL+'" y="'+padT+'" width="'+cW+'" height="'+cH+'" fill="url(#cfBg)" rx="2"/>');
+      /* positive zone (green tint) and negative zone (red tint) */
+      var yZero = yP(0);
+      if (yZero > padT) out.push('<rect x="'+padL+'" y="'+padT+'" width="'+cW+'" height="'+(yZero-padT).toFixed(1)+'" fill="#f0fdf4" opacity="0.30"/>');
+      if (yZero < padT+cH) out.push('<rect x="'+padL+'" y="'+yZero.toFixed(1)+'" width="'+cW+'" height="'+(padT+cH-yZero).toFixed(1)+'" fill="#fff5f5" opacity="0.25"/>');
+
+      /* Gradient defs per project — 4-stop richer gradient */
       projectCurves.forEach(function(d, di) {
         var color = BU_COLORS[d.prj.bu] || "#555";
         defs.push('<linearGradient id="cfGrad'+di+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+cH)+'">'
-          +'<stop offset="0%" stop-color="'+color+'" stop-opacity="0.30"/>'
-          +'<stop offset="70%" stop-color="'+color+'" stop-opacity="0.05"/>'
-          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0"/>'
+          +'<stop offset="0%" stop-color="'+color+'" stop-opacity="0.40"/>'
+          +'<stop offset="40%" stop-color="'+color+'" stop-opacity="0.20"/>'
+          +'<stop offset="75%" stop-color="'+color+'" stop-opacity="0.08"/>'
+          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.00"/>'
           +'</linearGradient>');
-        defs.push('<linearGradient id="cfBand'+di+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+cH)+'">'
+        defs.push('<linearGradient id="cfBandGrad'+di+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+cH)+'">'
           +'<stop offset="0%" stop-color="'+color+'" stop-opacity="0.11"/>'
           +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.01"/>'
           +'</linearGradient>');
@@ -902,18 +2529,18 @@
       for (var gv=gStart; gv<=yMax+step*0.01; gv+=step) {
         if (gv<yMin-step*0.01) continue;
         var gy=yP(gv), isZ=Math.abs(gv)<step*0.01;
-        out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(padL+cW)+'" y2="'+gy+'" stroke="'+(isZ?"#6b8299":"#eaecf0")+'" stroke-width="'+(isZ?1.5:0.75)+'" '+(isZ?'':'stroke-dasharray="3,4"')+'/>');
+        out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(padL+cW)+'" y2="'+gy+'" stroke="'+(isZ?self._tc("#94a3b8","#475569"):self._tc("#eaecf0","#334155"))+'" stroke-width="'+(isZ?1.5:0.75)+'" '+(isZ?'':'stroke-dasharray="4,6"')+' opacity="'+(isZ?1:0.5)+'"/>');
         var yLbl=Math.abs(gv)>=10000?fmt(gv/1000,1)+"M":fmt(gv,0);
-        out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?"#3b4a5c":"#9aaabb")+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
+        out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?self._tc("#3b4a5c","#94a3b8"):self._tc("#9aaabb","#64748b"))+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
       }
 
       /* X ticks */
       var xTickStep=maxMonths<=24?6:12;
       for (var m=0; m<=maxMonths; m+=xTickStep) {
         var mx=xP(m);
-        out.push('<text x="'+mx+'" y="'+(padT+cH+15)+'" text-anchor="middle" font-size="9" fill="#9aaabb" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
+        out.push('<text x="'+mx+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
       }
-      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
+      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="'+self._tc("#6b7c8d","#94a3b8")+'" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
 
       /* Scenario A — dashed Bézier */
       scenACurves.forEach(function(d){
@@ -921,55 +2548,171 @@
         out.push('<path d="'+smoothBezier(toPts(d.pts))+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.45"/>');
       });
 
-      /* Confidence bands — smooth closed Bézier */
+      /* Confidence bands — smooth closed Bézier (with IDs for interactive legend) */
       projectCurves.forEach(function(d, di){
         var upper=d.pts.map(function(v){ return v*1.1; });
         var lower=d.pts.map(function(v){ return v*0.9; });
         var revLowerPts = toPts(lower.slice().reverse());
         var bandPath = smoothBezier(toPts(upper)) + " " + smoothBezier(revLowerPts).replace("M","L") + " Z";
-        out.push('<path d="'+bandPath+'" fill="url(#cfBand'+di+')" opacity="1"/>');
+        out.push('<path id="cfCurveBand'+di+'" d="'+bandPath+'" fill="url(#cfBandGrad'+di+')" opacity="1"/>');
       });
 
-      /* Gradient area fills */
+      /* Gradient area fills (with IDs) */
       projectCurves.forEach(function(d, di){
         var coordPts = toPts(d.pts);
         var areaPath = smoothBezier(coordPts)
-          + " L"+xP(maxMonths).toFixed(2)+","+(padT+cH)
-          + " L"+padL.toFixed(2)+","+(padT+cH)+" Z";
-        out.push('<path d="'+areaPath+'" fill="url(#cfGrad'+di+')" opacity="1"/>');
+          + " L"+xP(maxMonths).toFixed(2)+","+yP(0).toFixed(2)
+          + " L"+padL.toFixed(2)+","+yP(0).toFixed(2)+" Z";
+        out.push('<path id="cfCurveArea'+di+'" d="'+areaPath+'" fill="url(#cfGrad'+di+')" opacity="1"/>');
       });
 
-      /* Lines + markers */
-      projectCurves.forEach(function(d){
+      /* Projection curves (custom user what-if lines) */
+      self._projections.forEach(function(proj){
+        var projColor = proj.color;
+        projectCurves.forEach(function(d){
+          var projPrj = JSON.parse(JSON.stringify(d.prj));
+          projPrj.ttvPerUnit = projPrj.ttvPerUnit * proj.ttvMult;
+          var pMonthly = self._buildMonthlyCfs(projPrj);
+          var pPts = [pMonthly[0]];
+          for (var pm2=1; pm2<=maxMonths; pm2++) pPts.push(pPts[pPts.length-1]+(pm2<pMonthly.length?pMonthly[pm2]:0));
+          out.push('<path d="'+smoothBezier(toPts(pPts))+'" fill="none" stroke="'+projColor+'" stroke-width="1.5" stroke-dasharray="4,2,1,2" opacity="0.75"/>');
+        });
+      });
+
+      /* Optional: Portfolio total aggregate curve */
+      if (self._cfShowPortfolio) {
+        var portPts = [];
+        for (var pm3=0; pm3<=maxMonths; pm3++) {
+          var sum3 = 0;
+          projectCurves.forEach(function(d){ sum3 += (d.pts[pm3] !== undefined ? d.pts[pm3] : d.pts[d.pts.length-1]); });
+          portPts.push(sum3);
+        }
+        out.push('<path d="'+smoothBezier(toPts(portPts))+'" fill="none" stroke="'+self._tc("#0a2e5c","#93c5fd")+'" stroke-width="3" stroke-linecap="round" opacity="0.85" stroke-dasharray="none"/>');
+        var pLastX = xP(portPts.length-1).toFixed(2), pLastY = yP(portPts[portPts.length-1]).toFixed(2);
+        out.push('<text x="'+(Number(pLastX)+5)+'" y="'+(Number(pLastY)-5)+'" font-size="9" fill="'+self._tc("#0a2e5c","#93c5fd")+'" font-weight="700" font-family="\'72\',sans-serif">Total</text>');
+      }
+
+      /* Optional: Accumulated amortization curve — sum per-project amort (capex/usefulLife) month by month */
+      if (self._cfShowAmort) {
+        var amortPts = [];
+        for (var am=0; am<=maxMonths; am++) {
+          var cumAmort = 0;
+          projectCurves.forEach(function(d){
+            /* Only accumulate amortization up to the project's own useful life */
+            if (am <= d.prj.usefulLife && d.prj.usefulLife > 0) {
+              cumAmort += am * (d.capex / d.prj.usefulLife);
+            } else if (d.prj.usefulLife > 0) {
+              cumAmort += d.capex;  /* fully amortized beyond usefulLife */
+            }
+          });
+          amortPts.push(-cumAmort);
+        }
+        out.push('<path d="'+smoothBezier(toPts(amortPts))+'" fill="none" stroke="'+self._tc("#b35900","#fb923c")+'" stroke-width="1.5" stroke-dasharray="6,3" opacity="0.65"/>');
+        var aLastX = xP(amortPts.length-1).toFixed(2), aLastY = yP(amortPts[amortPts.length-1]).toFixed(2);
+        out.push('<text x="'+(Number(aLastX)+5)+'" y="'+(Number(aLastY)+4)+'" font-size="9" fill="'+self._tc("#b35900","#fb923c")+'" font-weight="700" font-family="\'72\',sans-serif">Amort.</text>');
+      }
+
+      /* Main lines + markers (with IDs for interactive legend) */
+      projectCurves.forEach(function(d, di){
         var color=BU_COLORS[d.prj.bu]||"#555";
         var coordPts = toPts(d.pts);
-        out.push('<path d="'+smoothBezier(coordPts)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>');
-        out.push('<circle cx="'+xP(0).toFixed(2)+'" cy="'+yP(d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'"/>');
+        var bezierPath = smoothBezier(coordPts);
+        /* glow layer */
+        out.push('<path d="'+bezierPath+'" fill="none" stroke="'+color+'" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.12"/>');
+        /* main line */
+        out.push('<path id="cfCurvePath'+di+'" d="'+bezierPath+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="cf-draw" style="animation-delay:'+(di*0.12).toFixed(2)+'s"/>');
+        out.push('<circle cx="'+xP(0).toFixed(2)+'" cy="'+yP(d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'" stroke="white" stroke-width="1.5"/>');
         if (d.paybackM && d.paybackM<=maxMonths && d.paybackM>0) {
           var pbX=xP(d.paybackM).toFixed(2), yZ=yP(0).toFixed(2);
-          out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="5.5" fill="white" stroke="'+color+'" stroke-width="2"/>');
-          out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="2" fill="'+color+'"/>');
+          /* payback badge background */
+          out.push('<rect x="'+(Number(pbX)-16).toFixed(2)+'" y="'+(padT+1)+'" width="32" height="12" rx="4" fill="white" opacity="0.92" stroke="'+color+'" stroke-width="0.75"/>');
+          out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="6" fill="white" stroke="'+color+'" stroke-width="2.5"/>');
+          out.push('<circle cx="'+pbX+'" cy="'+yZ+'" r="2.5" fill="'+color+'"/>');
           if (yP(0)-padT>18) {
-            out.push('<line x1="'+pbX+'" y1="'+(yP(0)-8).toFixed(2)+'" x2="'+pbX+'" y2="'+(padT+2)+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>');
-            out.push('<text x="'+(Number(pbX)+4)+'" y="'+(padT+11)+'" font-size="8.5" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
+            out.push('<line x1="'+pbX+'" y1="'+(yP(0)-10).toFixed(2)+'" x2="'+pbX+'" y2="'+(padT+14).toFixed(2)+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>');
+            out.push('<text x="'+pbX+'" y="'+(padT+10)+'" font-size="8.5" fill="'+color+'" font-weight="700" text-anchor="middle" font-family="\'72\',sans-serif">'+fmt(d.paybackM,0)+'m</text>');
           }
         }
         var lastV=d.pts[d.pts.length-1], endX=xP(d.pts.length-1).toFixed(2), endY=yP(lastV).toFixed(2);
-        out.push('<circle cx="'+endX+'" cy="'+endY+'" r="4" fill="'+color+'"/>');
-        out.push('<text x="'+(Number(endX)+5)+'" y="'+(Number(endY)+4)+'" font-size="9" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+(lastV>=0?"+":"")+fmt(lastV,0)+'</text>');
+        out.push('<circle cx="'+endX+'" cy="'+endY+'" r="4.5" fill="'+color+'" stroke="white" stroke-width="1.5"/>');
+        out.push('<text x="'+(Number(endX)+6)+'" y="'+(Number(endY)+4)+'" font-size="9" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+(lastV>=0?"+":"")+fmt(lastV,0)+'</text>');
       });
+
+      /* Multi-algorithm overlay curves (from Estudio Comparativo checkboxes) */
+      self._comparedMethods.forEach(function(method) {
+        if (method === self._forecastMethod) return;
+        var color = ALGO_COLORS[method] || "#888";
+        var label = ALGO_DESC[method] || method;
+        var savedMethod = self._forecastMethod;
+        self._forecastMethod = method;
+        var ovPts = [];
+        for (var oi = 0; oi <= maxMonths; oi++) ovPts.push(0);
+        self._projects.forEach(function(prj) {
+          if (prj.enabled === false) return;
+          var capex = prj.units * prj.unitCost;
+          if (capex === 0) return;
+          var monthly = self._buildMonthlyCfs(prj);
+          var cum = monthly[0];
+          ovPts[0] += cum;
+          for (var omi = 1; omi <= maxMonths; omi++) {
+            cum += (omi < monthly.length ? monthly[omi] : 0);
+            ovPts[omi] += cum;
+          }
+        });
+        self._forecastMethod = savedMethod;
+        out.push('<path d="'+smoothBezier(toPts(ovPts))+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-dasharray="8,4" opacity="0.75" stroke-linecap="round"/>');
+        var ovEndX = xP(ovPts.length-1).toFixed(2), ovEndY = yP(ovPts[ovPts.length-1]).toFixed(2);
+        out.push('<text x="'+(Number(ovEndX)+5)+'" y="'+(Number(ovEndY)-4)+'" font-size="8.5" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+label+'</text>');
+      });
+
+      /* Tooltip SVG layer (always on top) */
+      out.push('<line id="cfHairline" x1="100" y1="'+padT+'" x2="100" y2="'+(padT+cH)+'" stroke="#b0c4d4" stroke-width="1" stroke-dasharray="3,2" visibility="hidden" pointer-events="none"/>');
+      var tipRowH = 13, tipPadT = 18, tipW = 160, tipH2 = tipPadT + projectCurves.length * tipRowH + 4;
+      var tipValLines = projectCurves.map(function(d, di){
+        return '<text id="cfTipVal'+di+'" x="8" y="'+(tipPadT+di*tipRowH)+'" font-size="9" font-family="\'72\',sans-serif" fill="'+BU_COLORS[d.prj.bu]+'" font-weight="600"> </text>';
+      }).join("");
+      out.push('<g id="cfTip" visibility="hidden" pointer-events="none" transform="translate(0,0)">'
+        +'<rect id="cfTipBg" x="0" y="0" width="'+tipW+'" height="'+tipH2+'" rx="5" fill="white" stroke="#c8d5df" stroke-width="0.75" opacity="0.96"/>'
+        +'<text id="cfTipMonth" x="8" y="13" font-size="9" font-weight="700" fill="#0a2e5c" font-family="\'72\',sans-serif"> </text>'
+        +tipValLines
+        +'</g>');
+      /* Transparent overlay captures mouse events over chart area */
+      out.push('<rect id="cfOverlay" x="'+padL+'" y="'+padT+'" width="'+cW+'" height="'+cH+'" fill="transparent" cursor="crosshair" style="pointer-events:all;"/>');
 
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
 
+      /* Store hover data for event handler */
+      this._cfHoverData = { curves: projectCurves, padL:padL, padT:padT, cW:cW, cH:cH, W:W, H:H, maxMonths:maxMonths, yMin:yMin, yRange:yRange };
+      this._attachCfMouseEvents();
+
+      /* Build legend with payback info + interactive data-di attributes + projection pills */
       var legendEl = this._shadowRoot.getElementById("cfLegend");
       if (legendEl) {
-        var legendHtml = projectCurves.map(function(d){
-          return '<div class="legend-item"><div class="legend-swatch" style="background:'+BU_COLORS[d.prj.bu]+'"></div>'+d.prj.name+'</div>';
+        var legendHtml = projectCurves.map(function(d, di){
+          var pbStr = d.paybackM ? " · "+fmt(d.paybackM,0)+"m payback" : "";
+          return '<div class="legend-item" data-di="'+di+'" title="'+d.prj.name+(pbStr?pbStr:"")+'">'
+            +'<div class="legend-swatch" style="background:'+BU_COLORS[d.prj.bu]+'"></div>'
+            +d.prj.name+'<span style="color:#8899aa;font-size:9.5px;margin-left:4px;">'+pbStr+'</span>'
+            +'</div>';
         }).join("");
-        if (scenACurves.length) legendHtml += '<div class="legend-item"><div class="legend-dash"></div>Escenario A</div>';
+        if (scenACurves.length) legendHtml += '<div class="legend-item"><div class="legend-dash"></div>'+(self._scenarios[0]?self._scenarios[0].name:"Escenario ref.")+'</div>';
         legendHtml += '<div class="legend-item"><div class="legend-swatch" style="background:#cdd9e5;border:none;height:8px;border-radius:3px;opacity:0.6;"></div>Banda confianza ±10%</div>';
+        self._projections.forEach(function(proj){
+          var sign = proj.ttvMult>=1?"+":"";
+          var adj = sign+Math.round((proj.ttvMult-1)*100)+"%";
+          legendHtml += '<div class="legend-item" style="cursor:default;">'
+            +'<div class="legend-swatch" style="background:'+proj.color+';height:2px;border-top:2px dashed '+proj.color+';"></div>'
+            +'<span style="color:'+proj.color+';font-weight:700;">'+proj.name+'</span>'
+            +'<span style="color:#8899aa;font-size:9.5px;margin-left:4px;">TTV '+adj+'</span>'
+            +'<button class="legend-del-proj" data-id="'+proj.id+'" title="Eliminar proyección">✕</button>'
+            +'</div>';
+        });
         legendEl.innerHTML = legendHtml;
       }
+
+      /* Projection panel: update "add" button disabled state + list */
+      var btnAdd = this._shadowRoot.getElementById("btnAddProj");
+      if (btnAdd) btnAdd.disabled = (this._projections.length >= 4);
     }
 
     /* ── Portfolio matrix ── */
@@ -977,18 +2720,19 @@
       var self = this;
       var svg = this._shadowRoot.getElementById("portfolioChart");
       if (!svg) return;
-      var W=700,H=230,padL=68,padR=24,padT=22,padB=42;
+      var W=700,H=200,padL=68,padR=24,padT=18,padB=38;
       var cW=W-padL-padR, cH=H-padT-padB;
       var dr = this._props.discountRate;
 
       var pts = this._projects.map(function(prj){
+        if (prj.enabled === false) return null;
         var capex=prj.units*prj.unitCost; if(capex===0) return null;
         var cfs=self._buildCfs(prj);
         var van=calcNPV(cfs,dr), tir=(cfs.length>1&&cfs[1]>0)?calcIRR(cfs):NaN;
         return { prj: prj, capex: capex, van: van, tir: tir };
       }).filter(Boolean);
 
-      if (!pts.length) { svg.innerHTML='<text x="350" y="115" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos</text>'; return; }
+      if (!pts.length) { svg.innerHTML='<text x="350" y="100" text-anchor="middle" font-size="13" fill="'+self._tc("#8899aa","#64748b")+'">Sin datos</text>'; return; }
 
       var validTirs=pts.filter(function(d){return !isNaN(d.tir);}).map(function(d){return d.tir*100;});
       var xMax=validTirs.length>0?Math.max.apply(null,validTirs)*1.25:dr*100*3;
@@ -1001,52 +2745,111 @@
 
       function xP(t){ return padL+((t-0)/(xMax-0))*cW; }
       function yP(v){ return padT+cH-((v-yMin)/yRange)*cH; }
-      function bR(c){ return 10+Math.sqrt(c/maxCapex)*28; }
+      function bR(c){ return 9+Math.sqrt(c/maxCapex)*25; }
 
-      var out=[], yStep=niceStep(yRange,5), ygS=Math.ceil(yMin/yStep)*yStep;
+      var out=[], defs=[], yStep=niceStep(yRange,5), ygS=Math.ceil(yMin/yStep)*yStep;
+      /* chart background */
+      defs.push('<linearGradient id="portBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#f1f5fa"/></linearGradient>');
+      out.push('<rect x="'+padL+'" y="'+padT+'" width="'+cW+'" height="'+cH+'" fill="url(#portBg)" rx="2"/>');
+      /* quadrant overlays based on WACC and zero VAN */
+      var waccXq = xP(dr*100);
+      var vanZeroY = yP(0);
+      /* good quadrant: TIR > WACC and VAN > 0 */
+      if (waccXq < padL+cW) out.push('<rect x="'+Math.max(padL,waccXq).toFixed(1)+'" y="'+padT+'" width="'+(padL+cW-Math.max(padL,waccXq)).toFixed(1)+'" height="'+(Math.min(padT+cH,vanZeroY)-padT).toFixed(1)+'" fill="#f0fdf4" opacity="0.25"/>');
+      /* bad quadrant: TIR < WACC and VAN < 0 */
+      if (waccXq > padL) out.push('<rect x="'+padL+'" y="'+Math.min(vanZeroY,padT+cH).toFixed(1)+'" width="'+(Math.min(waccXq,padL+cW)-padL).toFixed(1)+'" height="'+(padT+cH-Math.min(vanZeroY,padT+cH)).toFixed(1)+'" fill="#fff5f5" opacity="0.25"/>');
       for (var yg=ygS; yg<=yMax+yStep*0.01; yg+=yStep) {
         if (yg<yMin-yStep*0.01) continue;
         var yGpos=yP(yg), isY0=Math.abs(yg)<yStep*0.01;
-        out.push('<line x1="'+padL+'" y1="'+yGpos+'" x2="'+(padL+cW)+'" y2="'+yGpos+'" stroke="'+(isY0?"#a0b4c8":"#e9eef3")+'" stroke-width="'+(isY0?1.5:1)+'" '+(isY0?'':'stroke-dasharray="4,3"')+'/>');
-        out.push('<text x="'+(padL-5)+'" y="'+(yGpos+4)+'" text-anchor="end" font-size="9" fill="'+(isY0?"#3b4a5c":"#8899aa")+'" font-family="\'72\',sans-serif">'+(Math.abs(yg)>=10000?fmt(yg/1000,1)+"M":fmt(yg,0))+'</text>');
+        out.push('<line x1="'+padL+'" y1="'+yGpos+'" x2="'+(padL+cW)+'" y2="'+yGpos+'" stroke="'+(isY0?self._tc("#a0b4c8","#475569"):self._tc("#e9eef3","#334155"))+'" stroke-width="'+(isY0?1.5:1)+'" '+(isY0?'':'stroke-dasharray="4,3"')+'/>');
+        out.push('<text x="'+(padL-5)+'" y="'+(yGpos+4)+'" text-anchor="end" font-size="9" fill="'+(isY0?self._tc("#3b4a5c","#94a3b8"):self._tc("#8899aa","#64748b"))+'" font-family="\'72\',sans-serif">'+(Math.abs(yg)>=10000?fmt(yg/1000,1)+"M":fmt(yg,0))+'</text>');
       }
       var xStep=niceStep(xMax,6);
       for (var xg=0; xg<=xMax+xStep*0.01; xg+=xStep) {
         var xGpos=xP(xg); if(xGpos<padL||xGpos>padL+cW) continue;
-        out.push('<line x1="'+xGpos+'" y1="'+padT+'" x2="'+xGpos+'" y2="'+(padT+cH+5)+'" stroke="#e9eef3" stroke-width="1" stroke-dasharray="4,3"/>');
-        out.push('<text x="'+xGpos+'" y="'+(padT+cH+15)+'" text-anchor="middle" font-size="9" fill="#8899aa" font-family="\'72\',sans-serif">'+xg.toFixed(0)+'%</text>');
+        out.push('<line x1="'+xGpos+'" y1="'+padT+'" x2="'+xGpos+'" y2="'+(padT+cH+5)+'" stroke="'+self._tc("#e9eef3","#334155")+'" stroke-width="1" stroke-dasharray="4,3"/>');
+        out.push('<text x="'+xGpos+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#8899aa","#64748b")+'" font-family="\'72\',sans-serif">'+xg.toFixed(0)+'%</text>');
       }
       var waccX=xP(dr*100);
       if (waccX>=padL&&waccX<=padL+cW) {
         out.push('<line x1="'+waccX+'" y1="'+padT+'" x2="'+waccX+'" y2="'+(padT+cH)+'" stroke="#bb0000" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.75"/>');
-        out.push('<text x="'+(waccX+4)+'" y="'+(padT+11)+'" font-size="9" fill="#bb0000" font-weight="700" font-family="\'72\',sans-serif">WACC '+fmt(dr*100,1)+'%</text>');
+        out.push('<text x="'+(waccX+4)+'" y="'+(padT+10)+'" font-size="9" fill="#bb0000" font-weight="700" font-family="\'72\',sans-serif">WACC '+fmt(dr*100,1)+'%</text>');
       }
-      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">TIR (%)</text>');
-      out.push('<text transform="rotate(-90,'+(padL-52)+','+(padT+cH/2)+')" x="'+(padL-52)+'" y="'+(padT+cH/2+4)+'" text-anchor="middle" font-size="10" fill="#5b6b7c" font-family="\'72\',sans-serif">VAN (k€)</text>');
+      out.push('<text x="'+(padL+cW/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="10" fill="'+self._tc("#5b6b7c","#94a3b8")+'" font-family="\'72\',sans-serif">TIR (%)</text>');
+      out.push('<text transform="rotate(-90,'+(padL-50)+','+(padT+cH/2)+')" x="'+(padL-50)+'" y="'+(padT+cH/2+4)+'" text-anchor="middle" font-size="10" fill="'+self._tc("#5b6b7c","#94a3b8")+'" font-family="\'72\',sans-serif">VAN (k€)</text>');
 
-      pts.forEach(function(d){
+      /* Bubble positions stored for tooltip lookup */
+      var bubbles = [];
+      pts.forEach(function(d, di){
         var color=BU_COLORS[d.prj.bu]||"#555", r=bR(d.capex);
         var tirPct=!isNaN(d.tir)?d.tir*100:2;
         var bx=Math.max(padL+r,Math.min(padL+cW-r,xP(tirPct)));
         var by=Math.max(padT+r,Math.min(padT+cH-r,yP(d.van)));
-        out.push('<circle cx="'+bx+'" cy="'+by+'" r="'+r+'" fill="'+color+'" opacity="0.88"/>');
+        var colLight = lightenColor(color, 55);
+        var radGradId = "bubRad_"+di;
+        defs.push('<radialGradient id="'+radGradId+'" cx="35%" cy="30%" r="65%">'
+          +'<stop offset="0%" stop-color="'+colLight+'" stop-opacity="0.95"/>'
+          +'<stop offset="60%" stop-color="'+color+'" stop-opacity="0.90"/>'
+          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.95"/>'
+          +'</radialGradient>');
+        /* shadow bubble */
+        out.push('<circle cx="'+(bx+2)+'" cy="'+(by+2)+'" r="'+r+'" fill="'+color+'" opacity="0.12"/>');
+        /* main bubble */
+        out.push('<circle cx="'+bx+'" cy="'+by+'" r="'+r+'" fill="url(#'+radGradId+')" stroke="white" stroke-width="2.5"/>');
+        /* specular highlight */
+        var specR = (r * 0.30).toFixed(1);
+        var specCx = (bx - r*0.22).toFixed(1), specCy = (by - r*0.26).toFixed(1);
+        out.push('<circle cx="'+specCx+'" cy="'+specCy+'" r="'+specR+'" fill="white" opacity="0.40"/>');
         out.push('<text x="'+bx+'" y="'+(by-2)+'" text-anchor="middle" font-size="10.5" fill="white" font-weight="700" font-family="\'72\',sans-serif">'+d.prj.bu+'</text>');
-        out.push('<text x="'+bx+'" y="'+(by+10)+'" text-anchor="middle" font-size="8.5" fill="white" font-family="\'72\',sans-serif">'+(!isNaN(d.tir)?fmt(d.tir*100,1)+'%':'N/D')+'</text>');
+        out.push('<text x="'+bx+'" y="'+(by+9)+'" text-anchor="middle" font-size="8.5" fill="white" font-family="\'72\',sans-serif">'+(!isNaN(d.tir)?fmt(d.tir*100,1)+'%':'N/D')+'</text>');
         var shortN=d.prj.name.length>22?d.prj.name.substring(0,20)+"…":d.prj.name;
-        out.push('<text x="'+bx+'" y="'+(by+r+12)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-family="\'72\',sans-serif">'+shortN+'</text>');
-        out.push('<text x="'+bx+'" y="'+(by+r+23)+'" text-anchor="middle" font-size="8.5" fill="#8899aa" font-family="\'72\',sans-serif">VAN: '+(d.van>=0?"+":"")+fmt(d.van,0)+' k€</text>');
+        out.push('<text x="'+bx+'" y="'+(by+r+11)+'" text-anchor="middle" font-size="9" fill="'+color+'" font-family="\'72\',sans-serif">'+shortN+'</text>');
+        out.push('<text x="'+bx+'" y="'+(by+r+21)+'" text-anchor="middle" font-size="8.5" fill="'+self._tc("#8899aa","#64748b")+'" font-family="\'72\',sans-serif">VAN: '+(d.van>=0?"+":"")+fmt(d.van,0)+' k€</text>');
+        bubbles.push({ bx:bx, by:by, r:r, prj:d.prj, van:d.van, tir:d.tir, capex:d.capex });
       });
-      svg.innerHTML=out.join("");
+
+      /* Tooltip SVG layer */
+      out.push('<g id="portTip" visibility="hidden" pointer-events="none" transform="translate(0,0)">'
+        +'<rect id="portTipBg" x="0" y="0" width="168" height="62" rx="5" fill="'+self._tc("white","#1e293b")+'" stroke="'+self._tc("#c8d5df","#334155")+'" stroke-width="0.75" opacity="0.96"/>'
+        +'<text id="portTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="'+self._tc("#0a2e5c","#e2e8f0")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipVan" x="8" y="26" font-size="9" fill="#107e3e" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipTir" x="8" y="38" font-size="9" fill="#6b2d8b" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipCap" x="8" y="50" font-size="9" fill="'+self._tc("#3b4a5c","#94a3b8")+'" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipBu" x="8" y="62" font-size="8.5" fill="'+self._tc("#8899aa","#64748b")+'" font-family="\'72\',sans-serif"> </text>'
+        +'</g>');
+      out.push('<rect id="portOverlay" x="'+padL+'" y="'+padT+'" width="'+cW+'" height="'+cH+'" fill="transparent" cursor="crosshair" style="pointer-events:all;"/>');
+
+      svg.innerHTML='<defs>'+defs.join("")+'</defs>'+out.join("");
+      this._portHoverData = { bubbles:bubbles, W:W, H:H, padL:padL, padT:padT, cW:cW, cH:cH };
+      this._attachPortMouseEvents();
+
+      /* Dynamic portfolio legend by BU */
+      var portLegend = this._shadowRoot.getElementById("portfolioLegend");
+      if (portLegend) {
+        var portLegItems = [];
+        var portBuSeen = {};
+        this._projects.forEach(function(prj){
+          if (prj.enabled !== false && !portBuSeen[prj.bu]) {
+            portBuSeen[prj.bu] = true;
+            var c = BU_COLORS[prj.bu] || "#555";
+            portLegItems.push('<span class="legend-item" style="margin-right:14px;"><span class="legend-dot" style="background:' + c + '"></span>' + prj.bu + ' ' + prj.buName + '</span>');
+          }
+        });
+        portLegItems.push('<span class="legend-item" style="margin-right:14px;"><span style="display:inline-block;width:14px;height:3px;background:#bb0000;border-radius:2px;vertical-align:middle;margin-right:4px;"></span>WACC</span>');
+        portLegItems.push('<span class="legend-item"><span class="legend-item" style="font-size:10px;color:#5b6b7c;">Tama&#241;o burbuja = CAPEX</span></span>');
+        portLegend.innerHTML = portLegItems.join("");
+      }
     }
 
     /* ── P&L Bridge waterfall chart ── */
     _renderPLBridge() {
       var self = this;
-      var W=700, H=190, padL=18, padR=18, padT=16, padB=52;
+      var W=700, H=165, padL=28, padR=16, padT=20, padB=52;
       var cW=W-padL-padR, cH=H-padT-padB;
 
       var buGroups = {};
       this._projects.forEach(function(prj){
+        if (prj.enabled === false) return;
         if (!buGroups[prj.bu]) buGroups[prj.bu] = { bu:prj.bu, name:prj.buName, net:0 };
         var capex=prj.units*prj.unitCost;
         var amortAnn=prj.usefulLife>0?(capex/prj.usefulLife)*12:0;
@@ -1057,63 +2860,72 @@
       var rows = Object.keys(buGroups).map(function(k){ return buGroups[k]; });
       var totalNet = rows.reduce(function(a,r){ return a+r.net; }, 0);
 
-      var bars = [], cumulative = 0;
-      rows.forEach(function(r){
-        bars.push({ label:r.bu, sublabel:r.name, value:r.net, from:cumulative, color:BU_COLORS[r.bu]||"#555" });
-        cumulative += r.net;
+      var bars = rows.map(function(r){
+        return { label:r.bu, sublabel:r.name, value:r.net, color:BU_COLORS[r.bu]||"#555" };
       });
-      bars.push({ label:"Total", sublabel:"Portfolio", value:totalNet, from:0, isTotal:true, color:"#0a2e5c" });
+      bars.push({ label:"Total", sublabel:"Portfolio", value:totalNet, isTotal:true, color:"#0a2e5c" });
 
-      var allTops = bars.map(function(b){ return b.isTotal?Math.max(b.value,0):Math.max(b.from+b.value,b.from); });
-      var allBots = bars.map(function(b){ return b.isTotal?Math.min(b.value,0):Math.min(b.from+b.value,b.from); });
-      var yMax=Math.max.apply(null,allTops.concat([0]));
-      var yMin=Math.min.apply(null,allBots.concat([0]));
-      var yRange=(yMax-yMin)||1;
-      yMin-=yRange*0.08; yMax+=yRange*0.14; yRange=yMax-yMin;
+      var maxVal = Math.max.apply(null, bars.map(function(b){ return Math.abs(b.value); }).concat([1]));
+      var yMax = maxVal * 1.22;
+      var yMin = Math.min(0, Math.min.apply(null, bars.map(function(b){ return b.value; })) * 1.1);
+      var yRange = (yMax - yMin) || 1;
 
-      var slotW=cW/bars.length, barW=Math.floor(slotW*0.68);
-      function yP2(v){ return padT+cH-((v-yMin)/yRange)*cH; }
-      function barCX(i){ return padL+slotW*i+slotW/2; }
+      var slotW = cW / bars.length, barW = Math.floor(slotW * 0.60);
+      function yP2(v){ return padT + cH - ((v - yMin) / yRange) * cH; }
+      function barCX(i){ return padL + slotW * i + slotW / 2; }
 
       var defs=[], body=[];
-      var yZ=yP2(0);
+      var yZ = yP2(0);
 
-      body.push('<line x1="'+padL+'" y1="'+yZ.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+yZ.toFixed(1)+'" stroke="#b8c8d8" stroke-width="1.5"/>');
-
-      var gstep=niceStep(yRange,4), gStart2=Math.ceil(yMin/gstep)*gstep;
-      for (var gv=gStart2; gv<=yMax+gstep*0.01; gv+=gstep) {
-        if (gv<yMin-gstep*0.01||Math.abs(gv)<gstep*0.01) continue;
-        var gy=yP2(gv);
-        body.push('<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+gy.toFixed(1)+'" stroke="#eaecf0" stroke-width="0.75" stroke-dasharray="3,4"/>');
-        body.push('<text x="'+(padL-5)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">'+(Math.abs(gv)>=1000?fmt(gv/1000,0)+"k":fmt(gv,0))+'</text>');
-      }
-
-      for (var ci=0; ci<bars.length-2; ci++) {
-        var b0=bars[ci], top2=b0.from+b0.value, ty=yP2(top2).toFixed(1);
-        var x1=(barCX(ci)+barW/2).toFixed(1), x2=(barCX(ci+1)-barW/2).toFixed(1);
-        body.push('<line x1="'+x1+'" y1="'+ty+'" x2="'+x2+'" y2="'+ty+'" stroke="#c8d5e0" stroke-width="1" stroke-dasharray="4,3"/>');
+      /* gridlines + y-axis labels */
+      var gstep = niceStep(yMax - yMin, 4);
+      var gStart2 = Math.ceil(yMin / gstep) * gstep;
+      for (var gv = gStart2; gv <= yMax + gstep * 0.01; gv += gstep) {
+        var gy = yP2(gv);
+        if (gy < padT - 2 || gy > padT + cH + 2) continue;
+        var isZero = Math.abs(gv) < gstep * 0.01;
+        body.push('<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(padL+cW)+'" y2="'+gy.toFixed(1)+'" stroke="'+(isZero?self._tc("#b8c8d8","#475569"):self._tc("#eaecf0","#334155"))+'" stroke-width="'+(isZero?"1.5":"0.6")+'" '+(isZero?"":"stroke-dasharray=\"3,5\"")+' opacity="'+(isZero?1:0.5)+'"/>' );
+        body.push('<text x="'+(padL-5)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="8.5" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">'+(Math.abs(gv)>=1000?fmt(gv/1000,1)+"k":fmt(gv,0))+'</text>');
       }
 
       bars.forEach(function(b, i){
-        var top2, bot2;
-        if (b.isTotal) { top2=Math.max(b.value,0); bot2=Math.min(b.value,0); }
-        else { top2=Math.max(b.from+b.value,b.from); bot2=Math.min(b.from+b.value,b.from); }
-        var y1=yP2(top2), y2=yP2(bot2), barH=Math.max(3,y2-y1);
-        var color=b.isTotal?"#0a2e5c":(b.value>=0?b.color:"#bb0000");
-        var bx=(barCX(i)-barW/2).toFixed(1);
-        var gradId="wfG"+i;
-        defs.push('<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1">'
-          +'<stop offset="0%" stop-color="'+color+'" stop-opacity="1"/>'
-          +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.70"/>'
-          +'</linearGradient>');
+        var top2 = Math.max(b.value, 0), bot2 = Math.min(b.value, 0);
+        var y1 = yP2(top2), y2 = yP2(bot2);
+        var barH = Math.max(3, y2 - y1);
+        var color = b.value >= 0 ? b.color : "#bb0000";
+        var colLight = lightenColor(color, 45);
+        var bx = (barCX(i) - barW / 2).toFixed(1);
+        var gradId = "wfG" + i;
+        /* vertical gradient: lighter top → full color bottom for positive; inverted for negative */
+        if (b.value >= 0) {
+          defs.push('<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1">'
+            +'<stop offset="0%" stop-color="'+colLight+'" stop-opacity="1"/>'
+            +'<stop offset="100%" stop-color="'+color+'" stop-opacity="0.95"/>'
+            +'</linearGradient>');
+        } else {
+          defs.push('<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1">'
+            +'<stop offset="0%" stop-color="'+color+'" stop-opacity="0.95"/>'
+            +'<stop offset="100%" stop-color="'+colLight+'" stop-opacity="1"/>'
+            +'</linearGradient>');
+        }
+        /* shadow */
+        body.push('<rect x="'+(Number(bx)+2)+'" y="'+(y1+2).toFixed(1)+'" width="'+barW+'" height="'+barH.toFixed(1)+'" rx="5" fill="'+color+'" opacity="0.08"/>');
+        /* main bar */
         body.push('<rect x="'+bx+'" y="'+y1.toFixed(1)+'" width="'+barW+'" height="'+barH.toFixed(1)+'" rx="5" fill="url(#'+gradId+')"/>');
-        var sign=b.value>=0?"+":"";
-        var labelY=y1-7;
-        if (labelY<padT+10) labelY=y1+barH+15;
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+labelY.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'" font-family="\'72\',sans-serif">'+sign+fmt(b.value,0)+' k€</text>');
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+16)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(b.isTotal?"#0a2e5c":b.color)+'" font-family="\'72\',sans-serif">'+b.label+'</text>');
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+28)+'" text-anchor="middle" font-size="9.5" fill="#6b7c8d" font-family="\'72\',sans-serif">'+b.sublabel+'</text>');
-        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(yZ+41)+'" text-anchor="middle" font-size="8.5" fill="#9aaabb" font-family="\'72\',sans-serif">Margen neto/año</text>');
+        /* glass highlight */
+        if (barH > 6) body.push('<rect x="'+(Number(bx)+2)+'" y="'+(y1+1).toFixed(1)+'" width="'+(barW-4)+'" height="'+(barH*0.35).toFixed(1)+'" rx="3" fill="white" opacity="0.20"/>');
+
+        /* value label: above the bar, clamped to padT+12 */
+        var sign = b.value >= 0 ? "+" : "";
+        var valLabelY = y1 - 7;
+        if (valLabelY < padT + 10) valLabelY = padT + 12;
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+valLabelY.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'" font-family="\'72\',sans-serif">'+sign+fmt(b.value,0)+' k€</text>');
+
+        /* axis labels below the zero line */
+        var labelBase = Math.max(yZ, padT + cH) + 14;
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+labelBase.toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(b.isTotal?self._tc("#0a2e5c","#e2e8f0"):b.color)+'" font-family="\'72\',sans-serif">'+b.label+'</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(labelBase+13)+'" text-anchor="middle" font-size="9.5" fill="'+self._tc("#6b7c8d","#94a3b8")+'" font-family="\'72\',sans-serif">'+b.sublabel+'</text>');
+        body.push('<text x="'+barCX(i).toFixed(1)+'" y="'+(labelBase+25)+'" text-anchor="middle" font-size="8.5" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">Margen neto/año</text>');
       });
 
       var svgEl=this._shadowRoot.getElementById("plBridgeContainer");
@@ -1177,6 +2989,7 @@
 
       var approved = 0, total = 0;
       this._projects.forEach(function(prj) {
+        if (prj.enabled === false) return;
         var capex=prj.units*prj.unitCost; if(capex===0) return; total++;
         var cfs=self._buildCfs(prj), year1CF=cfs.length>1?cfs[1]:0, monthlyMgn=year1CF/12;
         var payback=monthlyMgn>0?capex/monthlyMgn:0, tir=calcIRR(cfs);
@@ -1189,25 +3002,538 @@
       return lines.join("\n");
     }
 
+    /* ── v2.8.0 Estudio Comparativo de Modelos ── */
+    _runModelComparison() {
+      var self = this;
+      var methods = ["base","holt_winters","damped","wma","arima_seas","log_sat","exp_aggr","ensemble"];
+      var labels = {
+        base:"Base lineal", holt_winters:"Holt-Winters", damped:"Amortiguado",
+        wma:"Media Móvil (WMA)", arima_seas:"ARIMA Estacional", log_sat:"Saturación Log.",
+        exp_aggr:"Exponencial Agresivo", ensemble:"Ensemble (Promedio)"
+      };
+      var nM = 24;
+      var ramp = this._props.rampUpMonths || 0;
+      var gr = this._props.growthRate || 0;
+
+      var allMults = {};
+      methods.forEach(function(m) {
+        allMults[m] = self._forecastMultipliers(nM, ramp, gr, m);
+      });
+
+      var refMults = allMults["ensemble"];
+
+      var results = [];
+      methods.forEach(function(m) {
+        var mults = allMults[m];
+        var mapeSum = 0;
+        for (var i = 0; i < nM; i++) {
+          var ref = refMults[i] || 1;
+          mapeSum += Math.abs(mults[i] - ref) / Math.max(0.001, ref);
+        }
+        var mape = (mapeSum / nM) * 100;
+        results.push({ method: m, label: labels[m], mape: mape });
+      });
+
+      results.sort(function(a, b) { return a.mape - b.mape; });
+
+      var bestNonEnsemble = null;
+      for (var i = 0; i < results.length; i++) {
+        if (results[i].method !== "ensemble") { bestNonEnsemble = results[i]; break; }
+      }
+      this._recommendedForecastMethod = bestNonEnsemble ? bestNonEnsemble.method : results[0].method;
+      this._modelCompareResults = results;
+
+      var maxMape = results[results.length - 1].mape || 1;
+      var rows = "";
+      results.forEach(function(r) {
+        var isRec = r.method === self._recommendedForecastMethod;
+        var isActive = r.method === self._forecastMethod;
+        var barW = maxMape > 0 ? Math.round((r.mape / maxMape) * 120) : 4;
+        var rowClass = isRec ? "recommended" : (isActive ? "active-model" : "");
+        var star = isRec ? '<span class="star-rec">&#9733;</span>' : "";
+        var mapeStr = r.mape < 0.1 ? "ref." : r.mape.toFixed(1) + "%";
+        var useBtn = isActive ? '<span style="font-size:10px;color:#107e3e">&#10003; Activo</span>' :
+          '<button class="btn-use-model" data-method="'+r.method+'">Usar</button>';
+        var chkd = self._comparedMethods.indexOf(r.method) !== -1 ? " checked" : "";
+        var chk = '<input type="checkbox" class="compare-chk" data-method="'+r.method+'"'+chkd+' title="Superponer en Curvas CF">';
+        rows += '<tr class="'+rowClass+'"><td>'+star+r.label+'</td><td>'+mapeStr+'</td>'
+          + '<td><span class="model-bar-wrap"><span class="model-bar" style="width:'+barW+'px;background:'+(isRec?"#107e3e":"#005BD3")+'"></span></span></td>'
+          + '<td>'+useBtn+'</td>'
+          + '<td>'+chk+'</td></tr>';
+      });
+
+      var html = '<table class="model-compare-table">'
+        + '<thead><tr><th>Algoritmo</th><th>Desviación vs Ensemble</th><th>Magnitud</th><th></th><th title="Superponer curva en gráfico CF">Overlay</th></tr></thead>'
+        + '<tbody>' + rows + '</tbody></table>';
+
+      var chartDiv = self._shadowRoot.getElementById("modelCompareChart");
+      chartDiv.innerHTML = html;
+
+      self._shadowRoot.querySelectorAll(".btn-use-model").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var m = this.getAttribute("data-method");
+          self._forecastMethod = m;
+          var sel = self._shadowRoot.getElementById("forecastSelect");
+          if (sel) sel.value = m;
+          self._calcForecastMAPE();
+          self._dispatchSacEvent("onChange");
+          self._recalculate();
+        });
+      });
+
+      var recLabel = labels[self._recommendedForecastMethod] || self._recommendedForecastMethod;
+      self._shadowRoot.getElementById("modelCompareRec").textContent =
+        "Recomendación automática: " + recLabel + " presenta menor desviación frente al ensemble.";
+
+      self._shadowRoot.querySelectorAll(".compare-chk").forEach(function(chk) {
+        chk.addEventListener("change", function() {
+          var m = this.getAttribute("data-method");
+          var idx = self._comparedMethods.indexOf(m);
+          if (this.checked && idx === -1) { self._comparedMethods.push(m); }
+          else if (!this.checked && idx !== -1) { self._comparedMethods.splice(idx, 1); }
+          self._renderCashFlowChart();
+        });
+      });
+
+      self._shadowRoot.getElementById("modelCompareResult").style.display = "block";
+    }
+
+    /* ── VECI AI Copilot ── */
+    _copilotAddMessage(role, html) {
+      var msgs = this._shadowRoot.getElementById("copilotMessages");
+      if (!msgs) return;
+      var div = document.createElement("div");
+      div.className = "copilot-msg " + role;
+      div.innerHTML = html;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    _copilotHandleInput() {
+      var input = this._shadowRoot.getElementById("copilotInput");
+      var text = (input.value || "").trim();
+      if (!text) return;
+      input.value = "";
+      this._copilotAddMessage("user", text);
+      var self = this;
+      setTimeout(function(){
+        var resp = self._answerCopilotQuery(text);
+        self._copilotAddMessage("assistant", resp);
+      }, 320);
+    }
+
+    _copilotBarSvg(items, maxVal, colorFn) {
+      var W = 260, barH = 14, rowH = 22, labelW = 90, pad = 8;
+      var h = items.length * rowH + 20;
+      var parts = ['<svg viewBox="0 0 ' + W + ' ' + h + '" width="260" height="' + h + '" xmlns="http://www.w3.org/2000/svg">'];
+      items.forEach(function(item, i) {
+        var y = pad + i * rowH;
+        var barW = maxVal > 0 ? Math.abs(item.value) / maxVal * (W - labelW - 40) : 2;
+        var color = colorFn ? colorFn(item) : "#005BD3";
+        var shortLabel = item.label.length > 14 ? item.label.substring(0, 13) + "…" : item.label;
+        parts.push('<text x="' + (labelW - 4) + '" y="' + (y + barH / 2 + 4) + '" text-anchor="end" font-size="10" fill="#3b4a5c" font-family="sans-serif">' + shortLabel + '</text>');
+        parts.push('<rect x="' + labelW + '" y="' + y + '" width="' + Math.max(2, parseFloat(barW.toFixed(1))) + '" height="' + barH + '" rx="3" fill="' + color + '"/>');
+        parts.push('<text x="' + (labelW + barW + 4) + '" y="' + (y + barH / 2 + 4) + '" font-size="9" fill="#6b7c8d" font-family="sans-serif">' + item.formatted + '</text>');
+      });
+      parts.push('</svg>');
+      return parts.join('');
+    }
+
+    _answerCopilotQuery(prompt) {
+      var t = this._totals, p = this._props;
+      var q = prompt.toLowerCase();
+      var self = this;
+
+      /* ── Identidad y saludos ── */
+      if (q.indexOf("llamas") !== -1 || q.indexOf("nombre") !== -1 || q.indexOf("quién eres") !== -1 || q.indexOf("quien eres") !== -1 || q.indexOf("qué eres") !== -1 || q.indexOf("que eres") !== -1) {
+        return "Soy <b>Joule</b>, el asistente de análisis de inversiones CAPEX de VECI. Puedo ayudarte a analizar el portfolio, comparar proyectos por TIR o VAN, revisar el payback, interpretar el Monte Carlo y mucho más. ¿En qué te ayudo?";
+      }
+      if (q.indexOf("hola") !== -1 || q.indexOf("buenas") !== -1 || q.indexOf("hey") !== -1 || q === "hi" || q === "hello") {
+        return "Hola &#128075; Soy <b>Joule</b>. Estoy listo para analizar tu portfolio CAPEX. Puedes preguntarme sobre TIR, VAN, payback, Monte Carlo o pedir un resumen ejecutivo.";
+      }
+      if (q.indexOf("gracias") !== -1 || q.indexOf("perfecto") !== -1 || q.indexOf("genial") !== -1 || q.indexOf("ok") === 0 || q === "thanks") {
+        return "De nada &#128522; Si necesitas algo más sobre el portfolio, aquí estoy.";
+      }
+      if (q.indexOf("ayuda") !== -1 || q.indexOf("qué puedes") !== -1 || q.indexOf("que puedes") !== -1 || q.indexOf("qué sabes") !== -1 || q.indexOf("comandos") !== -1) {
+        return "Puedo responder sobre:<br><br>" +
+          "&#9830; <b>TIR / rentabilidad</b> — ranking de proyectos por retorno<br>" +
+          "&#9830; <b>VAN / valor</b> — creón de valor por proyecto<br>" +
+          "&#9830; <b>Payback</b> — proyectos que cumplen el objetivo<br>" +
+          "&#9830; <b>Ranking PI &amp; EVA</b> — índice de rentabilidad y valor económico<br>" +
+          "&#9830; <b>Resumen ejecutivo</b> — KPIs globales del portfolio<br>" +
+          "&#9830; <b>CAPEX / presupuesto</b> — situación vs Budget Cap<br>" +
+          "&#9830; <b>Forecast / algoritmo</b> — método activo y MAPE<br>" +
+          "&#9830; <b>Monte Carlo</b> — P10/P50/P90 y probabilidad VAN&gt;0<br>" +
+          "&#9830; <b>Gantt / cronograma</b> — vista temporal de proyectos";
+      }
+
+      if (q.indexOf("tir") !== -1 || q.indexOf("rentabilidad") !== -1 || (q.indexOf("mejor") !== -1 && q.indexOf("proyecto") !== -1)) {
+        var prjList = [];
+        this._projects.forEach(function(prj){ if (prj.enabled !== false && !isNaN(prj._tir)) prjList.push(prj); });
+        if (!prjList.length) return "No hay proyectos activos para analizar.";
+        prjList.sort(function(a, b){ return b._tir - a._tir; });
+        var best = prjList[0];
+        var items = prjList.map(function(prj){ return { label: prj.name, value: prj._tir, formatted: fmt(prj._tir * 100, 1) + "%" }; });
+        var maxTir = Math.max.apply(null, prjList.map(function(pr){ return pr._tir; }));
+        var buColors = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
+        var svg = self._copilotBarSvg(items, maxTir, function(item){
+          var prj = prjList.filter(function(pr){ return pr.name === item.label; })[0];
+          return prj ? (buColors[prj.bu] || "#005BD3") : "#005BD3";
+        });
+        return "El proyecto con mejor TIR es <b>" + best.name + "</b> con un <b>" + fmt(best._tir * 100, 1) + "%</b>, superando el WACC en " + fmt((best._tir - p.discountRate) * 100, 1) + "pp.<br>" + svg;
+      }
+
+      if (q.indexOf("van") !== -1 || q.indexOf("valor actual") !== -1 || q.indexOf("creaci") !== -1) {
+        var vanList = [];
+        this._projects.forEach(function(prj){ if (prj.enabled !== false) vanList.push(prj); });
+        if (!vanList.length) return "No hay proyectos activos.";
+        vanList.sort(function(a, b){ return b._van - a._van; });
+        var maxVan = Math.max.apply(null, vanList.map(function(pr){ return Math.abs(pr._van || 0); })) || 1;
+        var items2 = vanList.map(function(prj){ return { label: prj.name, value: prj._van || 0, formatted: fmt(prj._van || 0, 0) + " k€" }; });
+        var svg2 = self._copilotBarSvg(items2, maxVan, function(item){ return item.value >= 0 ? "#107e3e" : "#bb0000"; });
+        return "VAN portfolio total: <b>" + fmt(t.totalVan, 0) + " k&#8364;</b> al WACC " + fmt(p.discountRate * 100, 1) + "%. " + (t.totalVan > 0 ? "El portfolio crea valor." : "El portfolio destruye valor.") + "<br>" + svg2;
+      }
+
+      if (q.indexOf("ranking") !== -1 || q.indexOf("prioridad") !== -1 || q.indexOf(" pi ") !== -1 || q.indexOf("eva") !== -1) {
+        var rows = [];
+        this._projects.forEach(function(prj){
+          if (prj.enabled === false) return;
+          var capex = prj.units * prj.unitCost;
+          var pi = capex > 0 ? (prj._van || 0) / capex : 0;
+          var eva = ((prj._tir || 0) - p.discountRate) * capex;
+          rows.push({ name: prj.name, pi: pi, eva: eva });
+        });
+        rows.sort(function(a, b){ return b.pi - a.pi; });
+        var tbl = '<table style="font-size:11px;border-collapse:collapse;width:100%;margin-top:6px;">'
+          + '<tr style="background:#e8f2ff;"><th style="padding:3px 6px;text-align:left;">Proyecto</th><th style="padding:3px 6px;">PI</th><th style="padding:3px 6px;">EVA (k&#8364;)</th><th style="padding:3px 6px;"></th></tr>';
+        rows.forEach(function(r){
+          var sem = r.pi > 0 ? '<span style="color:#107e3e;">&#9679;</span>' : '<span style="color:#bb0000;">&#9679;</span>';
+          tbl += '<tr style="border-top:1px solid #edf0f4;"><td style="padding:3px 6px;">' + r.name + '</td><td style="padding:3px 6px;text-align:center;">' + fmt(r.pi, 2) + '</td><td style="padding:3px 6px;text-align:center;">' + fmt(r.eva, 0) + '</td><td style="padding:3px 6px;text-align:center;">' + sem + '</td></tr>';
+        });
+        tbl += '</table>';
+        return "Ranking de proyectos por PI (VAN / CAPEX):" + tbl;
+      }
+
+      if (q.indexOf("payback") !== -1 || q.indexOf("recuperaci") !== -1) {
+        var okPs = [], koPs = [];
+        this._projects.forEach(function(prj){
+          if (prj.enabled !== false) {
+            if (prj._payback && prj._payback <= p.paybackTarget) okPs.push(prj.name + " (" + fmt(prj._payback, 1) + "m)");
+            else koPs.push(prj.name + " (" + (prj._payback ? fmt(prj._payback, 1) + "m" : "no recupera") + ")");
+          }
+        });
+        return "<b>" + okPs.length + " proyecto(s)</b> cumplen el payback objetivo (" + p.paybackTarget + "m):<br>"
+          + (okPs.length ? "<span style='color:#107e3e;'>&#10003; " + okPs.join("<br>&#10003; ") + "</span>" : "<i>ninguno</i>")
+          + (koPs.length ? "<br><span style='color:#bb0000;'>&#10007; " + koPs.join("<br>&#10007; ") + "</span>" : "");
+      }
+
+      if (q.indexOf("resumen") !== -1 || q.indexOf("ejecutivo") !== -1 || q.indexOf("informe") !== -1) {
+        var mixDig = t.digPct || 0;
+        var mixFis = 100 - mixDig;
+        var cx = 50, cy = 50, r = 36;
+        var angle = (mixFis / 100) * 2 * Math.PI;
+        var x1 = cx + r * Math.sin(0), y1 = cy - r * Math.cos(0);
+        var x2 = cx + r * Math.sin(angle), y2 = cy - r * Math.cos(angle);
+        var large = mixFis > 50 ? 1 : 0;
+        var donut = '<svg viewBox="0 0 100 100" width="80" height="80" style="float:right;margin-left:8px;" xmlns="http://www.w3.org/2000/svg">'
+          + '<circle cx="50" cy="50" r="36" fill="none" stroke="#e2e8f0" stroke-width="14"/>'
+          + (mixFis > 0 && mixFis < 100 ? '<path d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' A' + r + ',' + r + ' 0 ' + large + ',1 ' + x2.toFixed(1) + ',' + y2.toFixed(1) + '" fill="none" stroke="#14488a" stroke-width="14"/>' : '')
+          + (mixFis === 0 ? '<circle cx="50" cy="50" r="36" fill="none" stroke="#008282" stroke-width="14"/>' : '')
+          + (mixFis === 100 ? '<circle cx="50" cy="50" r="36" fill="none" stroke="#14488a" stroke-width="14"/>' : '')
+          + '<text x="50" y="47" text-anchor="middle" font-size="10" fill="#1d2d3e" font-family="sans-serif" font-weight="700">' + fmt(mixDig, 0) + '%</text>'
+          + '<text x="50" y="58" text-anchor="middle" font-size="7" fill="#5b6b7c" font-family="sans-serif">Digital</text>'
+          + '</svg>';
+        return donut
+          + "<b>Portfolio CAPEX: " + fmt(t.totalCapex, 0) + " k&#8364;</b> ("
+          + (t.totalCapex <= p.budgetCap ? "<span style='color:#107e3e;'>dentro del presupuesto</span>" : "<span style='color:#bb0000;'>excede en " + fmt(t.totalCapex - p.budgetCap, 0) + " k&#8364;</span>")
+          + ")<br><b>VAN portfolio:</b> " + fmt(t.totalVan, 0) + " k&#8364;<br>"
+          + "<b>TIR media ponderada:</b> " + fmt((t.weightedTir || 0) * 100, 1) + "%<br>"
+          + "<b>Payback medio:</b> " + fmt(t.weightedPayback || 0, 1) + " meses<br>"
+          + "<b>Mix Digital / F&#237;sico:</b> " + mixDig + "% / " + mixFis + "%<div style='clear:both;'></div>";
+      }
+
+      if (q.indexOf("capex") !== -1 || q.indexOf("presupuesto") !== -1 || q.indexOf("budget") !== -1) {
+        var pct = p.budgetCap > 0 ? (t.totalCapex / p.budgetCap * 100) : 0;
+        var barColor = pct > 100 ? "#bb0000" : pct > 85 ? "#ffa726" : "#107e3e";
+        var progressSvg = '<svg viewBox="0 0 240 32" width="240" height="32" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:6px;">'
+          + '<rect x="0" y="10" width="200" height="12" rx="6" fill="#e2e8f0"/>'
+          + '<rect x="0" y="10" width="' + Math.min(200, (pct / 100 * 200).toFixed(1)) + '" height="12" rx="6" fill="' + barColor + '"/>'
+          + '<text x="205" y="21" font-size="9" fill="#3b4a5c" font-family="sans-serif">' + fmt(pct, 0) + '%</text>'
+          + '</svg>';
+        return "CAPEX total: <b>" + fmt(t.totalCapex, 0) + " k&#8364;</b> de <b>" + fmt(p.budgetCap, 0) + " k&#8364;</b> aprobados.<br>Mix: " + t.physPct + "% F&#237;sico / " + t.digPct + "% Digital." + progressSvg;
+      }
+
+      if (q.indexOf("forecast") !== -1 || q.indexOf("predicci") !== -1 || q.indexOf("algoritmo") !== -1) {
+        var algoDesc = {
+          "holt_winters": "Holt-Winters: suavizado exponencial triple con tendencia y estacionalidad. Ideal para series con ciclos.",
+          "base": "Base lineal: extrapolaci&#243;n lineal simple. Referencia conservadora.",
+          "damped": "Damped trend: tendencia amortiguada que converge a largo plazo. M&#225;s prudente que Holt-Winters.",
+          "wma": "WMA 3p: media ponderada de los &#250;ltimos 3 periodos. R&#225;pido y reactivo.",
+          "arima_seas": "ARIMA seasonal: combina AR, integraci&#243;n y MA con estacionalidad. M&#225;s preciso en datos irregulares.",
+          "log_sat": "Log&#237;stico S: modelo de saturaci&#243;n de mercado. Ideal para productos con l&#237;mite de demanda.",
+          "exp_aggr": "Exponencial agresivo: crecimiento acelerado. Optimista para mercados en expansi&#243;n.",
+          "ensemble": "Ensemble: media ponderada de los 8 algoritmos. Balance entre precisi&#243;n y robustez."
+        };
+        var desc = algoDesc[this._forecastMethod] || this._forecastMethod;
+        return "<b>Algoritmo activo:</b> " + this._forecastMethod + "<br>" + desc + "<br><b>MAPE vs l&#237;nea base:</b> " + (this._forecastMAPE > 0 ? this._forecastMAPE + "%" : "— (ejecuta un recalculo)");
+      }
+
+      if (q.indexOf("montecarlo") !== -1 || q.indexOf("monte carlo") !== -1 || q.indexOf("probabilidad") !== -1 || q.indexOf("riesgo") !== -1) {
+        if (this._mcP50 !== 0) {
+          var gaussSvg = '<svg viewBox="0 0 200 60" width="200" height="60" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:6px;">'
+            + '<path d="M10,55 Q50,5 100,5 Q150,5 190,55" fill="none" stroke="#94a3b8" stroke-width="1.5"/>'
+            + '<line x1="45" y1="10" x2="45" y2="55" stroke="#e53935" stroke-width="1.5" stroke-dasharray="3,2"/>'
+            + '<line x1="100" y1="5" x2="100" y2="55" stroke="#005BD3" stroke-width="1.5"/>'
+            + '<line x1="155" y1="10" x2="155" y2="55" stroke="#107e3e" stroke-width="1.5" stroke-dasharray="3,2"/>'
+            + '<text x="45" y="8" text-anchor="middle" font-size="7" fill="#e53935" font-family="sans-serif">P10</text>'
+            + '<text x="100" y="4" text-anchor="middle" font-size="7" fill="#005BD3" font-family="sans-serif">P50</text>'
+            + '<text x="155" y="8" text-anchor="middle" font-size="7" fill="#107e3e" font-family="sans-serif">P90</text>'
+            + '</svg>';
+          return "Monte Carlo (<b>" + this._mcProfile + "</b>): "
+            + "<span style='color:#e53935;'>P10=" + fmt(this._mcP10, 0) + " k&#8364;</span> | "
+            + "<span style='color:#005BD3;'>P50=" + fmt(this._mcP50, 0) + " k&#8364;</span> | "
+            + "<span style='color:#107e3e;'>P90=" + fmt(this._mcP90, 0) + " k&#8364;</span><br>"
+            + "P(VAN&gt;0) = <b>" + fmt(this._mcProbPos * 100, 1) + "%</b>. "
+            + (this._mcProbPos >= 0.7 ? "Alta probabilidad de &#233;xito." : "Riesgo elevado — considera reducir la exposici&#243;n.")
+            + gaussSvg;
+        }
+        return "Ejecuta primero la simulaci&#243;n Monte Carlo pulsando <b>&#9654; Ejecutar Simulaci&#243;n</b> para ver los resultados de riesgo.";
+      }
+
+      if (q.indexOf("gantt") !== -1 || q.indexOf("calendario") !== -1 || q.indexOf("cronograma") !== -1) {
+        var active = this._projects.filter(function(prj){ return prj.enabled !== false; });
+        if (!active.length) return "No hay proyectos activos para mostrar el calendario.";
+        var maxLife = Math.max.apply(null, active.map(function(pr){ return (pr.startMonth || 1) + (pr.usefulLife || 36); }));
+        var gW = 240, gLabelW = 80, barAreaW = 160, rowH = 18, padT = 10;
+        var gH = active.length * rowH + padT + 10;
+        var gParts = ['<svg viewBox="0 0 ' + gW + ' ' + gH + '" width="240" height="' + gH + '" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:6px;">'];
+        var buColors2 = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
+        active.forEach(function(prj, i) {
+          var y = padT + i * rowH;
+          var start = prj.startMonth || 1;
+          var life = prj.usefulLife || 36;
+          var x1g = gLabelW + ((start - 1) / maxLife) * barAreaW;
+          var w1g = (life / maxLife) * barAreaW;
+          var shortN = prj.name.length > 11 ? prj.name.substring(0, 10) + "…" : prj.name;
+          var col = buColors2[prj.bu] || "#14488a";
+          gParts.push('<text x="' + (gLabelW - 4) + '" y="' + (y + 11) + '" text-anchor="end" font-size="8" fill="#3b4a5c" font-family="sans-serif">' + shortN + '</text>');
+          gParts.push('<rect x="' + x1g.toFixed(1) + '" y="' + (y + 2) + '" width="' + Math.max(4, w1g.toFixed(1)) + '" height="12" rx="3" fill="' + col + '" opacity="0.7"/>');
+        });
+        gParts.push('</svg>');
+        return "Planificaci&#243;n temporal de proyectos activos:" + gParts.join('');
+      }
+
+      return "No tengo ese dato disponible. Prueba: <i>mejor TIR</i>, <i>resumen ejecutivo</i>, <i>ranking VAN</i>, <i>payback objetivo</i>, <i>Monte Carlo</i> o <i>gantt</i>.";
+    }
+
+    /* ── Tooltip event handlers ── */
+    _attachCfMouseEvents() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("cfChart");
+      if (!svg) return;
+      if (this._cfMoveHandler) svg.removeEventListener("mousemove", this._cfMoveHandler);
+      if (this._cfLeaveHandler) svg.removeEventListener("mouseleave", this._cfLeaveHandler);
+      var d = this._cfHoverData;
+      if (!d) return;
+      this._cfMoveHandler = function(e) {
+        var rect = svg.getBoundingClientRect();
+        var svgX = (e.clientX - rect.left) / rect.width * d.W;
+        var svgY = (e.clientY - rect.top) / rect.height * d.H;
+        var month = Math.min(d.maxMonths, Math.max(0, Math.round((svgX - d.padL) / d.cW * d.maxMonths)));
+        var hairline = self._shadowRoot.getElementById("cfHairline");
+        var tip = self._shadowRoot.getElementById("cfTip");
+        if (!hairline || !tip) return;
+        var lineX = d.padL + (month / d.maxMonths) * d.cW;
+        hairline.setAttribute("x1", lineX.toFixed(1));
+        hairline.setAttribute("x2", lineX.toFixed(1));
+        hairline.setAttribute("visibility", "visible");
+        var monthLabel = month === 0 ? "Inicio" : (month % 12 === 0 ? "Año " + (month/12) : "Mes " + month);
+        var tipMonth = self._shadowRoot.getElementById("cfTipMonth");
+        if (tipMonth) tipMonth.textContent = monthLabel;
+        d.curves.forEach(function(curve, di) {
+          var valEl = self._shadowRoot.getElementById("cfTipVal" + di);
+          if (!valEl) return;
+          var val = month < curve.pts.length ? curve.pts[month] : curve.pts[curve.pts.length - 1];
+          var sign = val >= 0 ? "+" : "";
+          var shortName = curve.prj.name.length > 20 ? curve.prj.name.substring(0, 18) + "…" : curve.prj.name;
+          valEl.textContent = shortName + ": " + sign + fmt(val, 0) + " k€";
+        });
+        var tipBg = self._shadowRoot.getElementById("cfTipBg");
+        var tipW = tipBg ? Number(tipBg.getAttribute("width")) : 160;
+        var tipH2 = tipBg ? Number(tipBg.getAttribute("height")) : 60;
+        var tipX = lineX + 12;
+        var tipY = svgY - tipH2 / 2;
+        if (tipX + tipW > d.W - 8) tipX = lineX - tipW - 12;
+        if (tipY < 6) tipY = 6;
+        if (tipY + tipH2 > d.H - 6) tipY = d.H - tipH2 - 6;
+        tip.setAttribute("transform", "translate("+tipX.toFixed(1)+","+tipY.toFixed(1)+")");
+        tip.setAttribute("visibility", "visible");
+      };
+      this._cfLeaveHandler = function() {
+        var hairline = self._shadowRoot.getElementById("cfHairline");
+        var tip = self._shadowRoot.getElementById("cfTip");
+        if (hairline) hairline.setAttribute("visibility", "hidden");
+        if (tip) tip.setAttribute("visibility", "hidden");
+      };
+      svg.addEventListener("mousemove", this._cfMoveHandler);
+      svg.addEventListener("mouseleave", this._cfLeaveHandler);
+    }
+
+    _attachCapexMouseEvents(capexData) {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("capexChart");
+      if (!svg) return;
+      if (this._capexMoveHandler) svg.removeEventListener("mousemove", this._capexMoveHandler);
+      if (this._capexLeaveHandler) svg.removeEventListener("mouseleave", this._capexLeaveHandler);
+      var d = capexData;
+      this._capexMoveHandler = function(e) {
+        var rect = svg.getBoundingClientRect();
+        var svgY = (e.clientY - rect.top) / rect.height * d.H;
+        var svgX = (e.clientX - rect.left) / rect.width * d.W;
+        var idx = Math.floor((svgY - d.topPad) / d.rowH);
+        var tip = self._shadowRoot.getElementById("capexTip");
+        if (!tip) return;
+        if (idx < 0 || idx >= d.projects.length) { tip.setAttribute("visibility","hidden"); return; }
+        var prj = d.projects[idx];
+        var capex = d.capB[idx];
+        var pct = d.totalCapex > 0 ? Math.round(capex / d.totalCapex * 100) : 0;
+        var tipName = self._shadowRoot.getElementById("capexTipName");
+        var tipVal  = self._shadowRoot.getElementById("capexTipVal");
+        var tipPct  = self._shadowRoot.getElementById("capexTipPct");
+        var tipDiff = self._shadowRoot.getElementById("capexTipDiff");
+        if (tipName) tipName.textContent = prj.name;
+        if (tipVal)  tipVal.textContent  = "CAPEX: " + fmt(capex) + " k€";
+        if (tipPct)  tipPct.textContent  = pct + "% del portfolio total";
+        if (tipDiff && d.hasA) {
+          var diff = capex - d.capA[idx];
+          var sign = diff >= 0 ? "+" : "";
+          tipDiff.textContent = "vs Esc. A: " + sign + fmt(diff) + " k€";
+        } else if (tipDiff) {
+          tipDiff.textContent = prj.bu + " · " + (prj.buType === "digital" ? "Digital IT" : "Retail Físico");
+        }
+        var tipBg = self._shadowRoot.getElementById("capexTipBg");
+        var tipW = tipBg ? Number(tipBg.getAttribute("width")) : 170;
+        var tipH2 = d.hasA ? 56 : 44;
+        if (tipBg) tipBg.setAttribute("height", tipH2);
+        var tipX = svgX + 14;
+        var tipY = svgY - tipH2 / 2;
+        if (tipX + tipW > d.W - 8) tipX = svgX - tipW - 14;
+        if (tipY < 4) tipY = 4;
+        if (tipY + tipH2 > d.H - 4) tipY = d.H - tipH2 - 4;
+        tip.setAttribute("transform", "translate("+tipX.toFixed(1)+","+tipY.toFixed(1)+")");
+        tip.setAttribute("visibility", "visible");
+      };
+      this._capexLeaveHandler = function() {
+        var tip = self._shadowRoot.getElementById("capexTip");
+        if (tip) tip.setAttribute("visibility", "hidden");
+      };
+      svg.addEventListener("mousemove", this._capexMoveHandler);
+      svg.addEventListener("mouseleave", this._capexLeaveHandler);
+    }
+
+    _attachPortMouseEvents() {
+      var self = this;
+      var svg = this._shadowRoot.getElementById("portfolioChart");
+      if (!svg) return;
+      if (this._portMoveHandler) svg.removeEventListener("mousemove", this._portMoveHandler);
+      if (this._portLeaveHandler) svg.removeEventListener("mouseleave", this._portLeaveHandler);
+      var d = this._portHoverData;
+      if (!d) return;
+      this._portMoveHandler = function(e) {
+        var rect = svg.getBoundingClientRect();
+        var svgX = (e.clientX - rect.left) / rect.width * d.W;
+        var svgY = (e.clientY - rect.top) / rect.height * d.H;
+        var tip = self._shadowRoot.getElementById("portTip");
+        if (!tip) return;
+        /* Find nearest bubble within its radius */
+        var hit = null;
+        for (var bi = 0; bi < d.bubbles.length; bi++) {
+          var b = d.bubbles[bi];
+          var dist = Math.sqrt((svgX-b.bx)*(svgX-b.bx) + (svgY-b.by)*(svgY-b.by));
+          if (dist <= b.r + 4) { hit = b; break; }
+        }
+        if (!hit) { tip.setAttribute("visibility","hidden"); return; }
+        var tipName = self._shadowRoot.getElementById("portTipName");
+        var tipVan  = self._shadowRoot.getElementById("portTipVan");
+        var tipTir  = self._shadowRoot.getElementById("portTipTir");
+        var tipCap  = self._shadowRoot.getElementById("portTipCap");
+        var tipBu   = self._shadowRoot.getElementById("portTipBu");
+        if (tipName) tipName.textContent = hit.prj.name;
+        if (tipVan)  tipVan.textContent  = "VAN: " + (hit.van>=0?"+":"") + fmt(hit.van,0) + " k€";
+        if (tipTir)  tipTir.textContent  = "TIR: " + (!isNaN(hit.tir)?fmt(hit.tir*100,1)+"%":"N/D");
+        if (tipCap)  tipCap.textContent  = "CAPEX: " + fmt(hit.capex,0) + " k€";
+        if (tipBu)   tipBu.textContent   = hit.prj.bu + " · " + hit.prj.buName;
+        var tipBg = self._shadowRoot.getElementById("portTipBg");
+        var tipW = tipBg ? Number(tipBg.getAttribute("width")) : 168;
+        var tipH2 = 68;
+        var tipX = hit.bx + hit.r + 8;
+        var tipY = hit.by - tipH2 / 2;
+        if (tipX + tipW > d.W - 8) tipX = hit.bx - hit.r - tipW - 8;
+        if (tipY < 4) tipY = 4;
+        if (tipY + tipH2 > d.H - 4) tipY = d.H - tipH2 - 4;
+        tip.setAttribute("transform", "translate("+tipX.toFixed(1)+","+tipY.toFixed(1)+")");
+        tip.setAttribute("visibility", "visible");
+      };
+      this._portLeaveHandler = function() {
+        var tip = self._shadowRoot.getElementById("portTip");
+        if (tip) tip.setAttribute("visibility", "hidden");
+      };
+      svg.addEventListener("mousemove", this._portMoveHandler);
+      svg.addEventListener("mouseleave", this._portLeaveHandler);
+    }
+
+    /* ── Auto-optimize to Budget Cap ── */
+    _autoOptimize() {
+      var cap = this._props.budgetCap || 1500;
+      var totalCapex = this._projects.reduce(function(s,p){ return p.enabled !== false ? s + p.units * p.unitCost : s; }, 0);
+      if (totalCapex <= cap) return;
+      var maxIter = 200;
+      while (totalCapex > cap && maxIter-- > 0) {
+        var worst = null, worstRatio = Infinity;
+        this._projects.forEach(function(prj) {
+          if (prj.enabled === false) return;
+          if (prj.units <= 0) return;
+          var capex = prj.units * prj.unitCost;
+          var cfs = this._buildCfs(prj);
+          var van = capex > 0 ? calcNPV(cfs, this._props.discountRate) : 0;
+          var ratio = capex > 0 ? van / capex : -Infinity;
+          if (ratio < worstRatio) { worstRatio = ratio; worst = prj; }
+        }, this);
+        if (!worst || worst.units <= 0) break;
+        worst.units = Math.max(0, worst.units - 1);
+        totalCapex = this._projects.reduce(function(s,p){ return s + p.units * p.unitCost; }, 0);
+      }
+      this._render();
+      this._dispatchSacEvent("onChange");
+      this._showToast("Portfolio optimizado al Budget Cap (" + cap + " k€)");
+    }
+
     /* ── Save scenario ── */
-    _saveScenario(slotIdx) {
-      var slotName = SLOT_NAMES[slotIdx];
-      this._scenarios[slotIdx] = { name:"Escenario "+slotName, projects:JSON.parse(JSON.stringify(this._projects)), params:Object.assign({},this._props), savedAt:new Date().toLocaleTimeString("es-ES") };
-      var btn = this._shadowRoot.getElementById("btnSlot"+slotName);
-      btn.classList.add("saved"); btn.textContent = "✓"+slotName;
+    _saveScenario(name) {
+      if (this._scenarios.length >= 5) { this._showToast("Máximo 5 escenarios guardados — elimina uno para continuar"); return; }
+      var color = SLOT_COLORS[this._scenarios.length % SLOT_COLORS.length];
+      var commentInp = this._shadowRoot.getElementById("scenCommentInput");
+      var comment = commentInp ? (commentInp.value || "").trim() : "";
+      this._scenarios.push({ name: name, color: color, active: true, comment: comment, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
+      var inp = this._shadowRoot.getElementById("scenNameInput");
+      if (inp) inp.value = "";
+      if (commentInp) commentInp.value = "";
       this._shadowRoot.getElementById("scenarioPanel").style.display = "";
       this._renderScenarioComparison();
       this._renderChart();
       this._renderCashFlowChart();
-      this._showToast("Escenario " + slotName + " guardado — modifica para comparar");
+      this._recalculate();
+      this._showToast("Escenario \"" + name + "\" guardado — modifica sliders para comparar");
     }
 
     _renderScenarioComparison() {
       var self = this;
-      var savedSlots = this._scenarios.map(function(s,i){return s?{s:s,i:i}:null;}).filter(Boolean);
-      if (!savedSlots.length) return;
+      if (!this._scenarios.length) return;
       var simTotals = this._calcTotals(this._projects, this._props);
-      var colData = savedSlots.map(function(x){ return { label:x.s.name, totals:self._calcTotals(x.s.projects,x.s.params), color:SLOT_COLORS[x.i] }; });
+
+      /* Show all scenarios in header (with 👁 toggle), but only active ones in data columns */
+      var allColData   = this._scenarios.map(function(s,i){ return { label:s.name, color:s.color, active:s.active, comment:s.comment||"", idx:i, totals:self._calcTotals(s.projects, s.params) }; });
+      var colData      = allColData.filter(function(c){ return c.active !== false; });
 
       var rows = [
         { key:"totalCapex",     label:"CAPEX Total (k€)",    d:0, pos:false },
@@ -1218,18 +3544,35 @@
         { key:"totalVan",       label:"VAN Total (k€)",      d:0, pos:true  },
         { key:"tirPct",         label:"TIR Media (%)",             d:1, pos:true,  pct:true }
       ];
-      colData.forEach(function(c){ c.totals.tirPct = isNaN(c.totals.weightedTir)?null:c.totals.weightedTir*100; });
+      allColData.forEach(function(c){ c.totals.tirPct = isNaN(c.totals.weightedTir)?null:c.totals.weightedTir*100; });
       simTotals.tirPct = isNaN(simTotals.weightedTir)?null:simTotals.weightedTir*100;
 
-      var th = '<th>Métrica</th>' + colData.map(function(c){ return '<th style="color:'+c.color+'">'+c.label+'</th>'; }).join("") + '<th>Sim. Actual</th>';
+      /* Header: one <th> per scenario (all, including hidden) */
+      var th = '<th>Métrica</th>' + allColData.map(function(c){
+        var eyeClass = "scen-vis-btn" + (c.active === false ? " inactive" : "");
+        var eyeTitle = c.active === false ? "Mostrar escenario" : "Ocultar escenario";
+        return '<th style="color:'+c.color+';">'
+          + '<button class="'+eyeClass+'" data-idx="'+c.idx+'" title="'+eyeTitle+'">👁</button> '
+          + c.label
+          + ' <button class="scen-del-btn" data-idx="'+c.idx+'" title="Eliminar escenario">✕</button>'
+          + (c.comment ? '<div style="font-size:9px;font-style:italic;color:#8899aa;font-weight:400;margin-top:1px;">'+c.comment+'</div>' : '')
+          + '</th>';
+      }).join("") + '<th>Sim. Actual</th>';
+
+      /* Data rows: all scenarios (inactive ones show dimmed placeholder) */
       var tbody = rows.map(function(row){
-        var cells = colData.map(function(c){
+        var cells = allColData.map(function(c){
+          if (c.active === false) {
+            return '<td style="color:#ccd4db;font-style:italic;text-align:center;">oculto</td>';
+          }
           var v=c.totals[row.key]; return '<td style="color:#5b6b7c;">'+(v==null?"—":fmt(Math.abs(v),row.d)+(row.pct?"%":""))+'</td>';
         }).join("");
         var sv=simTotals[row.key];
+        /* Use first active scenario as reference for deltas */
+        var firstActive = allColData.filter(function(c){ return c.active !== false; })[0];
         var simCell='<td style="font-weight:700;color:#0a2e5c;">'+(sv==null?"—":fmt(Math.abs(sv),row.d)+(row.pct?"%":""))+'</td>';
-        if (colData.length>0) {
-          var refV=colData[0].totals[row.key];
+        if (firstActive) {
+          var refV=firstActive.totals[row.key];
           if (sv!=null&&refV!=null&&sv!==refV) {
             var diff=sv-refV, better=row.pos?diff>0:diff<0;
             simCell='<td class="'+(better?"delta-pos":"delta-neg")+'">'+(diff>0?"+":"")+fmt(diff,row.d)+(row.pct?"%":"")+" "+(better?"▲":"▼")+'</td>';
@@ -1239,21 +3582,33 @@
       }).join("");
 
       this._shadowRoot.getElementById("scenarioTableContainer").innerHTML = '<table class="scenario-table"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
-      this._shadowRoot.getElementById("scenarioHeader").textContent = "Comparativa: " + savedSlots.map(function(x){return x.s.name;}).join(", ") + " vs Simulación actual";
+      this._shadowRoot.getElementById("scenarioHeader").textContent = "Comparativa: " + this._scenarios.map(function(s){return s.name;}).join(", ") + " vs Simulación actual";
+
+      this._shadowRoot.querySelectorAll(".scen-del-btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var idx = parseInt(btn.getAttribute("data-idx"), 10);
+          self._scenarios.splice(idx, 1);
+          self._recalculate();
+        });
+      });
     }
 
     _calcTotals(projects, params) {
       var p=params||this._props, totalCapex=0,totalAmort=0,totalTtv=0,totalVan=0,wN=0,wD=0;
       projects.forEach(function(prj){
+        if (prj.enabled === false) return;
         var capex=prj.units*prj.unitCost, amort=prj.usefulLife>0?capex/prj.usefulLife:0, ttv=prj.units*prj.ttvPerUnit;
         var cfs=[-capex], baseMonthly=(ttv*(1-(p.riskFactor||0))*(p.netMarginRate||0.12))/12, g=p.growthRate||0, rm=p.rampUpMonths||0, years=Math.round(prj.usefulLife/12);
-        for (var y=1;y<=years;y++){ var ySum=0; for(var mo=1;mo<=12;mo++){ var m=(y-1)*12+mo; ySum+=baseMonthly*Math.pow(1+g,y-1)*(rm>0?Math.min(1,m/rm):1); } cfs.push(ySum); }
+        var monthlyOpex = capex * (p.opexRate||0) / 12;
+        for (var y=1;y<=years;y++){ var ySum=0; for(var mo=1;mo<=12;mo++){ var m=(y-1)*12+mo; ySum+=(baseMonthly*Math.pow(1+g,y-1)*(rm>0?Math.min(1,m/rm):1))-monthlyOpex; } cfs.push(ySum); }
         var van=capex>0?calcNPV(cfs,p.discountRate||0.08):0, tir=(capex>0&&cfs.length>1&&cfs[1]>0)?calcIRR(cfs):NaN;
         totalCapex+=capex; totalAmort+=amort; totalTtv+=ttv; totalVan+=van;
         if (!isNaN(tir)&&capex>0){ wN+=tir*capex; wD+=capex; }
       });
       var nm=totalTtv*(1-(p.riskFactor||0))*(p.netMarginRate||0.12);
-      return { totalCapex: totalCapex, totalAmort: totalAmort, totalTtv: totalTtv, totalNetMargin: nm, totalVan: totalVan, weightedTir: wD>0?wN/wD:NaN, weightedPayback: nm>0?totalCapex/(nm/12):0 };
+      var totalOpexAnn = totalCapex * (p.opexRate||0);
+      var nmNet = nm - totalOpexAnn;
+      return { totalCapex: totalCapex, totalAmort: totalAmort, totalTtv: totalTtv, totalNetMargin: nmNet, totalVan: totalVan, weightedTir: wD>0?wN/wD:NaN, weightedPayback: nmNet>0?totalCapex/(nmNet/12):0 };
     }
 
     _exportToCSV() {
@@ -1289,6 +3644,27 @@
       this._showToast("CSV exportado correctamente");
     }
 
+    _animateKpi(elId, toVal, formatter) {
+      var el = this._shadowRoot.getElementById(elId);
+      if (!el) return;
+      var fromVal = this._prevKpis[elId] !== undefined ? this._prevKpis[elId] : toVal;
+      this._prevKpis[elId] = toVal;
+      if (toVal === null || toVal === fromVal) { el.textContent = formatter(toVal); return; }
+      var start = null, dur = 320;
+      var raf = window.requestAnimationFrame || function(cb){ setTimeout(cb,16); };
+      el.classList.remove("kpi-anim");
+      void el.offsetWidth;
+      el.classList.add("kpi-anim");
+      function step(ts) {
+        if (!start) start = ts;
+        var prog = Math.min((ts-start)/dur, 1);
+        var ease = 1-Math.pow(1-prog,3);
+        el.textContent = formatter(fromVal + (toVal-fromVal)*ease);
+        if (prog < 1) raf(step); else el.textContent = formatter(toVal);
+      }
+      raf(step);
+    }
+
     _showToast(msg) {
       var t=this._shadowRoot.getElementById("toastMsg");
       t.textContent=msg; t.classList.add("show");
@@ -1302,7 +3678,7 @@
     getLastChangedProjectId() { return this._lastChangedProjectId; }
     getProjectUnits(id)      { var p=this._projects.find(function(x){return x.id===id;}); return p?p.units:0; }
     getProjectUnitCost(id)   { var p=this._projects.find(function(x){return x.id===id;}); return p?p.unitCost:0; }
-    getTotalCapex()          { return this._projects.reduce(function(a,p){return a+p.units*p.unitCost;},0); }
+    getTotalCapex()          { return this._projects.reduce(function(a,p){ return p.enabled !== false ? a+p.units*p.unitCost : a; },0); }
     getProjectVAN(id) {
       var p=this._projects.find(function(x){return x.id===id;}); if(!p||p.units*p.unitCost===0) return 0;
       return calcNPV(this._buildCfs(p), this._props.discountRate);
@@ -1313,11 +3689,42 @@
       var tir=calcIRR(cfs); return isNaN(tir)?0:tir;
     }
     getScenarioCapex(slotIdx) { var s=this._scenarios[slotIdx||0]; return s?s.projects.reduce(function(a,p){return a+p.units*p.unitCost;},0):0; }
+    getScenarioName(slotIdx) { var s=this._scenarios[slotIdx||0]; return s?s.name:""; }
     getScenarioACapex() { return this.getScenarioCapex(0); }
     getScenarioBCapex() { return this.getScenarioCapex(1); }
     getScenarioCCapex() { return this.getScenarioCapex(2); }
     getTotalVAN()       { return this._totals?this._totals.totalVan||0:0; }
     getWeightedTIR()    { return (this._totals&&!isNaN(this._totals.weightedTir))?this._totals.weightedTir:0; }
+
+    /* ── v2.7.0 SAC methods ── */
+    _findProject(id) { return this._projects.find(function(x){ return x.id===id; }); }
+    getProjectPayback(id) { var p=this._findProject(id); if(!p||p.enabled===false)return 0; return this._calcPaybackMonths(p); }
+    getProjectOpex(id) { var p=this._findProject(id); if(!p)return 0; return p.units*p.unitCost*(this._props.opexRate||0); }
+    getTotalTCO() { var self=this,tot=0; this._projects.forEach(function(p){ if(p.enabled===false)return; var c=p.units*p.unitCost; var amortAnn=c/(p.usefulLife/12||1); var opexAnn=c*(self._props.opexRate||0); tot+=amortAnn+opexAnn; }); return tot; }
+    getPortfolioMixDigital() { var total=0,digital=0; this._projects.forEach(function(p){ if(p.enabled===false)return; var c=p.units*p.unitCost; total+=c; if(p.buType==="digital")digital+=c; }); return total>0?Math.round(digital/total*100):0; }
+    getForecastMethod() { return this._forecastMethod||"holt_winters"; }
+    setForecastMethod(method) { var valid=["holt_winters","base","damped","wma","arima_seas","log_sat","exp_aggr","ensemble"]; if(valid.indexOf(method)===-1)return; this._forecastMethod=method; this._calcForecastMAPE(); this._recalculate(); var sel=this._shadowRoot.getElementById("forecastSelect"); if(sel)sel.value=method; }
+    getForecastMAPE() { return this._forecastMAPE||0; }
+    setBudgetCap(budgetCap) { this._props.budgetCap=Number(budgetCap)||1500; var el=this._shadowRoot.getElementById("budgetCapInput"); if(el)el.value=this._props.budgetCap; var el2=this._shadowRoot.getElementById("capLimitInline"); if(el2)el2.value=this._props.budgetCap; this._recalculate(); }
+    runAutoOptimize() { this._autoOptimize(); }
+    setTheme(theme) { this._applyTheme(theme); }
+    askAiCopilot(promptText) {
+      var popup = this._shadowRoot.getElementById("copilotPopup");
+      if (popup) popup.style.display = "flex";
+      var input = this._shadowRoot.getElementById("copilotInput");
+      if (input) { input.value = promptText || ""; }
+      if (promptText) this._copilotHandleInput();
+    }
+    runMonteCarlo(iterations, profile) {
+      if(profile){var valid2=["pesimista","base","optimista"]; if(valid2.indexOf(profile)!==-1)this._mcProfile=profile; }
+      if(iterations){ var el3=this._shadowRoot.getElementById("mcIterInput"); if(el3)el3.value=Math.min(10000,Math.max(100,Number(iterations)||1000)); }
+      this._runMonteCarlo();
+    }
+    getMonteCarloP10()          { return this._mcP10||0; }
+    getMonteCarloP50()          { return this._mcP50||0; }
+    getMonteCarloP90()          { return this._mcP90||0; }
+    getMonteCarloProbPositive() { return this._mcProbPos||0; }
+    getRecommendedForecastMethod() { return this._recommendedForecastMethod||""; }
   }
 
   customElements.define("com-veci-capex-simulator", VeciCapexSimulatorV2);

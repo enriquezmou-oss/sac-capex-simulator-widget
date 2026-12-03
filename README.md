@@ -1,12 +1,99 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v2.2.0**
+**SAP Analytics Cloud Custom Widget — v3.0.0**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
 
 ---
 
-## Características v2.2.0
+## Novedades v3.0.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Rediseño visual de todas las gráficas** | 8 gráficas SVG rediseñadas con gradientes ricos, brillo inlay (efecto cristal), sombras de profundidad y glow en líneas. |
+| **Gradientes lineales en barras** | Ranking PI&EVA, Tornado, CAPEX, P&L Bridge y Gantt usan `<linearGradient>` con parada de luz para sensación de volumen. |
+| **Gradientes radiales en burbujas** | Matriz Portfolio: cada burbuja tiene degradado radial con foco superior-izquierdo (luz) y punto especular blanco para efecto 3D. |
+| **Cuadrantes coloreados en Portfolio** | Cuadrante favorable (TIR > WACC y VAN > 0) = verde claro; cuadrante desfavorable = rojo claro. |
+| **Bandas de zona en Curvas CF** | Franja verde sobre la línea cero (zona positiva) y roja por debajo (zona negativa) para leer el payback de un vistazo. |
+| **Glow en curvas de caja** | Trazado duplicado con trazo grueso y baja opacidad detrás de cada curva para efecto de resplandor luminoso. |
+| **Colores vivos P10/P50/P90** | Histograma Monte Carlo: percentiles en rojo, verde y azul saturado con badges de fondo de color. |
+| **Badge payback en Gantt** | El marcador de payback muestra un recuadro de color (verde si ≤ objetivo, rojo si no) con texto blanco. |
+| **Helper `lightenColor()`** | Función ES5 pura para generar paradas de gradiente más claras sin dependencias externas. |
+
+---
+
+## Novedades v2.9.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Overlay multi-algoritmo en CF** | Checkboxes en Estudio Comparativo permiten superponer curvas de cualquier algoritmo sobre las Curvas de Caja para comparación visual directa. |
+| **BUG FIX — VAN por proyecto** | `prj._van` no se asignaba en `_recalculate()`, dejando `getProjectVAN()` y el Copilot con valores 0. Corregido. |
+| **BUG FIX — Tornado WACC correcto** | El Tornado Chart usaba el WACC base fijo en vez del WACC perturbado (pHigh/pLow). Las barras de sensibilidad ahora reflejan la variación real del WACC. |
+| **BUG FIX — Renting IT sin doble CAPEX** | `_buildCfs()` siempre sumaba `-capex` en Y0 incluso en modo leasing. Con `financingType === "leasing"` el flujo inicial ahora es 0. |
+| **BUG FIX — Proyectos desactivados excluidos** | 8 funciones (`_recalculate`, `_renderChart`, `_renderCashFlowChart`, `_renderPortfolioMatrix`, `_renderPLBridge`, `_autoOptimize`, `_generateBrief`, `getTotalCapex`) ignoraban el toggle Go/No-Go. |
+| **BUG FIX — Usar en Estudio Comparativo** | El botón "Usar" sincroniza el selector `forecastSelect`, recalcula el MAPE y dispara el evento `onChange` antes de redibujar. |
+| **BUG FIX — MAPE en cada recalculo** | `_recalculate()` ahora llama a `_calcForecastMAPE()` en cada ciclo, garantizando que el badge MAPE esté siempre actualizado. |
+| **BUG FIX — Altura dinámica CAPEX chart** | La altura del gráfico de barras CAPEX se calcula a partir del número real de proyectos activos en lugar del valor fijo 172px. |
+| **BUG FIX — CAPEX >100% en Joule** | El progress bar de presupuesto en el Copilot mostraba "100%" aunque el CAPEX excediera el techo. `Math.min(100,...)` eliminado. |
+| **BUG FIX — forecastMethod SAC Builder** | `onCustomWidgetAfterUpdate` procesa ahora el parámetro `forecastMethod` enviado desde SAC Builder. |
+| **BUG FIX — CHANGELOG links** | Eliminado el enlace duplicado `[2.8.1]` al final del CHANGELOG. |
+| **JSON — `getRecommendedForecastMethod`** | Añadido al descriptor SAC `capex-simulator.json` para disponibilidad en SAC Application Builder. |
+
+---
+
+## Novedades v2.8.2
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Estudio Comparativo automático** | La tabla de algoritmos de forecasting se genera al cargar el widget, sin necesidad de pulsar el botón. |
+| **Descriptor JSON alineado** | `capex-simulator.json` siempre refleja la misma versión que el JS, evitando confusiones al instalar en SAC. |
+
+---
+
+## Novedades v2.8.1
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Gantt rediseñado** | Barra en dos tonos: ámbar = rampa comercial, color BU = vida madura. Marcador de payback punteado (verde ≤ objetivo, rojo si no). Curva de amortización acumulada en zona superior. |
+| **Comentarios en escenarios** | Campo de nota opcional al guardar cada escenario. La nota aparece en cursiva bajo el nombre en la tabla comparativa. |
+
+---
+
+## Novedades v2.8.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Joule en la cabecera** | El asistente IA ◆ se mueve a la barra superior junto al botón `?`. El popup se abre hacia abajo desde el header, eliminando el FAB al final del widget. |
+| **Estudio Comparativo de Modelos** | Nueva sección tras las Curvas CF. Botón "▶ Ejecutar comparativa" lanza los 8 algoritmos, calcula su desviación frente al Ensemble y presenta un ranking con barras visuales. Botón "Usar" en cada fila y ★ en el recomendado. |
+| **Escudo Fiscal IS configurable** | El porcentaje del Impuesto de Sociedades (antes fijo al 25%) es ahora un campo editable inline en la barra de parámetros (rango 1–50%). Los flujos de caja se recalculan al instante. |
+
+---
+
+## Novedades v2.7.1
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Copilot FAB flotante** | El chat inline se reemplaza por un botón redondo ✦ sticky. Al pulsarlo se abre un popup overlay con respuestas visuales embebidas (mini-SVG de barras TIR/VAN, tablas PI&EVA, donut mix, Gantt, campana MC). |
+| **Contexto en cada gráfica** | Párrafo descriptivo bajo cada título de sección explicando qué muestra la gráfica y cómo leerla. |
+| **Leyendas en todas las gráficas** | 8 secciones disponen de leyendas con swatch + etiqueta. CAPEX y Portfolio son dinámicas por BU; el resto estáticas. |
+| **Gráficas responsivas uniformes** | Clase `svg-chart` unifica el comportamiento responsivo de todos los SVG. |
+
+---
+
+## Novedades v2.7.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **8 algoritmos de Forecasting** | Selector en Curvas de Caja: `holt_winters`, `base`, `damped`, `wma`, `arima_seas`, `log_sat`, `exp_aggr`, `ensemble`. Badge MAPE vs línea base. |
+| **Monte Carlo configurable** | Perfil Pesimista/Base/Optimista con sigmas distintas + iteraciones 100–10.000. P10/P50/P90 como chips de color. |
+| **Ayuda contextual `?`** | Botones circulares en 6 secciones con tooltip descriptivo al pulsar. |
+| **VECI AI Copilot** | Panel de chat en español al final del widget. Responde sobre TIR, Payback, VAN, Forecast, Monte Carlo y Resumen Ejecutivo. |
+| **14 nuevos métodos SAC** | `getProjectPayback`, `getProjectOpex`, `getTotalTCO`, `getPortfolioMixDigital`, `getForecastMethod/setForecastMethod`, `getForecastMAPE`, `setBudgetCap`, `runAutoOptimize`, `setTheme`, `askAiCopilot`, `runMonteCarlo`, `getMonteCarloP10/P50/P90`, `getMonteCarloProbPositive` |
+| **Fix: + Nuevo Proyecto** | El botón no abría el formulario (bug CSS `display:none`). Corregido. |
+
+---
+
+## Características v2.5.0
 
 | Funcionalidad | Descripción |
 |---|---|
@@ -15,13 +102,32 @@ Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), 
 | **KPIs ejecutivos** | CAPEX Total con mix Físico/Digital, TCO, TTV Anual, Payback Medio |
 | **VAN / TIR** | Valor Actual Neto y TIR por proyecto y para el portfolio |
 | **Semáforo Investment Gateway** | APROBADO/REVISAR/EXCEDE LÍMITE por proyecto (TIR > WACC+5pp AND Payback ≤ objetivo) |
+| **Go/No-Go switch** | Toggle por proyecto; desactivados quedan en gris y se excluyen de todos los cálculos |
+| **+ Nuevo Proyecto** | Formulario inline para añadir proyectos personalizados (máx. 8) |
+| **Escudo Fiscal IS 25%** | Toggle global que añade amort./mes × 0,25 como ahorro fiscal a cada CF mensual |
+| **CAPEX vs Renting IT** | Selector por proyecto: en modo Renting sustituye el desembolso por cuota mensual |
+| **Inicio y perfil de desembolso** | Mes de inicio (M1–M12) y perfil: Contado / Hitos 30-40-30 / Curva S |
+| **Ranking PI & EVA** | Barras SVG ordenadas por PI = VAN/CAPEX y EVA = (TIR−WACC)×CAPEX |
+| **Tornado Chart SVG** | Sensibilidad ±10% en 5 parámetros, barras ordenadas por impacto absoluto en VAN |
+| **Monte Carlo (1.000 iter.)** | Histograma SVG con perturbación gaussiana (Box-Muller): P10/P50/P90, P(VAN>0) |
+| **Mini-Gantt + Despliegue** | Planificación temporal SVG: inicio, vida útil, rampa y perfil de desembolso |
 | **OPEX recurrente inducido** | % del CAPEX como gasto operativo anual; impacta en TCO, VAN, TIR y Payback |
 | **Rampa de maduración** | Pills Inmediata / 6m / 12m — impacta en todos los indicadores financieros |
 | **Curvas de caja SVG Pigment** | Bézier suave, gradiente de área, Escenario A discontinuo, banda ±10% |
-| **Waterfall P&L por BU** | Diagrama de cascada SVG con contribución neta anual por BU (margen − amort − opex) |
-| **Barras CAPEX con gradiente** | Barras horizontales con `<linearGradient>` SVG por BU |
+| **Zoom temporal CF** | Pills 12m / 24m / 36m / Todo (60m) — recorta el horizonte de las curvas al instante |
+| **Curva Portfolio total** | Toggle que superpone la suma agregada de proyectos como línea gruesa |
+| **Curva Amortización acumulada** | Toggle que muestra la amortización total del portfolio mes a mes |
+| **Tooltip crosshair en CF** | Línea vertical de guía + valores acumulados por proyecto al mes exacto |
+| **Proyecciones personalizadas** | Hasta 4 escenarios TTV ±30% del usuario sobre las curvas, con color propio y línea dot-dash |
+| **Leyenda interactiva CF** | Hover highlight/dim por proyecto + payback + pills de proyecciones con botón × |
+| **Barras CAPEX por BU** | Diagrama horizontal SVG con gradiente por BU y tooltip detallado |
+| **Puente P&L por BU** | Barras verticales proporcionales desde cero por contribución neta anual BU |
+| **Tooltip en Matriz Portfolio** | VAN/TIR/CAPEX/BU del proyecto más cercano al cursor |
 | **Matriz VAN vs TIR** | Bubble chart SVG por proyecto (tamaño = CAPEX), línea WACC |
-| **Comparador escenarios A/B/C** | Tres slots de guardado; tabla comparativa con deltas coloreados |
+| **Comparador de escenarios** | Nombre libre (hasta 5 escenarios simultáneos); tabla comparativa con deltas; borrado ✕ y toggle 👁 |
+| **Heatmap de sensibilidad 2D** | Grid 3×3: Demanda TTV ±15% × Retraso lanzamiento (0 / +3m / +6m) → VAN portfolio |
+| **Theme Switcher** | 3 temas ejecutivos: SAP Horizon Light / Executive Dark / VECI Corporate |
+| **Modal pantalla completa** | Botón ⊚ en cada gráfica para abrirla a ancho completo en un overlay |
 | **Resumen Ejecutivo** | Auto-generado en español para Comité de Inversiones, copiable al portapapeles |
 | **Exportación CSV** | Métricas, escenarios y parámetros incluyendo OPEX y rampa de maduración |
 | **Logo SAP integrado** | Branding corporativo vectorial en azul SAP `#005BD3` |
@@ -78,10 +184,30 @@ var van   = CapexSimulator_1.getProjectVAN("PRJ_MOTOR_WEB");    // → k€ VAN
 var tir   = CapexSimulator_1.getProjectTIR("PRJ_API_XML");      // → 0.22 (22%)
 var vanTotal = CapexSimulator_1.getTotalVAN();                  // → VAN portfolio k€
 var tirMedia = CapexSimulator_1.getWeightedTIR();               // → TIR ponderada
-var scenA    = CapexSimulator_1.getScenarioACapex();            // → CAPEX Escenario A
-var scenB    = CapexSimulator_1.getScenarioBCapex();            // → CAPEX Escenario B
-var scenC    = CapexSimulator_1.getScenarioCCapex();            // → CAPEX Escenario C
+var scenA    = CapexSimulator_1.getScenarioACapex();            // → CAPEX escenario 1 (por índice)
+var scenB    = CapexSimulator_1.getScenarioBCapex();            // → CAPEX escenario 2
+var scenC    = CapexSimulator_1.getScenarioCCapex();            // → CAPEX escenario 3
+var nameS0   = CapexSimulator_1.getScenarioName(0);             // → nombre del escenario 1
 var lastProj = CapexSimulator_1.getLastChangedProjectId();      // → "PRJ_FLAGSHIP"
+
+// v2.7.0 nuevos métodos
+var payback = CapexSimulator_1.getProjectPayback("PRJ_MOTOR_WEB"); // → meses hasta payback
+var opex    = CapexSimulator_1.getProjectOpex("PRJ_FLAGSHIP");     // → OPEX anual k€
+var tco     = CapexSimulator_1.getTotalTCO();                      // → TCO anual portfolio k€
+var mixDig  = CapexSimulator_1.getPortfolioMixDigital();           // → % inversión digital (0-100)
+var method  = CapexSimulator_1.getForecastMethod();                // → "holt_winters"
+CapexSimulator_1.setForecastMethod("ensemble");                    // cambia algoritmo
+var mape    = CapexSimulator_1.getForecastMAPE();                  // → MAPE % vs base
+var recM    = CapexSimulator_1.getRecommendedForecastMethod();     // → "damped" (tras Estudio Comparativo)
+CapexSimulator_1.setBudgetCap(2000);                               // actualiza techo k€
+CapexSimulator_1.runAutoOptimize();                                // optimiza al budget cap
+CapexSimulator_1.setTheme("veci");                                 // "light" | "dark" | "veci"
+CapexSimulator_1.askAiCopilot("¿Cuál es el mejor proyecto?");     // abre copilot con pregunta
+CapexSimulator_1.runMonteCarlo(5000, "pesimista");                 // 5000 iter, perfil pesimista
+var p10     = CapexSimulator_1.getMonteCarloP10();                 // → P10 VAN k€
+var p50     = CapexSimulator_1.getMonteCarloP50();                 // → P50 VAN k€
+var p90     = CapexSimulator_1.getMonteCarloP90();                 // → P90 VAN k€
+var pPos    = CapexSimulator_1.getMonteCarloProbPositive();        // → 0.73 (73%)
 ```
 
 ## Eventos SAC
@@ -91,17 +217,21 @@ var lastProj = CapexSimulator_1.getLastChangedProjectId();      // → "PRJ_FLAG
 CapexSimulator_1.onChange = function() {
   // Se dispara al mover cualquier slider
   var total = CapexSimulator_1.getTotalCapex();
-  applicationProxy.getDataSource("VECI_CAPEX").setMemberFilter("CAPEX_SIM", [total]);
+  Table_Capex.getDataSource().setMemberFilter("CAPEX_SIM", [total.toString()]);
 };
 
 CapexSimulator_1.onSyncToSac = function() {
-  // Leer todos los proyectos y escribir al modelo
+  // Escribir unidades y coste unitario de cada proyecto al modelo de planificación VECI_CAPEX
   var prjs = ["PRJ_FLAGSHIP", "PRJ_CORNER_ECI", "PRJ_MOTOR_WEB", "PRJ_API_XML"];
+  var ds = Table_Capex.getDataSource();
   prjs.forEach(function(id) {
     var units = CapexSimulator_1.getProjectUnits(id);
     var cost  = CapexSimulator_1.getProjectUnitCost(id);
-    // escribir a planning view VECI_CAPEX...
+    ds.setMemberFilter("PROYECTO_CAPEX", [id]);
+    ds.setUserInput("CAPEX_UNIDADES",    units.toString());
+    ds.setUserInput("CAPEX_COSTE_UNIT",  cost.toString());
   });
+  ds.submitData();
 };
 ```
 
