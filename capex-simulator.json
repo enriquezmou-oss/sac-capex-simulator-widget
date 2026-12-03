@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.2.0",
+  "version": "3.4.1",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.2.0 — Joule con escritura: 13 comandos en lenguaje natural (crear proyecto/escenario, cambiar WACC/presupuesto/margen, activar/desactivar proyectos, optimizar, Monte Carlo, eliminar, crear BU). BUs dinámicas extensibles en runtime.",
+  "description": "v3.4.1 — Joule edición de proyectos: 8 nuevos comandos (CAPEX, unidades, mes inicio, vida útil, BU, renombrar, duplicar, listar). Búsqueda difusa por nombre. Botón ⧉ para duplicar proyectos desde la UI.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",

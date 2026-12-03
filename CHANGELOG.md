@@ -3,6 +3,54 @@
 Todas las versiones notables del **VECI CAPEX Investment Simulator** se documentan aquí.
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [3.4.1] — Diciembre 2026
+
+### Añadido
+- **Joule — edición de proyectos existentes**: 8 nuevos comandos de escritura para modificar proyectos en lenguaje natural:
+  - Cambiar CAPEX/coste: *"cambia el CAPEX del Motor Web a 350k"*
+  - Cambiar unidades: *"pon 5 unidades al Flagship"*
+  - Cambiar mes de inicio: *"retrasa el Motor Web al mes 4"*
+  - Cambiar vida útil: *"cambia la vida útil del API a 48 meses"*
+  - Cambiar BU: *"mueve el Motor Web a BU3"*
+  - Renombrar: *"renombra el Corners como Corners Premium"*
+  - Duplicar: *"duplica el Flagship"*
+  - Listar: *"lista los proyectos"* — tabla con CAPEX/TIR/Payback de toda la cartera
+- **Búsqueda difusa de proyectos en Joule**: los comandos ya no requieren el nombre exacto — el motor busca el proyecto que mejor encaja por palabras clave. Corrige también los comandos previos de desactivar, activar y eliminar.
+- **Botón ⧉ Duplicar en cada tarjeta de proyecto**: clona un proyecto con un click desde la UI, sin necesidad de Joule.
+
+## [3.4.0] — Diciembre 2026
+
+### Mejorado
+- **Gestor de Escenarios rediseñado**: cada escenario se muestra como tarjeta con CAPEX, VAN, Payback y delta vs Baseline a primera vista. Botones Cargar (carga parámetros en la simulación), Duplicar (clona el escenario para variantes), y Base (marca como línea de referencia para comparar deltas).
+- **Límite de escenarios ampliado** de 5 a 8.
+- **Baseline para comparativa**: marca cualquier escenario como "Base" y todos los demás muestran automáticamente su delta de VAN respecto a él. Vuelve a pulsar para quitar el Baseline.
+- **Duplicar escenario**: clona un escenario con un click para explorar variantes sin perder el original.
+
+---
+
+## [3.3.0] — Diciembre 2026
+
+### Añadido
+- **Gantt interactivo**: arrastra el handle ● de inicio de cada proyecto para cambiar el mes de inicio en tiempo real. TIR, VAN y Payback se recalculan al instante y se muestran como chips inline en cada barra.
+- **Explorador de Proyecto**: haz click en cualquier barra del Gantt para abrir un panel lateral con sliders de Mes inicio, Vida útil, Rampa y Unidades. Todos los KPIs se actualizan en tiempo real mientras juegas con los parámetros.
+- **Tooltip flotante en Gantt**: hover sobre cualquier barra muestra nombre completo, BU, tipo, TIR, VAN, Payback y semáforo APROBADO/REVISAR/EXCEDE.
+- **Tooltip de algoritmos**: pasa el ratón por el nombre de cualquier algoritmo en el Estudio Comparativo para ver una explicación en plain-language de cuándo es apropiado y cómo funciona.
+- **KPIs inline en Gantt**: cada barra muestra `TIR % · PB Mx · VAN k€` directamente en el gráfico.
+
+---
+
+## [3.2.2] — Diciembre 2026
+
+### Añadido
+- **Selector de rango temporal interactivo en Curvas CF**: slider de doble punta para elegir inicio y fin del horizonte con precisión de mes. Presets rápidos Año 1–5 / Todo. Granularidad configurable: Mensual (eje mes a mes) | Trimestral (Q1–Q20) | Anual (Año 1–5).
+
+---
+
+## [3.2.1] — Diciembre 2026
+
+### Mejorado
+- **Estudio Comparativo — UX rediseñada**: eliminadas las columnas confusas "Usar" y "Overlay". Ahora cada algoritmo tiene un solo botón **"Activar"** que lo selecciona Y lo muestra en el gráfico CF simultáneamente. Varios algoritmos pueden estar activos a la vez. El primero activado se convierte en el método principal (MAPE badge). El algoritmo recomendado ★ se activa automáticamente al ejecutar la comparativa.
+
 ---
 
 ## [3.2.0] — Diciembre 2026

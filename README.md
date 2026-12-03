@@ -1,8 +1,62 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.2.0**
+**SAP Analytics Cloud Custom Widget — v3.4.1**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
+
+---
+
+## Novedades v3.4.1
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Joule — edición de proyectos** | 8 nuevos comandos: cambiar CAPEX, unidades, mes de inicio, vida útil, BU, renombrar, duplicar y listar proyectos. |
+| **Búsqueda difusa en Joule** | Los comandos aceptan nombres parciales; el motor encuentra el proyecto que mejor encaja por palabras clave. |
+| **Botón ⧉ en tarjetas** | Duplica cualquier proyecto desde la UI sin necesidad de usar el asistente. |
+
+---
+
+## Novedades v3.4.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Tarjetas de escenario** | Cada escenario guardado muestra CAPEX, VAN, Payback y delta vs Baseline en una tarjeta visual. |
+| **Botón Cargar** | Carga los parámetros de cualquier escenario en la simulación actual con un solo click. |
+| **Botón Duplicar** | Clona un escenario para explorar variantes sin perder el original. |
+| **Baseline para comparativa** | Marca cualquier escenario como "Base" y todos los demás muestran automáticamente su delta de VAN. |
+| **Límite ampliado a 8 escenarios** | Antes el máximo era 5; ahora puedes guardar hasta 8 escenarios simultáneos. |
+
+---
+
+## Novedades v3.3.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Gantt interactivo** | Arrastra el handle ● de inicio de cualquier proyecto para cambiar su mes de inicio en tiempo real. Los KPIs se recalculan al soltar. |
+| **KPIs inline en barras** | Cada barra del Gantt muestra `TIR % · PB Mx · VAN k€` en verde/rojo según supere o no el WACC. |
+| **Explorador de Proyecto** | Click en una barra → panel lateral con sliders de Mes inicio, Vida útil, Rampa y Unidades. TIR/VAN/Payback/CAPEX se actualizan en tiempo real. |
+| **Tooltip Gantt** | Hover sobre cualquier barra muestra nombre, BU, tipo, métricas financieras y semáforo APROBADO/REVISAR/EXCEDE. |
+| **Tooltips de algoritmos** | Hover en el nombre de cada algoritmo del Estudio Comparativo: descripción plain-language de cuándo usarlo y cómo funciona. |
+
+---
+
+## Novedades v3.2.2
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Selector temporal interactivo CF** | Slider de doble punta sobre el gráfico Curvas de Caja para elegir inicio y fin del horizonte con precisión de mes. |
+| **Presets rápidos** | Botones Año 1 / Año 2 / Año 3 / Año 4 / Año 5 / Todo para ajustar el rango con un clic. |
+| **Granularidad del eje X** | Pills Mensual / Trimestral (Q1–Q20) / Anual (Año 1–5) que adaptan las etiquetas del eje temporal al nivel de detalle deseado. |
+
+---
+
+## Novedades v3.2.1
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Estudio Comparativo rediseñado** | Eliminadas las columnas confusas "Usar" y "Overlay". Cada algoritmo tiene ahora un único botón **"Activar"** que lo selecciona Y lo muestra en el gráfico CF simultáneamente. |
+| **Multi-selección intuitiva** | Varios algoritmos pueden estar activos a la vez. El primero activado se convierte en el método principal (MAPE badge). |
+| **Auto-activación del recomendado** | El algoritmo recomendado ★ se activa automáticamente al ejecutar la comparativa si ninguno estaba seleccionado. |
 
 ---
 

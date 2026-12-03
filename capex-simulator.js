@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.2.0";
+  var VERSION = "3.4.1";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -400,6 +400,31 @@
       .scen-vis-btn { background:none; border:none; font-size:13px; cursor:pointer; padding:0 2px; vertical-align:middle; opacity:0.9; }
       .scen-vis-btn.inactive { opacity:0.3; }
 
+      /* ── Scenario cards (v3.4.0) ── */
+      .prj-clone-btn { background:none; border:1px solid #cbd5e1; border-radius:6px; color:#64748b; font-size:11px; cursor:pointer; padding:1px 6px; transition:all 0.12s; margin-left:4px; }
+      .prj-clone-btn:hover { border-color:#005BD3; color:#005BD3; }
+      .scen-card { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:8px; transition:box-shadow 0.15s; }
+      .scen-card:hover { box-shadow:0 2px 8px rgba(0,91,211,0.1); }
+      .scen-card-editing { border-color:#005BD3; box-shadow:0 0 0 2px rgba(0,91,211,0.15); }
+      .scen-card-top { display:flex; align-items:center; gap:7px; margin-bottom:6px; }
+      .scen-card-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+      .scen-card-name { font-weight:600; font-size:11.5px; color:#1e3a5f; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .scen-card-actions { display:flex; gap:3px; align-items:center; flex-shrink:0; }
+      .scen-act-btn { padding:1px 7px; font-size:10px; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; color:#64748b; cursor:pointer; transition:all 0.12s; white-space:nowrap; }
+      .scen-act-btn:hover { border-color:#005BD3; color:#005BD3; }
+      .scen-btn-load { background:#005BD3; color:#fff; border-color:#005BD3; font-weight:600; }
+      .scen-btn-load:hover { background:#0047aa; color:#fff; }
+      .scen-btn-base { background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; }
+      .scen-btn-base:hover { background:#dcfce7; }
+      .scen-baseline-badge { background:#16a34a; color:#fff; font-size:9px; border-radius:4px; padding:0 4px; margin-right:3px; }
+      .scen-card-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:4px; }
+      .scen-kpi-cell { text-align:center; background:#f8fafc; border-radius:6px; padding:4px 2px; }
+      .scen-kpi-lbl { display:block; font-size:9px; color:#94a3b8; }
+      .scen-kpi-num { display:block; font-size:12px; font-weight:700; color:#1e3a5f; }
+      .scen-delta { font-size:10px; font-weight:600; }
+      .scen-card-comment { font-size:10px; color:#64748b; font-style:italic; margin-top:4px; }
+      .scen-card-meta { font-size:9px; color:#cbd5e1; margin-top:3px; }
+
       /* ── Dark theme ── */
       :host([data-theme="dark"]) { background:#0f172a; color:#e2e8f0; }
       :host([data-theme="dark"]) .header-bar { background:linear-gradient(135deg,#0f172a 0%,#1a2744 100%); box-shadow:0 2px 8px rgba(0,0,0,0.5); }
@@ -459,6 +484,21 @@
       :host([data-theme="veci"]) .btn-sync { background:#107e3e; }
       :host([data-theme="veci"]) .pill-btn.active { background:#107e3e; border-color:#107e3e; }
       :host([data-theme="veci"]) .range-pill.active { background:#107e3e; border-color:#107e3e; }
+      .cf-time-controls { margin-bottom:6px; padding:8px 10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0; }
+      .cf-presets { display:flex; gap:4px; margin-bottom:6px; flex-wrap:wrap; align-items:center; }
+      .cf-preset-btn { padding:2px 9px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; color:#64748b; font-size:10px; cursor:pointer; transition:all 0.15s; }
+      .cf-preset-btn:hover, .cf-preset-btn.cf-preset-active { background:#005BD3; color:#fff; border-color:#005BD3; }
+      .cf-gran-row { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+      .cf-gran-label { font-size:10px; color:#94a3b8; font-weight:500; }
+      .cf-gran-btn { padding:2px 8px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#64748b; font-size:10px; cursor:pointer; transition:all 0.15s; }
+      .cf-gran-btn:hover, .cf-gran-btn.cf-gran-active { background:#0f172a; color:#fff; border-color:#0f172a; }
+      .cf-range-display { margin-left:auto; font-size:10px; font-weight:600; color:#005BD3; min-width:80px; text-align:right; }
+      .cf-slider-wrap { padding:0 4px; }
+      .cf-slider-track { position:relative; height:6px; background:#e2e8f0; border-radius:3px; margin:8px 0 4px; }
+      .cf-slider-fill { position:absolute; height:100%; background:#005BD3; border-radius:3px; }
+      .cf-slider-handle { position:absolute; width:14px; height:14px; background:#fff; border:2px solid #005BD3; border-radius:50%; top:50%; transform:translate(-50%,-50%); cursor:ew-resize; transition:box-shadow 0.1s; box-shadow:0 1px 3px rgba(0,0,0,0.15); }
+      .cf-slider-handle:hover, .cf-slider-handle:focus { box-shadow:0 0 0 3px rgba(0,91,211,0.2); outline:none; }
+      .cf-slider-ticks { display:flex; justify-content:space-between; font-size:9px; color:#94a3b8; padding:0 0 2px; }
       :host([data-theme="veci"]) .param-input:focus { outline-color:#107e3e; }
       :host([data-theme="veci"]) .analysis-badge { background:#d4f7e4; color:#107e3e; }
       :host([data-theme="veci"]) .heatmap-section { background:#fff; border-color:#b8d8c0; }
@@ -655,9 +695,35 @@
       .model-bar-wrap { width:120px; height:10px; background:#e2e8f0; border-radius:5px; display:inline-block; }
       .model-bar { height:10px; border-radius:5px; background:#005BD3; display:block; }
       .model-compare-rec { font-size:12px; color:#107e3e; font-weight:600; margin:8px 0 0 0; }
-      .btn-use-model { font-size:10.5px; padding:3px 10px; border-radius:12px; border:1px solid #005BD3; background:#fff; color:#005BD3; cursor:pointer; }
-      .btn-use-model:hover { background:#005BD3; color:#fff; }
+      .algo-toggle-btn { padding:2px 10px; border-radius:12px; border:1px solid #cbd5e1; background:#f8fafc; color:#64748b; font-size:10.5px; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+      .algo-toggle-btn:hover { border-color:#005BD3; color:#005BD3; }
+      .algo-toggle-btn.algo-active { background:#005BD3; color:#fff; border-color:#005BD3; font-weight:600; }
+      .algo-row-active { background:#f0f7ff !important; }
+      .algo-name-cell { font-size:11px; font-weight:500; color:#1e3a5f; padding:5px 8px; }
+      .algo-dev-cell  { padding:5px 8px; }
+      .algo-mape-cell { font-size:10.5px; color:#64748b; padding:5px 8px; text-align:center; }
       .star-rec { color:#f59e0b; margin-right:4px; }
+      /* ── v3.3.0 Gantt interactive + algo tooltips ── */
+      .gantt-kpi-text { font-size:9.5px; fill:#475569; }
+      .gantt-kpi-good { fill:#16a34a; font-weight:600; }
+      .gantt-kpi-bad  { fill:#dc2626; font-weight:600; }
+      #ganttTooltip { position:absolute; background:#1e293b; color:#f1f5f9; padding:8px 12px; border-radius:8px; font-size:11px; line-height:1.6; pointer-events:none; box-shadow:0 4px 16px rgba(0,0,0,0.3); display:none; z-index:999; min-width:200px; max-width:260px; }
+      #algoTooltip  { position:absolute; background:#1e293b; color:#f1f5f9; padding:8px 12px; border-radius:8px; font-size:11px; line-height:1.5; pointer-events:none; box-shadow:0 4px 16px rgba(0,0,0,0.3); display:none; z-index:999; max-width:280px; }
+      .algo-info-icon { color:#94a3b8; cursor:help; font-size:11px; margin-left:3px; }
+      /* Project Explorer panel */
+      .prj-explorer-panel { position:absolute; right:0; top:0; width:240px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:100; font-size:11px; }
+      .pex-header { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#005BD3; border-radius:10px 10px 0 0; }
+      .pex-title  { color:#fff; font-weight:600; font-size:11.5px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .pex-close  { background:none; border:none; color:#fff; font-size:18px; cursor:pointer; padding:0 2px; line-height:1; flex-shrink:0; }
+      .pex-body   { padding:10px 12px; }
+      .pex-row    { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+      .pex-label  { width:100px; color:#64748b; font-size:10px; flex-shrink:0; }
+      .pex-slider { flex:1; height:3px; accent-color:#005BD3; cursor:pointer; }
+      .pex-val    { width:36px; text-align:right; font-weight:600; color:#1e3a5f; font-size:10.5px; }
+      .pex-kpis   { margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+      .pex-kpi    { background:#f8fafc; border-radius:6px; padding:5px 7px; }
+      .pex-kpi-label { font-size:9px; color:#94a3b8; display:block; }
+      .pex-kpi-val   { font-size:13px; font-weight:700; color:#005BD3; display:block; margin-top:1px; }
     </style>
 
     <!-- Header -->
@@ -865,13 +931,35 @@
         </span>
       </div>
       <p class="chart-ctx">El flujo acumulado muestra mes a mes cu&#225;nto ha recuperado la inversi&#243;n. Cuando la curva cruza el eje cero, el proyecto ha alcanzado su payback. Curvas por encima de cero generan valor neto positivo.</p>
-      <div class="cf-ctrl-row">
-        <div class="range-pills">
-          <button class="range-pill" data-range="12" id="rangeBtn12">12m</button>
-          <button class="range-pill" data-range="24" id="rangeBtn24">24m</button>
-          <button class="range-pill" data-range="36" id="rangeBtn36">36m</button>
-          <button class="range-pill active" data-range="60" id="rangeBtn60">Todo</button>
+      <div class="cf-time-controls">
+        <div class="cf-presets">
+          <span style="font-size:10px;color:#94a3b8;font-weight:500;margin-right:2px;">Rango:</span>
+          <button class="cf-preset-btn" data-start="0" data-end="12">Año 1</button>
+          <button class="cf-preset-btn" data-start="12" data-end="24">Año 2</button>
+          <button class="cf-preset-btn" data-start="24" data-end="36">Año 3</button>
+          <button class="cf-preset-btn" data-start="36" data-end="48">Año 4</button>
+          <button class="cf-preset-btn" data-start="48" data-end="60">Año 5</button>
+          <button class="cf-preset-btn cf-preset-active" data-start="0" data-end="0">Todo</button>
         </div>
+        <div class="cf-gran-row">
+          <span class="cf-gran-label">Detalle:</span>
+          <button class="cf-gran-btn cf-gran-active" data-gran="M">Mensual</button>
+          <button class="cf-gran-btn" data-gran="Q">Trimestral</button>
+          <button class="cf-gran-btn" data-gran="A">Anual</button>
+          <span class="cf-range-display" id="cfRangeDisplay">M1 – M60</span>
+        </div>
+        <div class="cf-slider-wrap" id="cfSliderWrap">
+          <div class="cf-slider-track" id="cfSliderTrack">
+            <div class="cf-slider-fill" id="cfSliderFill"></div>
+            <div class="cf-slider-handle cf-handle-left" id="cfHandleLeft" tabindex="0"></div>
+            <div class="cf-slider-handle cf-handle-right" id="cfHandleRight" tabindex="0"></div>
+          </div>
+          <div class="cf-slider-ticks">
+            <span>M1</span><span>Año 1</span><span>Año 2</span><span>Año 3</span><span>Año 4</span><span>Año 5</span>
+          </div>
+        </div>
+      </div>
+      <div class="cf-ctrl-row">
         <button class="curve-toggle" id="cfTogglePortfolio">+ Portfolio total</button>
         <button class="curve-toggle" id="cfToggleAmort">+ Amortización</button>
       </div>
@@ -961,6 +1049,7 @@
     <!-- Scenario comparison -->
     <div class="scenario-panel" id="scenarioPanel" style="display:none;">
       <div class="scenario-header" id="scenarioHeader">Comparativa de Escenarios</div>
+      <div id="scenarioSection" style="margin-bottom:12px;"></div>
       <div id="scenarioTableContainer"></div>
       <div id="scenKpiChartSection" style="display:none;margin-top:16px;">
         <div style="margin-bottom:8px;"><span style="font-weight:600;font-size:12px;color:#3d4f61;">Comparativa visual de KPIs</span><span style="font-size:10.5px;color:#94a3b8;margin-left:8px;">Activa/desactiva escenarios con \u{1F441} para actualizar</span></div>
@@ -1014,11 +1103,25 @@
     </div>
 
     <!-- Mini-Gantt + Despliegue -->
-    <div class="gantt-section" id="ganttSection">
+    <div class="gantt-section" id="ganttSection" style="position:relative">
       <div class="gantt-title">Planificaci&#243;n — Inicio y Perfil de Desembolso por Proyecto</div>
       <p class="chart-ctx">Planificaci&#243;n temporal de cada proyecto. La barra muestra la duraci&#243;n de vida &#250;til desde el mes de inicio. La zona sombreada indica el periodo de rampa de maduraci&#243;n comercial.</p>
       <svg id="ganttChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#005BD3;opacity:0.7"></span>Vida &#250;til</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#ffa726;opacity:0.5"></span>Rampa comercial</span></div>
+      <div id="ganttTooltip"></div>
+      <div id="prjExplorer" class="prj-explorer-panel" style="display:none">
+        <div class="pex-header">
+          <span id="pexName" class="pex-title"></span>
+          <button id="pexClose" class="pex-close">&#215;</button>
+        </div>
+        <div class="pex-body">
+          <div class="pex-row"><label class="pex-label">Mes inicio</label><input type="range" id="pexStartM" min="0" max="24" step="1" class="pex-slider"/><span id="pexStartMVal" class="pex-val"></span></div>
+          <div class="pex-row"><label class="pex-label">Vida &#250;til (m)</label><input type="range" id="pexLife" min="12" max="60" step="6" class="pex-slider"/><span id="pexLifeVal" class="pex-val"></span></div>
+          <div class="pex-row"><label class="pex-label">Rampa comercial</label><input type="range" id="pexRamp" min="0" max="12" step="6" class="pex-slider"/><span id="pexRampVal" class="pex-val"></span></div>
+          <div class="pex-row"><label class="pex-label">Unidades</label><input type="range" id="pexUnits" min="1" max="20" step="1" class="pex-slider"/><span id="pexUnitsVal" class="pex-val"></span></div>
+          <div class="pex-kpis" id="pexKpis"></div>
+        </div>
+      </div>
     </div>
 
     <!-- AI Copilot popup panel -->
@@ -1092,7 +1195,7 @@
     { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200, enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" }
   ];
   var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
-  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44"];
+  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44","#9b1c1c","#1e3a8a","#854d0e"];
   function getBuColor(bu, customBUs) {
     if (customBUs && customBUs[bu]) return customBUs[bu].color;
     return BU_COLORS[bu] || "#64748b";
@@ -1104,6 +1207,16 @@
   }
   var ALGO_COLORS = { base:"#64748b", holt_winters:"#f59e0b", damped:"#8b5cf6", wma:"#06b6d4", arima_seas:"#ec4899", log_sat:"#10b981", exp_aggr:"#ef4444", ensemble:"#3b82f6" };
   var ALGO_DESC   = { base:"Base lineal", holt_winters:"Holt-Winters", damped:"Amortiguado", wma:"Media Móvil (WMA)", arima_seas:"ARIMA Estacional", log_sat:"Saturación Log.", exp_aggr:"Exponencial Agresivo", ensemble:"Ensemble" };
+  var ALGO_EXPLAIN = {
+    base:        "Proyección lineal simple. Extiende la tendencia histórica en línea recta. Útil como referencia base, pero no captura estacionalidad.",
+    holt_winters:"Suavizado exponencial triple. Modela nivel + tendencia + estacionalidad. Ideal para datos con patrones cíclicos repetitivos.",
+    damped:      "Holt-Winters amortiguado. Reduce progresivamente la tendencia a largo plazo. Más conservador que HW para horizontes extensos.",
+    wma:         "Media móvil ponderada. Da más peso a los datos recientes. Simple y robusto, bueno cuando la tendencia es estable.",
+    arima_seas:  "ARIMA estacional (SARIMA). Modela autocorrelaciones y estacionalidad multiplicativa. Preciso pero sensible a outliers.",
+    log_sat:     "Curva logística de saturación. Modela crecimiento que se frena al acercarse a un techo máximo (p.ej. penetración de mercado).",
+    exp_aggr:    "Crecimiento exponencial agresivo. Asume aceleración continua. Apropiado solo en fases iniciales de alto crecimiento.",
+    ensemble:    "Media ponderada de todos los algoritmos. Reduce el sesgo individual de cada modelo. Recomendado para decisiones con alta incertidumbre."
+  };
 
   /* ── Web Component ───────────────────────────────────────────────────────── */
   class VeciCapexSimulatorV2 extends HTMLElement {
@@ -1123,6 +1236,9 @@
       this._totals = {};
       this._theme = "light";
       this._cfRange = 60;
+      this._cfRangeStart = 0;
+      this._cfRangeEnd   = 0;
+      this._cfGranularity = "M";
       this._cfShowPortfolio = false;
       this._cfShowAmort = false;
       this._forecastMethod = "holt_winters";
@@ -1283,18 +1399,6 @@
       $("themeDark").addEventListener("click",  function(){ self._applyTheme("dark"); });
       $("themeVeci").addEventListener("click",  function(){ self._applyTheme("veci"); });
 
-      /* CF time-range pills */
-      [12,24,36,60].forEach(function(v){
-        var btn = $("rangeBtn"+v);
-        if (btn) btn.addEventListener("click", function(){
-          self._cfRange = v;
-          [12,24,36,60].forEach(function(x){
-            var b = self._shadowRoot.getElementById("rangeBtn"+x);
-            if (b) b.classList.toggle("active", x===v);
-          });
-          self._recalculate();
-        });
-      });
 
       /* CF curve toggles */
       $("cfTogglePortfolio").addEventListener("click", function(){
@@ -1371,6 +1475,26 @@
           var i4 = Number(disbSel.dataset.idx);
           self._projects[i4].disbProfile = disbSel.value;
           self._recalculate();
+        }
+      });
+
+      /* Duplicate project button on card */
+      self._shadowRoot.getElementById("projectsGrid").addEventListener("click", function(e) {
+        var cloneBtn = e.target.closest(".prj-clone-btn");
+        if (cloneBtn) {
+          if (self._projects.length >= 8) { self._showToast("Límite de 8 proyectos — elimina uno para duplicar"); return; }
+          var prjId = cloneBtn.getAttribute("data-prj-id");
+          var origPrj = null;
+          self._projects.forEach(function(p) { if (p.id === prjId) origPrj = p; });
+          if (!origPrj) return;
+          var cl = JSON.parse(JSON.stringify(origPrj));
+          cl.id = "PRJ_CLONE" + (self._projects.length + 1);
+          cl.name = origPrj.name + " (copia)";
+          cl._tir = 0; cl._van = 0; cl._payback = 0;
+          self._projects.push(cl);
+          self._recalculate();
+          self._render();
+          self._showToast("Proyecto \"" + cl.name + "\" duplicado");
         }
       });
 
@@ -1617,7 +1741,8 @@
         card.innerHTML = '<div class="prj-head">'
           + '<div><div class="prj-title">'+prj.name+'</div>'
           + '<div class="prj-code">'+prj.id+' · Vida útil: '+prj.usefulLife+'m · '+(prj.buType==="digital"?"🔵 Digital IT":"🏢 Retail Físico")+'</div></div>'
-          + '<span class="bu-badge">'+prj.bu+' · '+prj.buName+'</span></div>'
+          + '<span class="bu-badge">'+prj.bu+' · '+prj.buName+'</span>'
+          + '<button class="prj-clone-btn" data-prj-id="'+prj.id+'" title="Duplicar proyecto">⧉</button></div>'
           /* Go/No-Go toggle */
           + '<div class="go-row">'
           + '<span class="go-label">GO / NO-GO</span>'
@@ -2290,8 +2415,8 @@
         ganttDefs.push('<linearGradient id="'+ganttGradId+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="'+col+'"/><stop offset="100%" stop-color="'+colLight+'" stop-opacity="0.9"/></linearGradient>');
         /* shadow */
         parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+(yBar+2).toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="'+col+'" opacity="0.12"/>');
-        /* main bar */
-        parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+yBar.toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="url(#'+ganttGradId+')" opacity="0.78"/>');
+        /* main bar — clickable */
+        parts.push('<rect class="gantt-bar-rect" data-prj-id="'+prj.id+'" x="'+xStart.toFixed(1)+'" y="'+yBar.toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="url(#'+ganttGradId+')" opacity="0.78" style="cursor:pointer"/>');
         /* glass highlight */
         parts.push('<rect x="'+(xStart+2).toFixed(1)+'" y="'+(yBar+1).toFixed(1)+'" width="'+(Math.max(0,xLifeEnd-xStart-4)).toFixed(1)+'" height="'+(barH*0.42).toFixed(1)+'" rx="2" fill="white" opacity="0.20"/>');
 
@@ -2311,14 +2436,26 @@
           parts.push('<text x="'+xPayback.toFixed(1)+'" y="'+(yBar-5).toFixed(1)+'" font-size="8.5" fill="white" font-weight="700" text-anchor="middle" font-family="sans-serif">M'+Math.round(paybackM)+'</text>');
         }
 
-        /* Start dot */
-        parts.push('<circle cx="'+xStart.toFixed(1)+'" cy="'+(yBar+barH/2)+'" r="4.5" fill="'+col+'" stroke="white" stroke-width="1.5" opacity="0.95"/>');
+        /* Start dot — draggable handle */
+        parts.push('<circle class="gantt-start-handle" data-prj-id="'+prj.id+'" cx="'+xStart.toFixed(1)+'" cy="'+(yBar+barH/2)+'" r="4.5" fill="'+col+'" stroke="white" stroke-width="1.5" opacity="0.95" style="cursor:ew-resize"/>');
 
         /* Disb label inside bar */
         parts.push('<text x="'+(xStart+12)+'" y="'+(yBar+barH/2+4)+'" font-size="9" fill="#fff" font-family="sans-serif" font-weight="600">'+disbLabel+'</text>');
 
         /* Row label */
         parts.push('<text x="'+(padL-8)+'" y="'+(yBar+barH/2+4)+'" font-size="10" fill="'+self._tc("#3d4f61","#cbd5e1")+'" text-anchor="end" font-family="sans-serif">'+prj.name.substring(0,24)+'</text>');
+
+        /* KPI chips inline */
+        var tirVal  = prj._tir  || 0;
+        var vanVal  = prj._van  || 0;
+        var pbVal   = prj._payback || 0;
+        var wacc    = self._props.discountRate || 0.08;
+        var kpiCol  = tirVal > wacc ? "#16a34a" : "#dc2626";
+        var kpiTxt  = "TIR " + (tirVal*100).toFixed(0) + "% · PB " + (pbVal > 0 ? "M"+Math.round(pbVal) : "—") + " · VAN " + (vanVal >= 0 ? "+" : "") + Math.round(vanVal) + "k";
+        var kpiX    = xLifeEnd + 6;
+        var kpiY    = yBar + barH / 2 + 3.5;
+        if (kpiX + 110 > W - 4) { kpiX = Math.max(xStart, xLifeEnd - 115); kpiY = yBar - 4; }
+        parts.push('<text x="'+kpiX.toFixed(1)+'" y="'+kpiY.toFixed(1)+'" font-size="8.5" fill="'+kpiCol+'" font-family="sans-serif" font-weight="600">'+kpiTxt+'</text>');
       });
 
       if (active.length === 0) {
@@ -2327,6 +2464,148 @@
 
       svg.setAttribute("viewBox", "0 0 "+W+" "+H);
       svg.innerHTML = '<defs>'+ganttDefs.join("")+'</defs>'+parts.join("");
+      this._initGanttDrag();
+    }
+
+    /* ── Gantt drag + tooltip + project explorer ── */
+    _initGanttDrag() {
+      var self = this;
+      var ganttSvg = self._shadowRoot.getElementById("ganttChart");
+      if (!ganttSvg) return;
+      var W = 700, padL = 180, padR = 20, totalM = 60;
+
+      function xToM(x) { return Math.round(Math.max(0, Math.min(totalM - 1, (x - padL) / (W - padL - padR) * totalM))); }
+
+      /* Drag handles */
+      ganttSvg.querySelectorAll(".gantt-start-handle").forEach(function(circle) {
+        circle.addEventListener("mousedown", function(eDown) {
+          eDown.preventDefault();
+          eDown.stopPropagation();
+          var prjId = this.getAttribute("data-prj-id");
+          var prjObj = null;
+          for (var i = 0; i < self._projects.length; i++) {
+            if (self._projects[i].id === prjId) { prjObj = self._projects[i]; break; }
+          }
+          if (!prjObj) return;
+          var rect = ganttSvg.getBoundingClientRect();
+          var scaleX = W / rect.width;
+          function onMove(em) {
+            var cx = em.clientX - rect.left;
+            var newM = xToM(cx * scaleX);
+            prjObj.startMonth = newM + 1;
+            self._renderGantt();
+          }
+          function onUp() {
+            document.removeEventListener("mousemove", onMove);
+            document.removeEventListener("mouseup", onUp);
+            self._recalculate();
+            self._renderGantt();
+            self._renderCashFlowChart();
+            self._dispatchSacEvent("onChange");
+          }
+          document.addEventListener("mousemove", onMove);
+          document.addEventListener("mouseup", onUp);
+        });
+      });
+
+      /* Click bars → open Project Explorer */
+      var ganttTooltip = self._shadowRoot.getElementById("ganttTooltip");
+      ganttSvg.querySelectorAll(".gantt-bar-rect").forEach(function(rect) {
+        rect.addEventListener("click", function() {
+          var prjId = this.getAttribute("data-prj-id");
+          self._openPrjExplorer(prjId);
+        });
+        rect.addEventListener("mousemove", function(e) {
+          var prjId = this.getAttribute("data-prj-id");
+          var prjObj = null;
+          for (var i = 0; i < self._projects.length; i++) {
+            if (self._projects[i].id === prjId) { prjObj = self._projects[i]; break; }
+          }
+          if (!prjObj || !ganttTooltip) return;
+          var wacc = self._props.discountRate || 0.08;
+          var tir  = prjObj._tir || 0;
+          var van  = prjObj._van || 0;
+          var pb   = prjObj._payback || 0;
+          var pbTarget = self._props.paybackTarget || 18;
+          var semaforo = (tir > wacc + 0.05 && pb > 0 && pb <= pbTarget) ? "APROBADO ✓" : (tir > wacc ? "REVISAR" : "EXCEDE RIESGO");
+          ganttTooltip.innerHTML =
+            '<strong style="font-size:12px">'+prjObj.name+'</strong><br>'
+            + 'BU: ' + (prjObj.bu || "—") + ' · ' + (prjObj.type === "digital" ? "Digital IT" : "Físico") + '<br>'
+            + 'Inicio: M' + (prjObj.startMonth || 1) + ' · Vida: ' + (prjObj.usefulLife || 60) + 'm · Rampa: ' + (self._props.rampUpMonths || 0) + 'm<br>'
+            + 'TIR: <b>' + (tir*100).toFixed(1) + '%</b> · VAN: <b>' + (van>=0?"+":"") + Math.round(van) + 'k€</b> · PB: <b>' + (pb>0?'M'+Math.round(pb):'—') + '</b><br>'
+            + '<span style="color:' + ((tir > wacc + 0.05 && pb > 0 && pb <= pbTarget) ? "#86efac" : (tir > wacc ? "#fde68a" : "#fca5a5")) + ';font-weight:700">' + semaforo + '</span>';
+          var sRect = self._shadowRoot.getElementById("ganttSection").getBoundingClientRect();
+          ganttTooltip.style.left = (e.clientX - sRect.left + 10) + "px";
+          ganttTooltip.style.top  = (e.clientY - sRect.top  - 10) + "px";
+          ganttTooltip.style.display = "block";
+        });
+        rect.addEventListener("mouseleave", function() {
+          if (ganttTooltip) ganttTooltip.style.display = "none";
+        });
+      });
+    }
+
+    _openPrjExplorer(prjId) {
+      var self = this;
+      var prj = null;
+      for (var i = 0; i < self._projects.length; i++) {
+        if (self._projects[i].id === prjId) { prj = self._projects[i]; break; }
+      }
+      if (!prj) return;
+      var panel = self._shadowRoot.getElementById("prjExplorer");
+      if (!panel) return;
+
+      var nameEl = self._shadowRoot.getElementById("pexName");
+      if (nameEl) nameEl.textContent = prj.name;
+
+      var fields = [
+        { slId:"pexStartM",  valId:"pexStartMVal",  get: function(p){ return (p.startMonth || 1) - 1; }, set: function(p,v){ p.startMonth = v + 1; }, fmt: function(v){ return "M"+(v+1); } },
+        { slId:"pexLife",    valId:"pexLifeVal",     get: function(p){ return p.usefulLife || 60; },      set: function(p,v){ p.usefulLife = v; },        fmt: function(v){ return v+"m"; } },
+        { slId:"pexRamp",    valId:"pexRampVal",     get: function(p){ return self._props.rampUpMonths || 0; }, set: function(p,v){ self._props.rampUpMonths = v; }, fmt: function(v){ return v===0?"Inmediata":v+"m"; } },
+        { slId:"pexUnits",   valId:"pexUnitsVal",    get: function(p){ return p.units || 1; },            set: function(p,v){ p.units = v; },             fmt: function(v){ return v+"u"; } }
+      ];
+
+      fields.forEach(function(f) {
+        var sl  = self._shadowRoot.getElementById(f.slId);
+        var val = self._shadowRoot.getElementById(f.valId);
+        if (!sl || !val) return;
+        var curVal = f.get(prj);
+        sl.value = curVal;
+        val.textContent = f.fmt(curVal);
+        sl.oninput = function() {
+          var v = parseInt(this.value, 10);
+          f.set(prj, v);
+          val.textContent = f.fmt(v);
+          self._recalculate();
+          self._updatePexKpis(prj);
+          self._renderGantt();
+          self._renderCashFlowChart();
+        };
+      });
+
+      self._updatePexKpis(prj);
+      panel.style.display = "block";
+      var closeBtn = self._shadowRoot.getElementById("pexClose");
+      if (closeBtn) closeBtn.onclick = function() { panel.style.display = "none"; };
+    }
+
+    _updatePexKpis(prj) {
+      var self = this;
+      var kpiEl = self._shadowRoot.getElementById("pexKpis");
+      if (!kpiEl) return;
+      var tir     = prj._tir  || 0;
+      var van     = prj._van  || 0;
+      var pb      = prj._payback || 0;
+      var wacc    = self._props.discountRate || 0.08;
+      var capex   = (prj.units || 1) * (prj.unitCost || 100);
+      var pbTarget = self._props.paybackTarget || 18;
+      var tirColor = tir > wacc ? "#16a34a" : "#dc2626";
+      var pbColor  = (pb > 0 && pb <= pbTarget) ? "#16a34a" : "#dc2626";
+      kpiEl.innerHTML =
+        '<div class="pex-kpi"><span class="pex-kpi-label">TIR</span><span class="pex-kpi-val" style="color:'+tirColor+'">'+(tir*100).toFixed(1)+'%</span></div>'
+        + '<div class="pex-kpi"><span class="pex-kpi-label">VAN</span><span class="pex-kpi-val">'+(van>=0?"+":"")+Math.round(van)+'k</span></div>'
+        + '<div class="pex-kpi"><span class="pex-kpi-label">Payback</span><span class="pex-kpi-val" style="color:'+pbColor+'">'+(pb>0?'M'+Math.round(pb):'—')+'</span></div>'
+        + '<div class="pex-kpi"><span class="pex-kpi-label">CAPEX</span><span class="pex-kpi-val">'+Math.round(capex)+'k</span></div>';
     }
 
     /* ── CAPEX bar chart ── */
@@ -2444,7 +2723,10 @@
       var W=700,H=185,padL=62,padR=88,padT=14,padB=32;
       var cW=W-padL-padR, cH=H-padT-padB;
       var maxMonthsFull = Math.max.apply(null, this._projects.filter(function(p){ return p.enabled !== false; }).map(function(p){ return p.usefulLife; }).concat([12]));
-      var maxMonths = Math.min(maxMonthsFull, this._cfRange || 60);
+      var startM = self._cfRangeStart || 0;
+      var endMFull = self._cfRangeEnd > 0 ? self._cfRangeEnd : Math.min(maxMonthsFull, 60);
+      var maxMonths = endMFull;
+      var spanM = maxMonths - startM || 1;
 
       var projectCurves = this._projects.map(function(prj){
         if (prj.enabled === false) return null;
@@ -2518,9 +2800,12 @@
       var step = niceStep(yRange,5);
       var gStart = Math.ceil(yMin/step)*step;
 
-      function xP(m){ return padL+(m/maxMonths)*cW; }
+      function xP(m){ return padL+((m-startM)/spanM)*cW; }
       function yP(v){ return padT+cH-((v-yMin)/yRange)*cH; }
-      function toPts(arr){ return arr.map(function(v,i){ return [xP(i), yP(v)]; }); }
+      function toPts(arr){
+        var sliced = arr.slice(startM, maxMonths+1);
+        return sliced.map(function(v,i){ return [xP(startM+i), yP(v)]; });
+      }
 
       var defs = [], out = [];
 
@@ -2556,11 +2841,25 @@
         out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?self._tc("#3b4a5c","#94a3b8"):self._tc("#9aaabb","#64748b"))+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
       }
 
-      /* X ticks */
-      var xTickStep=maxMonths<=24?6:12;
-      for (var m=0; m<=maxMonths; m+=xTickStep) {
+      /* X ticks — adapt step and labels to granularity setting */
+      var gran = self._cfGranularity || "M";
+      var xTickStep, xLabelFn;
+      if (gran === "A") {
+        xTickStep = 12;
+        xLabelFn = function(m){ return m === startM ? (startM === 0 ? "M1" : "M"+(startM+1)) : "Año "+(Math.round(m/12)); };
+      } else if (gran === "Q") {
+        xTickStep = 3;
+        xLabelFn = function(m){ return m === startM ? (startM === 0 ? "M1" : "M"+(startM+1)) : "Q"+(Math.round(m/3)); };
+      } else {
+        xTickStep = spanM <= 24 ? 6 : 12;
+        xLabelFn = function(m){ return m === 0 ? "0m" : (m % 12 === 0 ? (m/12)+"a" : m+"m"); };
+      }
+      /* Align ticks to multiples of xTickStep starting from 0 (not startM) */
+      var firstTick = startM === 0 ? 0 : Math.ceil(startM / xTickStep) * xTickStep;
+      for (var m=firstTick; m<=maxMonths; m+=xTickStep) {
         var mx=xP(m);
-        out.push('<text x="'+mx+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
+        if (mx < padL - 2 || mx > padL + cW + 2) continue;
+        out.push('<text x="'+mx+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">'+xLabelFn(m)+'</text>');
       }
       out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="'+self._tc("#6b7c8d","#94a3b8")+'" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
 
@@ -2583,8 +2882,9 @@
       projectCurves.forEach(function(d, di){
         var upper=d.pts.map(function(v){ return v*1.1; });
         var lower=d.pts.map(function(v){ return v*0.9; });
-        var revLowerPts = toPts(lower.slice().reverse());
-        var bandPath = smoothBezier(toPts(upper)) + " " + smoothBezier(revLowerPts).replace("M","L") + " Z";
+        var upperPts = toPts(upper);
+        var lowerPts = toPts(lower).slice().reverse();
+        var bandPath = smoothBezier(upperPts) + " " + smoothBezier(lowerPts).replace("M","L") + " Z";
         out.push('<path id="cfCurveBand'+di+'" d="'+bandPath+'" fill="url(#cfBandGrad'+di+')" opacity="1"/>');
       });
 
@@ -2666,8 +2966,8 @@
         out.push('<path d="'+bezierPath+'" fill="none" stroke="'+color+'" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.12"/>');
         /* main line */
         out.push('<path id="cfCurvePath'+di+'" d="'+bezierPath+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="cf-draw" style="animation-delay:'+(di*0.12).toFixed(2)+'s"/>');
-        out.push('<circle cx="'+xP(0).toFixed(2)+'" cy="'+yP(d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'" stroke="white" stroke-width="1.5"/>');
-        if (d.paybackM && d.paybackM <= maxMonths && d.paybackM > 0) {
+        out.push('<circle cx="'+xP(startM).toFixed(2)+'" cy="'+yP(d.pts[startM] !== undefined ? d.pts[startM] : d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'" stroke="white" stroke-width="1.5"/>');
+        if (d.paybackM && d.paybackM <= maxMonths && d.paybackM >= startM && d.paybackM > 0) {
           var pbX = xP(d.paybackM).toFixed(2);
           var yZ  = yP(0).toFixed(2);
           var tx = Number(pbX), ty = Number(yZ);
@@ -2730,8 +3030,9 @@
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
 
       /* Store hover data for event handler */
-      this._cfHoverData = { curves: projectCurves, padL:padL, padT:padT, cW:cW, cH:cH, W:W, H:H, maxMonths:maxMonths, yMin:yMin, yRange:yRange };
+      this._cfHoverData = { curves: projectCurves, padL:padL, padT:padT, cW:cW, cH:cH, W:W, H:H, maxMonths:maxMonths, startM:startM, spanM:spanM, yMin:yMin, yRange:yRange };
       this._attachCfMouseEvents();
+      this._initCfSlider();
 
       /* Build legend with payback info + interactive data-di attributes + projection pills */
       var legendEl = this._shadowRoot.getElementById("cfLegend");
@@ -3099,55 +3400,97 @@
       var rows = "";
       results.forEach(function(r) {
         var isRec = r.method === self._recommendedForecastMethod;
-        var isActive = r.method === self._forecastMethod;
+        var isActive = self._comparedMethods.indexOf(r.method) !== -1;
         var barW = maxMape > 0 ? Math.round((r.mape / maxMape) * 120) : 4;
-        var rowClass = isRec ? "recommended" : (isActive ? "active-model" : "");
-        var star = isRec ? '<span class="star-rec">&#9733;</span>' : "";
+        var rowClass = isRec ? "recommended" : "";
+        if (isActive) rowClass = rowClass ? rowClass + " algo-row-active" : "algo-row-active";
+        var star = isRec ? '<span class="star-rec" title="Recomendado">&#9733;</span>' : "";
         var mapeStr = r.mape < 0.1 ? "ref." : r.mape.toFixed(1) + "%";
-        var useBtn = isActive ? '<span style="font-size:10px;color:#107e3e">&#10003; Activo</span>' :
-          '<button class="btn-use-model" data-method="'+r.method+'">Usar</button>';
-        var chkd = self._comparedMethods.indexOf(r.method) !== -1 ? " checked" : "";
-        var chk = '<input type="checkbox" class="compare-chk" data-method="'+r.method+'"'+chkd+' title="Superponer en Curvas CF">';
-        rows += '<tr class="'+rowClass+'"><td>'+star+r.label+'</td><td>'+mapeStr+'</td>'
-          + '<td><span class="model-bar-wrap"><span class="model-bar" style="width:'+barW+'px;background:'+(isRec?"#107e3e":"#005BD3")+'"></span></span></td>'
-          + '<td>'+useBtn+'</td>'
-          + '<td>'+chk+'</td></tr>';
+        var toggleLabel = isActive ? "&#10003; Activo" : "Activar";
+        var toggleCls = "algo-toggle-btn" + (isActive ? " algo-active" : "");
+        rows += '<tr class="'+rowClass+'">'
+          + '<td class="algo-name-cell">'+star+'<span class="algo-name-text" data-method="'+r.method+'" style="cursor:help;border-bottom:1px dotted #94a3b8">'+r.label+'</span>'
+          + ' <span class="algo-info-icon" data-method="'+r.method+'">&#8505;</span></td>'
+          + '<td class="algo-dev-cell"><span class="model-bar-wrap"><span class="model-bar" style="width:'+barW+'px;background:'+(isRec?"#107e3e":"#005BD3")+'"></span></span></td>'
+          + '<td class="algo-mape-cell">'+mapeStr+'</td>'
+          + '<td><button class="'+toggleCls+'" data-method="'+r.method+'">'+toggleLabel+'</button></td>'
+          + '</tr>';
       });
 
       var html = '<table class="model-compare-table">'
-        + '<thead><tr><th>Algoritmo</th><th>Desviación vs Ensemble</th><th>Magnitud</th><th></th><th title="Superponer curva en gráfico CF">Overlay</th></tr></thead>'
+        + '<thead><tr><th>Algoritmo</th><th>Desviación vs Ensemble</th><th>MAPE</th><th>Activo</th></tr></thead>'
         + '<tbody>' + rows + '</tbody></table>';
 
       var chartDiv = self._shadowRoot.getElementById("modelCompareChart");
       chartDiv.innerHTML = html;
 
-      self._shadowRoot.querySelectorAll(".btn-use-model").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-          var m = this.getAttribute("data-method");
-          self._forecastMethod = m;
-          var sel = self._shadowRoot.getElementById("forecastSelect");
-          if (sel) sel.value = m;
-          self._calcForecastMAPE();
-          self._dispatchSacEvent("onChange");
-          self._recalculate();
-        });
-      });
-
       var recLabel = labels[self._recommendedForecastMethod] || self._recommendedForecastMethod;
       self._shadowRoot.getElementById("modelCompareRec").textContent =
         "Recomendación automática: " + recLabel + " presenta menor desviación frente al ensemble.";
 
-      self._shadowRoot.querySelectorAll(".compare-chk").forEach(function(chk) {
-        chk.addEventListener("change", function() {
+      if (self._recommendedForecastMethod && self._comparedMethods.length === 0) {
+        self._comparedMethods = [self._recommendedForecastMethod];
+        self._forecastMethod  = self._recommendedForecastMethod;
+        var selAuto = self._shadowRoot.getElementById("forecastSelect");
+        if (selAuto) selAuto.value = self._forecastMethod;
+        self._calcForecastMAPE();
+        self._renderCashFlowChart();
+        self._runModelComparison();
+        return;
+      }
+
+      self._shadowRoot.querySelectorAll(".algo-toggle-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
           var m = this.getAttribute("data-method");
           var idx = self._comparedMethods.indexOf(m);
-          if (this.checked && idx === -1) { self._comparedMethods.push(m); }
-          else if (!this.checked && idx !== -1) { self._comparedMethods.splice(idx, 1); }
+          if (idx === -1) {
+            self._comparedMethods.push(m);
+            if (self._comparedMethods.length === 1) {
+              self._forecastMethod = m;
+              var sel = self._shadowRoot.getElementById("forecastSelect");
+              if (sel) sel.value = m;
+              self._calcForecastMAPE();
+            }
+          } else {
+            self._comparedMethods.splice(idx, 1);
+            if (self._forecastMethod === m) {
+              self._forecastMethod = self._comparedMethods.length > 0 ? self._comparedMethods[0] : "holt_winters";
+              var sel2 = self._shadowRoot.getElementById("forecastSelect");
+              if (sel2) sel2.value = self._forecastMethod;
+              self._calcForecastMAPE();
+            }
+          }
+          self._runModelComparison();
           self._renderCashFlowChart();
+          self._dispatchSacEvent("onChange");
         });
       });
 
       self._shadowRoot.getElementById("modelCompareResult").style.display = "block";
+
+      /* Algo explanation tooltips */
+      var algoTooltip = self._shadowRoot.getElementById("algoTooltip");
+      if (!algoTooltip) {
+        algoTooltip = document.createElement("div");
+        algoTooltip.id = "algoTooltip";
+        self._shadowRoot.appendChild(algoTooltip);
+      }
+      self._shadowRoot.querySelectorAll(".algo-name-text, .algo-info-icon").forEach(function(el) {
+        el.addEventListener("mouseenter", function() {
+          var m = this.getAttribute("data-method");
+          if (!ALGO_EXPLAIN[m]) return;
+          algoTooltip.textContent = ALGO_EXPLAIN[m];
+          algoTooltip.style.display = "block";
+        });
+        el.addEventListener("mousemove", function(e) {
+          var hostRect = self._shadowRoot.host.getBoundingClientRect();
+          algoTooltip.style.left = (e.clientX - hostRect.left + 12) + "px";
+          algoTooltip.style.top  = (e.clientY - hostRect.top  - 8)  + "px";
+        });
+        el.addEventListener("mouseleave", function() {
+          algoTooltip.style.display = "none";
+        });
+      });
     }
 
     /* ── VECI AI Copilot ── */
@@ -3189,6 +3532,20 @@
       });
       parts.push('</svg>');
       return parts.join('');
+    }
+
+    _findPrjByQuery(qry) {
+      var best = null, bestScore = 0;
+      this._projects.forEach(function(prj) {
+        var nameLow = prj.name.toLowerCase();
+        var score = 0;
+        nameLow.split(/\s+/).forEach(function(word) {
+          if (word.length > 2 && qry.indexOf(word) !== -1) score += 2;
+        });
+        if (qry.indexOf(prj.id.toLowerCase()) !== -1) score += 10;
+        if (score > bestScore) { bestScore = score; best = prj; }
+      });
+      return bestScore > 0 ? best : null;
     }
 
     _parseAndExecuteCommand(q) {
@@ -3298,10 +3655,7 @@
       /* ── 8. DESACTIVAR PROYECTO ── */
       var esDesact = q.indexOf("desactiva") !== -1 || q.indexOf("deshabilita") !== -1 || q.indexOf("excluye") !== -1 || q.indexOf("apaga") !== -1 || q.indexOf("quita") !== -1;
       if (esDesact && q.indexOf("proyecto") !== -1) {
-        var matchedD = null;
-        self._projects.forEach(function(prj) {
-          if (q.indexOf(prj.name.toLowerCase()) !== -1 || q.indexOf(prj.id.toLowerCase()) !== -1) matchedD = prj;
-        });
+        var matchedD = self._findPrjByQuery(q);
         if (matchedD) {
           matchedD.enabled = false;
           self._recalculate();
@@ -3313,10 +3667,7 @@
       /* ── 9. ACTIVAR PROYECTO ── */
       var esAct = (q.indexOf("activa") !== -1 || q.indexOf("habilita") !== -1 || q.indexOf("incluye") !== -1) && q.indexOf("proyecto") !== -1;
       if (esAct) {
-        var matchedA = null;
-        self._projects.forEach(function(prj) {
-          if (q.indexOf(prj.name.toLowerCase()) !== -1 || q.indexOf(prj.id.toLowerCase()) !== -1) matchedA = prj;
-        });
+        var matchedA = self._findPrjByQuery(q);
         if (matchedA) {
           matchedA.enabled = true;
           self._recalculate();
@@ -3343,12 +3694,9 @@
       /* ── 12. ELIMINAR PROYECTO ── */
       var esElim = q.indexOf("elimina") !== -1 || q.indexOf("borra") !== -1 || q.indexOf("suprime") !== -1 || q.indexOf("eliminar") !== -1;
       if (esElim && q.indexOf("proyecto") !== -1) {
-        var matchedE = null;
-        var matchedEIdx = -1;
-        self._projects.forEach(function(prj, i) {
-          if (q.indexOf(prj.name.toLowerCase()) !== -1 || q.indexOf(prj.id.toLowerCase()) !== -1) { matchedE = prj; matchedEIdx = i; }
-        });
-        if (matchedE && matchedEIdx !== -1) {
+        var matchedE = self._findPrjByQuery(q);
+        if (matchedE) {
+          var matchedEIdx = self._projects.indexOf(matchedE);
           self._projects.splice(matchedEIdx, 1);
           self._render();
           return "&#10003; Proyecto <b>\"" + matchedE.name + "\"</b> eliminado del portfolio.";
@@ -3375,6 +3723,157 @@
         self._customBUs[buId] = { name: buName2, color: buColor };
         BU_COLORS[buId] = buColor;
         return "&#10003; Nueva unidad de negocio: <b>" + buId + " &mdash; " + buName2 + "</b> <span style=\"display:inline-block;width:10px;height:10px;border-radius:50%;background:" + buColor + ";margin-left:4px;vertical-align:middle;\"></span><br>Asígnala al crear proyectos: <i>\"crea un proyecto de [nombre] de 300k&#8364; " + buId + "\"</i>";
+      }
+
+      /* ── HELPERS PARA EDICIÓN DE PROYECTOS ── */
+      function findPrj(qry) { return self._findPrjByQuery(qry); }
+      var allPrjNames = self._projects.map(function(p){ return "<b>"+p.name+"</b>"; }).join(", ");
+
+      /* ── A. EDITAR CAPEX DE PROYECTO ── */
+      var esCapexPrj = (q.indexOf("capex") !== -1 || q.indexOf("coste") !== -1 || q.indexOf("inversión") !== -1 || q.indexOf("inversion") !== -1) && esModif;
+      if (!esCapexPrj && esModif) {
+        var soloKM = q.match(/(\d+(?:[.,]\d+)?)\s*k/);
+        if (soloKM && q.indexOf("proyecto") === -1 && q.indexOf("escenario") === -1 && q.indexOf("presupuesto") === -1 && q.indexOf("wacc") === -1) esCapexPrj = true;
+      }
+      if (esCapexPrj) {
+        var capexPrjM = q.match(/(\d+(?:[.,]\d+)?)\s*k/);
+        if (capexPrjM) {
+          var targetPrjC = findPrj(q);
+          if (targetPrjC) {
+            var newCapex = Number(capexPrjM[1].replace(",","."));
+            targetPrjC.unitCost = newCapex;
+            targetPrjC.maxCost  = Math.max(targetPrjC.maxCost || 0, Math.round(newCapex * 2));
+            self._recalculate();
+            self._render();
+            return "&#10003; CAPEX de <b>\""+targetPrjC.name+"\"</b> actualizado a <b>"+newCapex+" k&#8364;</b>. TIR, VAN y Payback recalculados.";
+          }
+          return "No he encontrado el proyecto en tu petición. Proyectos disponibles: " + allPrjNames + ".";
+        }
+      }
+
+      /* ── B. EDITAR UNIDADES DE PROYECTO ── */
+      var esUnidades = (q.indexOf("unidad") !== -1 || q.indexOf("sprint") !== -1) && esModif;
+      if (esUnidades) {
+        var unidM = q.match(/(\d+)\s*(?:unidades?|sprints?)/);
+        if (!unidM) unidM = q.match(/a\s+(\d+)(?:\s+unidades?)?/);
+        if (unidM) {
+          var targetPrjU = findPrj(q);
+          if (targetPrjU) {
+            var newUnits = Math.max(1, Math.min(20, parseInt(unidM[1], 10)));
+            targetPrjU.units    = newUnits;
+            targetPrjU.maxUnits = Math.max(targetPrjU.maxUnits || 1, newUnits);
+            self._recalculate();
+            self._render();
+            return "&#10003; <b>\""+targetPrjU.name+"\"</b> ahora tiene <b>"+newUnits+" unidades</b>. CAPEX total del proyecto: "+(newUnits * (targetPrjU.unitCost||0)).toFixed(0)+" k&#8364;.";
+          }
+          return "No he encontrado el proyecto. Proyectos disponibles: " + allPrjNames + ".";
+        }
+      }
+
+      /* ── C. EDITAR MES INICIO DE PROYECTO ── */
+      var esStartM = (q.indexOf("mes") !== -1 || q.indexOf(" m") !== -1 || q.indexOf("inicio") !== -1 || q.indexOf("retrasa") !== -1 || q.indexOf("empieza") !== -1 || q.indexOf("inicia") !== -1) && esModif;
+      if (esStartM) {
+        var startMM = q.match(/(?:mes|m)\s*(\d+)/i);
+        if (startMM) {
+          var targetPrjS = findPrj(q);
+          if (targetPrjS) {
+            var newStart = Math.max(0, Math.min(24, parseInt(startMM[1], 10) - 1));
+            targetPrjS.startMonth = newStart;
+            self._recalculate();
+            self._renderGanttChart();
+            self._renderCashFlowChart();
+            self._dispatchSacEvent("onChange");
+            return "&#10003; <b>\""+targetPrjS.name+"\"</b> ahora empieza en <b>M"+startMM[1]+"</b>. El Gantt y las Curvas CF se han actualizado.";
+          }
+          return "No he encontrado el proyecto. Proyectos disponibles: " + allPrjNames + ".";
+        }
+      }
+
+      /* ── D. EDITAR VIDA ÚTIL DE PROYECTO ── */
+      var esVida = (q.indexOf("vida") !== -1 || q.indexOf("duración") !== -1 || q.indexOf("duracion") !== -1 || q.indexOf("durará") !== -1) && esModif;
+      if (esVida) {
+        var vidaM = q.match(/(\d+)\s*m(?:eses?)?/);
+        if (vidaM) {
+          var targetPrjV = findPrj(q);
+          if (targetPrjV) {
+            var newLife = Math.max(6, Math.min(120, parseInt(vidaM[1], 10)));
+            targetPrjV.usefulLife = newLife;
+            if (targetPrjV.lifeMonths !== undefined) targetPrjV.lifeMonths = newLife;
+            self._recalculate();
+            self._renderGanttChart();
+            self._renderCashFlowChart();
+            self._dispatchSacEvent("onChange");
+            return "&#10003; Vida útil de <b>\""+targetPrjV.name+"\"</b> actualizada a <b>"+newLife+" meses</b>. TIR y Payback recalculados.";
+          }
+          return "No he encontrado el proyecto. Proyectos disponibles: " + allPrjNames + ".";
+        }
+      }
+
+      /* ── E. CAMBIAR BU DE PROYECTO ── */
+      var esCambiarBU = (q.indexOf(" bu") !== -1 || q.indexOf("unidad de negocio") !== -1 || q.indexOf("mueve") !== -1 || (q.indexOf("asigna") !== -1 && q.indexOf("proyecto") !== -1));
+      if (esCambiarBU) {
+        var buDestM = q.match(/\bbu\s*(\d+)\b/i);
+        if (buDestM) {
+          var targetPrjBU = findPrj(q);
+          if (targetPrjBU) {
+            var newBuId = "BU" + buDestM[1];
+            targetPrjBU.bu     = newBuId;
+            targetPrjBU.buName = getBuName(newBuId, self._customBUs);
+            self._recalculate();
+            self._render();
+            return "&#10003; <b>\""+targetPrjBU.name+"\"</b> reasignado a <b>"+newBuId+" &mdash; "+targetPrjBU.buName+"</b>.";
+          }
+          return "No he encontrado el proyecto. Proyectos disponibles: " + allPrjNames + ".";
+        }
+      }
+
+      /* ── F. RENOMBRAR PROYECTO ── */
+      var esRenombrar = (q.indexOf("renombra") !== -1 || q.indexOf("llama al") !== -1 || q.indexOf("llama el") !== -1 || (q.indexOf("nombre") !== -1 && q.indexOf("proyecto") !== -1 && esModif));
+      if (esRenombrar) {
+        var newNameM = q.match(/(?:a\s+|como\s+|nombre\s+a?\s*)["']?([a-zà-ü0-9\s]+?)["']?\s*$/i);
+        if (newNameM) {
+          var targetPrjR = findPrj(q);
+          if (targetPrjR) {
+            var oldName = targetPrjR.name;
+            var newPrjName = newNameM[1].trim();
+            newPrjName = newPrjName.charAt(0).toUpperCase() + newPrjName.slice(1);
+            targetPrjR.name = newPrjName;
+            self._render();
+            return "&#10003; Proyecto renombrado de <b>\""+oldName+"\"</b> a <b>\""+newPrjName+"\"</b>.";
+          }
+          return "No he encontrado el proyecto. Proyectos disponibles: " + allPrjNames + ".";
+        }
+      }
+
+      /* ── G. LISTAR PROYECTOS ── */
+      var esListar = (q.indexOf("lista") !== -1 || q.indexOf("muestra") !== -1 || q.indexOf("cuáles") !== -1 || q.indexOf("cuales") !== -1 || q.indexOf("cuántos") !== -1 || q.indexOf("cuantos") !== -1) && q.indexOf("proyecto") !== -1;
+      if (esListar) {
+        var rows = self._projects.map(function(prj) {
+          var capexT = ((prj.units||1) * (prj.unitCost||0)).toFixed(0);
+          var tirStr = prj._tir ? (prj._tir*100).toFixed(1)+"%" : "—";
+          var pbStr  = prj._payback > 0 ? "M"+Math.round(prj._payback) : "—";
+          var stStr  = prj.enabled === false ? " <span style='color:#ef4444'>[OFF]</span>" : "";
+          return "<tr><td style='padding:2px 8px;font-weight:600'>"+prj.name+stStr+"</td><td style='padding:2px 8px;color:#64748b'>"+prj.bu+"</td><td style='padding:2px 8px;text-align:right'>"+capexT+"k</td><td style='padding:2px 8px;text-align:right'>"+tirStr+"</td><td style='padding:2px 8px;text-align:right'>"+pbStr+"</td></tr>";
+        }).join("");
+        return "<b>Proyectos en la cartera ("+self._projects.length+"):</b><table style='border-collapse:collapse;font-size:10.5px;width:100%;margin-top:6px'><thead><tr style='border-bottom:1px solid #e2e8f0'><th style='text-align:left;padding:2px 8px'>Nombre</th><th style='text-align:left;padding:2px 8px'>BU</th><th style='text-align:right;padding:2px 8px'>CAPEX</th><th style='text-align:right;padding:2px 8px'>TIR</th><th style='text-align:right;padding:2px 8px'>Payback</th></tr></thead><tbody>"+rows+"</tbody></table>";
+      }
+
+      /* ── H. DUPLICAR PROYECTO ── */
+      var esDuplicar = q.indexOf("duplica") !== -1 || q.indexOf("clona") !== -1 || (q.indexOf("crea") !== -1 && q.indexOf("copia") !== -1);
+      if (esDuplicar) {
+        if (self._projects.length >= 8) return "No puedo duplicar &mdash; el límite es 8 proyectos. Elimina uno primero.";
+        var targetPrjDup = findPrj(q);
+        if (targetPrjDup) {
+          var clonePrj = JSON.parse(JSON.stringify(targetPrjDup));
+          clonePrj.id      = "PRJ_CLONE" + (self._projects.length + 1);
+          clonePrj.name    = targetPrjDup.name + " (copia)";
+          clonePrj._tir    = 0; clonePrj._van = 0; clonePrj._payback = 0;
+          self._projects.push(clonePrj);
+          self._recalculate();
+          self._render();
+          return "&#10003; Proyecto <b>\""+clonePrj.name+"\"</b> creado como copia de <b>\""+targetPrjDup.name+"\"</b>. Puedes ajustar sus parámetros con los sliders o con nuevos comandos de Joule.";
+        }
+        return "No he encontrado el proyecto a duplicar. Proyectos disponibles: " + allPrjNames + ".";
       }
 
       return null;
@@ -3423,7 +3922,16 @@
           "&#9670; <i>\"optimiza la cartera\"</i><br>" +
           "&#9670; <i>\"ejecuta Monte Carlo\"</i><br>" +
           "&#9670; <i>\"elimina el proyecto Motor Reservas\"</i><br>" +
-          "&#9670; <i>\"crea una nueva BU llamada MICE color azul\"</i>";
+          "&#9670; <i>\"crea una nueva BU llamada MICE color azul\"</i><br><br>" +
+          "<b>Edición de proyectos:</b><br>" +
+          "&#9670; <i>\"cambia el CAPEX del Motor Web a 350k\"</i><br>" +
+          "&#9670; <i>\"pon 5 unidades al Flagship\"</i><br>" +
+          "&#9670; <i>\"retrasa el Motor Web al mes 4\"</i><br>" +
+          "&#9670; <i>\"cambia la vida útil del API a 48 meses\"</i><br>" +
+          "&#9670; <i>\"mueve el Motor Web a BU3\"</i><br>" +
+          "&#9670; <i>\"renombra el Corners como Corners Premium\"</i><br>" +
+          "&#9670; <i>\"duplica el Flagship\"</i><br>" +
+          "&#9670; <i>\"lista los proyectos\"</i>";
       }
 
       if (q.indexOf("tir") !== -1 || q.indexOf("rentabilidad") !== -1 || (q.indexOf("mejor") !== -1 && q.indexOf("proyecto") !== -1)) {
@@ -3598,11 +4106,11 @@
         var rect = svg.getBoundingClientRect();
         var svgX = (e.clientX - rect.left) / rect.width * d.W;
         var svgY = (e.clientY - rect.top) / rect.height * d.H;
-        var month = Math.min(d.maxMonths, Math.max(0, Math.round((svgX - d.padL) / d.cW * d.maxMonths)));
+        var month = Math.min(d.maxMonths, Math.max(d.startM || 0, Math.round((svgX - d.padL) / d.cW * (d.spanM || d.maxMonths) + (d.startM || 0))));
         var hairline = self._shadowRoot.getElementById("cfHairline");
         var tip = self._shadowRoot.getElementById("cfTip");
         if (!hairline || !tip) return;
-        var lineX = d.padL + (month / d.maxMonths) * d.cW;
+        var lineX = d.padL + ((month - (d.startM || 0)) / (d.spanM || d.maxMonths)) * d.cW;
         hairline.setAttribute("x1", lineX.toFixed(1));
         hairline.setAttribute("x2", lineX.toFixed(1));
         hairline.setAttribute("visibility", "visible");
@@ -3637,6 +4145,108 @@
       svg.addEventListener("mousemove", this._cfMoveHandler);
       svg.addEventListener("mouseleave", this._cfLeaveHandler);
     }
+
+    _initCfSlider() {
+      var self = this;
+      var totalM = 60;
+      var trackEl = self._shadowRoot.getElementById("cfSliderTrack");
+      var fillEl  = self._shadowRoot.getElementById("cfSliderFill");
+      var leftH   = self._shadowRoot.getElementById("cfHandleLeft");
+      var rightH  = self._shadowRoot.getElementById("cfHandleRight");
+      var display = self._shadowRoot.getElementById("cfRangeDisplay");
+      if (!trackEl) return;
+
+      var startM = self._cfRangeStart || 0;
+      var endM   = self._cfRangeEnd > 0 ? self._cfRangeEnd : totalM;
+
+      function posToM(px) {
+        var w = trackEl.offsetWidth;
+        return Math.round(Math.max(0, Math.min(totalM, (px / w) * totalM)));
+      }
+      function mToPercent(m) {
+        return (m / totalM * 100) + "%";
+      }
+      function updateVisuals() {
+        leftH.style.left   = mToPercent(startM);
+        rightH.style.left  = mToPercent(endM);
+        fillEl.style.left  = mToPercent(startM);
+        fillEl.style.width = mToPercent(endM - startM);
+        var labelStart = startM === 0 ? "M1" : "M" + (startM + 1);
+        var labelEnd   = "M" + endM;
+        if (display) display.textContent = labelStart + " – " + labelEnd;
+      }
+      updateVisuals();
+
+      /* Active preset highlight */
+      self._shadowRoot.querySelectorAll(".cf-preset-btn").forEach(function(btn) {
+        var s = parseInt(btn.getAttribute("data-start"), 10);
+        var e = parseInt(btn.getAttribute("data-end"),   10);
+        var isTodo = e === 0;
+        var isActive = isTodo
+          ? (self._cfRangeEnd === 0 || self._cfRangeEnd === totalM) && self._cfRangeStart === 0
+          : s === self._cfRangeStart && e === self._cfRangeEnd;
+        btn.classList.toggle("cf-preset-active", isActive);
+      });
+      /* Active gran highlight */
+      self._shadowRoot.querySelectorAll(".cf-gran-btn").forEach(function(btn) {
+        btn.classList.toggle("cf-gran-active", btn.getAttribute("data-gran") === (self._cfGranularity || "M"));
+      });
+
+      function makeDrag(isLeft) {
+        return function(eDown) {
+          eDown.preventDefault();
+          var rect = trackEl.getBoundingClientRect();
+          function onMove(eMove) {
+            var cx = eMove.touches ? eMove.touches[0].clientX : eMove.clientX;
+            var px = cx - rect.left;
+            var m  = posToM(px);
+            if (isLeft) {
+              startM = Math.min(m, endM - 1);
+            } else {
+              endM = Math.max(m, startM + 1);
+            }
+            updateVisuals();
+          }
+          function onUp() {
+            document.removeEventListener("mousemove", onMove);
+            document.removeEventListener("mouseup",   onUp);
+            document.removeEventListener("touchmove", onMove);
+            document.removeEventListener("touchend",  onUp);
+            self._cfRangeStart = startM;
+            self._cfRangeEnd   = endM === totalM ? 0 : endM;
+            self._renderCashFlowChart();
+          }
+          document.addEventListener("mousemove", onMove);
+          document.addEventListener("mouseup",   onUp);
+          document.addEventListener("touchmove", onMove, {passive: false});
+          document.addEventListener("touchend",  onUp);
+        };
+      }
+      leftH.addEventListener("mousedown",  makeDrag(true));
+      leftH.addEventListener("touchstart", makeDrag(true), {passive: false});
+      rightH.addEventListener("mousedown",  makeDrag(false));
+      rightH.addEventListener("touchstart", makeDrag(false), {passive: false});
+
+      /* Presets */
+      self._shadowRoot.querySelectorAll(".cf-preset-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var s = parseInt(this.getAttribute("data-start"), 10);
+          var e = parseInt(this.getAttribute("data-end"),   10);
+          self._cfRangeStart = s;
+          self._cfRangeEnd   = e || 0;
+          self._renderCashFlowChart();
+        });
+      });
+
+      /* Granularity */
+      self._shadowRoot.querySelectorAll(".cf-gran-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          self._cfGranularity = this.getAttribute("data-gran");
+          self._renderCashFlowChart();
+        });
+      });
+    }
+
 
     _attachCapexMouseEvents(capexData) {
       var self = this;
@@ -3798,9 +4408,9 @@
       }
 
       /* ── Create mode ── */
-      if (this._scenarios.length >= 5) { this._showToast("Máximo 5 escenarios guardados — elimina uno para continuar"); return; }
+      if (this._scenarios.length >= 8) { this._showToast("Máximo 8 escenarios guardados — elimina uno para continuar"); return; }
       var color = SLOT_COLORS[this._scenarios.length % SLOT_COLORS.length];
-      this._scenarios.push({ name: name, color: color, active: true, comment: comment, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
+      this._scenarios.push({ name: name, color: color, active: true, comment: comment, isBaseline: false, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
       if (inp) inp.value = "";
       if (commentInp) commentInp.value = "";
       this._shadowRoot.getElementById("scenarioPanel").style.display = "";
@@ -3811,8 +4421,151 @@
       this._showToast("Escenario \"" + name + "\" guardado — modifica sliders para comparar");
     }
 
+    _renderScenarioCards() {
+      var self = this;
+      var container = self._shadowRoot.getElementById("scenarioSection");
+      if (!container) return;
+
+      if (!self._scenarios.length) {
+        container.innerHTML = '<p style="color:#94a3b8;font-size:11px;text-align:center;padding:12px 0;">No hay escenarios guardados. Pulsa \u{1F4CC} Guardar para crear el primero.</p>';
+        return;
+      }
+
+      var baselineIdx = -1;
+      self._scenarios.forEach(function(sc, bi) { if (sc.isBaseline) baselineIdx = bi; });
+
+      var cards = self._scenarios.map(function(s, i) {
+        var totalCapex = 0, totalVan = 0, avgPayback = 0, pbCount = 0;
+        s.projects.forEach(function(p) {
+          if (p.active === false) return;
+          totalCapex += (p.units || 1) * (p.unitCost || 100);
+          totalVan   += p._van || 0;
+          if (p._payback > 0) { avgPayback += p._payback; pbCount++; }
+        });
+        if (pbCount) avgPayback = Math.round(avgPayback / pbCount);
+
+        var vanSign  = totalVan >= 0 ? "+" : "";
+        var vanColor = totalVan >= 0 ? "#16a34a" : "#dc2626";
+        var pbColor  = (avgPayback > 0 && avgPayback <= (self._paybackTarget || 18)) ? "#16a34a" : "#dc2626";
+
+        var deltaHtml = "";
+        if (baselineIdx >= 0 && baselineIdx !== i) {
+          var base = self._scenarios[baselineIdx];
+          var baseVan = 0;
+          base.projects.forEach(function(p) {
+            if (p.active === false) return;
+            baseVan += p._van || 0;
+          });
+          var dVan = totalVan - baseVan;
+          var dSign = dVan >= 0 ? "+" : "";
+          var dColor = dVan >= 0 ? "#16a34a" : "#dc2626";
+          deltaHtml = '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">Δ vs Base</span><span class="scen-kpi-num scen-delta" style="color:'+dColor+'">'+dSign+Math.round(dVan)+'k</span></div>';
+        }
+
+        var isActive   = s.active !== false;
+        var isBaseline = !!s.isBaseline;
+        var isEditing  = self._editingScenIdx === i;
+
+        return '<div class="scen-card'+(isEditing?" scen-card-editing":"")+'" data-scen-idx="'+i+'">'
+          + '<div class="scen-card-top">'
+          +   '<span class="scen-card-dot" style="background:'+s.color+'"></span>'
+          +   '<span class="scen-card-name">'+(isBaseline?'<span class="scen-baseline-badge">BASE</span> ':'')+s.name+'</span>'
+          +   '<div class="scen-card-actions">'
+          +     (isBaseline ? '<button class="scen-act-btn scen-btn-base scen-btn-unbase" data-idx="'+i+'" title="Quitar como Baseline">★ Base</button>' : '<button class="scen-act-btn scen-btn-base" data-idx="'+i+'" title="Marcar como Baseline">Base</button>')
+          +     '<button class="scen-act-btn scen-btn-clone" data-idx="'+i+'" title="Duplicar escenario">⧉</button>'
+          +     '<button class="scen-act-btn scen-btn-load" data-idx="'+i+'" title="Cargar parámetros en la simulación">Cargar</button>'
+          +     '<button class="scen-act-btn scen-vis-btn'+(isActive?'':' inactive')+'" data-idx="'+i+'" title="Mostrar/ocultar en CF">\u{1F441}</button>'
+          +     '<button class="scen-act-btn scen-del-btn" data-idx="'+i+'">✕</button>'
+          +   '</div>'
+          + '</div>'
+          + '<div class="scen-card-kpis">'
+          +   '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">CAPEX</span><span class="scen-kpi-num">'+Math.round(totalCapex)+'k</span></div>'
+          +   '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">VAN</span><span class="scen-kpi-num" style="color:'+vanColor+'">'+vanSign+Math.round(totalVan)+'k</span></div>'
+          +   '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">Payback</span><span class="scen-kpi-num" style="color:'+pbColor+'">'+(avgPayback?'M'+avgPayback:'—')+'</span></div>'
+          +   (deltaHtml || '<div class="scen-kpi-cell"><span class="scen-kpi-lbl">Proyectos</span><span class="scen-kpi-num">'+s.projects.filter(function(p){return p.active!==false;}).length+'</span></div>')
+          + '</div>'
+          + (s.comment ? '<div class="scen-card-comment">'+s.comment+'</div>' : '')
+          + '<div class="scen-card-meta">Guardado '+s.savedAt+'</div>'
+          + '</div>';
+      }).join("");
+
+      container.innerHTML = cards;
+
+      container.querySelectorAll(".scen-vis-btn").forEach(function(btn) {
+        btn.addEventListener("click", function(e) {
+          e.stopPropagation();
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          if (self._scenarios[idx]) {
+            self._scenarios[idx].active = !self._scenarios[idx].active;
+            self._renderScenarioCards();
+            self._renderCashFlowChart();
+            self._renderScenarioKpiChart();
+          }
+        });
+      });
+
+      container.querySelectorAll(".scen-del-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          self._scenarios.splice(idx, 1);
+          if (self._editingScenIdx === idx) {
+            self._editingScenIdx = -1;
+            var saveBtn = self._shadowRoot.getElementById("btnSaveScen");
+            if (saveBtn) saveBtn.textContent = "\u{1F4CC} Guardar";
+            var banner = self._shadowRoot.getElementById("scenEditBanner");
+            if (banner) { banner.style.display = "none"; banner.textContent = ""; }
+          }
+          if (!self._scenarios.length) {
+            self._shadowRoot.getElementById("scenarioPanel").style.display = "none";
+          }
+          self._renderScenarioCards();
+          self._renderScenarioComparison();
+          self._renderCashFlowChart();
+          self._renderScenarioKpiChart();
+        });
+      });
+
+      container.querySelectorAll(".scen-btn-load").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          self._loadScenarioForEdit(idx);
+        });
+      });
+
+      container.querySelectorAll(".scen-btn-base, .scen-btn-unbase").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          var wasBase = self._scenarios[idx].isBaseline;
+          self._scenarios.forEach(function(sc) { sc.isBaseline = false; });
+          if (!wasBase) self._scenarios[idx].isBaseline = true;
+          self._renderScenarioCards();
+        });
+      });
+
+      container.querySelectorAll(".scen-btn-clone").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var idx = parseInt(this.getAttribute("data-idx"), 10);
+          if (self._scenarios.length >= 8) {
+            self._showToast("Máximo 8 escenarios — elimina uno para duplicar");
+            return;
+          }
+          var orig  = self._scenarios[idx];
+          var clone = JSON.parse(JSON.stringify(orig));
+          clone.name       = orig.name + " (copia)";
+          clone.isBaseline = false;
+          clone.savedAt    = new Date().toLocaleTimeString("es-ES");
+          clone.color      = SLOT_COLORS[self._scenarios.length % SLOT_COLORS.length];
+          self._scenarios.push(clone);
+          self._renderScenarioCards();
+          self._renderScenarioComparison();
+          self._renderCashFlowChart();
+        });
+      });
+    }
+
     _renderScenarioComparison() {
       var self = this;
+      self._renderScenarioCards();
       if (!this._scenarios.length) return;
       var simTotals = this._calcTotals(this._projects, this._props);
 
@@ -3870,16 +4623,19 @@
       this._shadowRoot.getElementById("scenarioTableContainer").innerHTML = '<table class="scenario-table"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
       this._shadowRoot.getElementById("scenarioHeader").textContent = "Comparativa: " + this._scenarios.map(function(s){return s.name;}).join(", ") + " vs Simulación actual";
 
-      this._shadowRoot.querySelectorAll(".scen-del-btn").forEach(function(btn){
-        btn.addEventListener("click", function(){
+      var tableEl = self._shadowRoot.getElementById("scenarioTableContainer");
+      tableEl.querySelectorAll(".scen-del-btn").forEach(function(btn){
+        btn.addEventListener("click", function(e){
+          e.stopPropagation();
           var idx = parseInt(btn.getAttribute("data-idx"), 10);
           self._scenarios.splice(idx, 1);
           self._recalculate();
         });
       });
 
-      this._shadowRoot.querySelectorAll(".scen-edit-btn").forEach(function(btn){
-        btn.addEventListener("click", function(){
+      tableEl.querySelectorAll(".scen-edit-btn").forEach(function(btn){
+        btn.addEventListener("click", function(e){
+          e.stopPropagation();
           var idx = parseInt(btn.getAttribute("data-idx"), 10);
           self._loadScenarioForEdit(idx);
         });
