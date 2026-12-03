@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.7.2";
+  var VERSION = "2.8.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -596,13 +596,12 @@
       :host([data-theme="dark"]) .chart-ctx { color:#94a3b8; }
       :host([data-theme="dark"]) .legend-item { color:#94a3b8; }
 
-      /* ── v2.7.1 Copilot FAB ── */
-      .copilot-fab-wrap { position:sticky; bottom:20px; display:flex; justify-content:flex-end; padding-right:12px; pointer-events:none; z-index:100; }
-      .copilot-fab { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#005BD3,#107e3e); color:#fff; border:none; font-size:20px; cursor:pointer; box-shadow:0 4px 16px rgba(0,91,211,0.4); display:flex; align-items:center; justify-content:center; pointer-events:all; transition:transform 0.2s,box-shadow 0.2s; }
-      .copilot-fab:hover { transform:scale(1.08); box-shadow:0 6px 24px rgba(0,91,211,0.5); }
+      /* ── v2.8.0 Joule button in header ── */
+      .topbar-joule-btn { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#005BD3,#107e3e); color:#fff; border:none; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,91,211,0.35); flex-shrink:0; transition:transform 0.15s; }
+      .topbar-joule-btn:hover { transform:scale(1.1); }
 
       /* ── v2.7.1 Copilot popup ── */
-      .copilot-popup { position:fixed; bottom:80px; right:20px; width:340px; background:#fff; border-radius:14px; box-shadow:0 8px 40px rgba(0,0,0,0.22); z-index:9999; display:flex; flex-direction:column; overflow:hidden; border:1px solid #dde3ea; max-height:520px; }
+      .copilot-popup { position:fixed; top:52px; right:16px; width:340px; background:#fff; border-radius:14px; box-shadow:0 8px 40px rgba(0,0,0,0.22); z-index:9999; display:flex; flex-direction:column; overflow:hidden; border:1px solid #dde3ea; max-height:520px; }
       .copilot-popup-header { background:linear-gradient(135deg,#005BD3,#107e3e); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:8px; }
       .copilot-icon { font-size:16px; }
       .copilot-title { font-size:13px; font-weight:700; flex:1; }
@@ -628,6 +627,27 @@
       :host([data-theme="dark"]) .copilot-input { background:#0f172a; color:#e2e8f0; border-color:#334155; }
       :host([data-theme="dark"]) .copilot-pill { background:#334155; color:#94a3b8; border-color:#475569; }
       .svg-chart { width:100%; height:auto; display:block; }
+      /* ── v2.8.0 Inline number input ── */
+      .section-block { background:#fff; border-radius:10px; padding:16px 18px; margin:0 0 16px; box-shadow:0 1px 4px rgba(0,0,0,0.07); border:1px solid #edf0f4; }
+      .section-header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+      .section-title { font-size:13px; font-weight:700; color:#0a2e5c; margin:0; }
+      .btn-secondary { background:#fff; color:#005BD3; border:1px solid #005BD3; border-radius:7px; padding:5px 12px; font-size:12px; cursor:pointer; transition:all 0.15s; }
+      .btn-secondary:hover { background:#005BD3; color:#fff; }
+      .btn-sm { font-size:11px; padding:4px 10px; }
+      .inline-num-input { width:38px; padding:1px 4px; border:1px solid #c5d0de; border-radius:4px; font-size:12px; text-align:center; background:#fff; color:#1d2d3e; }
+      .inline-num-input:focus { border-color:#005BD3; outline:none; }
+      /* ── v2.8.0 Model Comparison ── */
+      .model-compare-table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+      .model-compare-table th { text-align:left; padding:5px 8px; color:#5b6b7c; font-weight:600; border-bottom:2px solid #e2e8f0; }
+      .model-compare-table td { padding:5px 8px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+      .model-compare-table tr.recommended { background:#f0fdf4; }
+      .model-compare-table tr.active-model { font-weight:700; }
+      .model-bar-wrap { width:120px; height:10px; background:#e2e8f0; border-radius:5px; display:inline-block; }
+      .model-bar { height:10px; border-radius:5px; background:#005BD3; display:block; }
+      .model-compare-rec { font-size:12px; color:#107e3e; font-weight:600; margin:8px 0 0 0; }
+      .btn-use-model { font-size:10.5px; padding:3px 10px; border-radius:12px; border:1px solid #005BD3; background:#fff; color:#005BD3; cursor:pointer; }
+      .btn-use-model:hover { background:#005BD3; color:#fff; }
+      .star-rec { color:#f59e0b; margin-right:4px; }
     </style>
 
     <!-- Header -->
@@ -655,6 +675,7 @@
           <button class="theme-btn"        id="themeVeci"  style="background:#107e3e;" title="VECI Corporate"></button>
         </div>
         <button class="ver-badge" id="btnVersion">v${VERSION}</button>
+        <button id="copilotFab" class="topbar-joule-btn" title="Joule &#8212; Asistente IA">&#9830;</button>
         <button class="btn-icon"  id="btnHelp">?</button>
       </div>
     </div>
@@ -705,8 +726,8 @@
       </label>
       <span class="param-sep">|</span>
       <div class="tax-shield-wrap">
-        <input type="checkbox" id="taxShieldChk" title="Activa el escudo fiscal IS 25% sobre amortización"/>
-        <label for="taxShieldChk" style="cursor:pointer;">Escudo Fiscal IS 25%</label>
+        <input type="checkbox" id="taxShieldChk" title="Activa el escudo fiscal IS sobre amortización"/>
+        <label for="taxShieldChk" style="cursor:pointer;">Escudo Fiscal IS <input type="number" id="taxShieldRateInput" class="inline-num-input" min="1" max="50" step="1" value="25"/> %</label>
         <span class="param-hint" style="display:block;">Ahorro IS sobre amort. mensual</span>
       </div>
     </div>
@@ -889,6 +910,19 @@
       </div>
     </div>
 
+    <!-- Estudio Comparativo de Modelos -->
+    <div class="section-block" id="modelCompareSection">
+      <div class="section-header">
+        <h3 class="section-title">Estudio Comparativo de Modelos de Forecasting</h3>
+        <button id="btnRunComparison" class="btn-secondary btn-sm">&#9654; Ejecutar comparativa</button>
+      </div>
+      <p class="chart-ctx">Compara los 8 algoritmos de forecasting sobre el horizonte de 24 meses. El algoritmo con menor desviaci&#243;n frente al ensemble se recomienda autom&#225;ticamente.</p>
+      <div id="modelCompareResult" style="display:none">
+        <div id="modelCompareChart"></div>
+        <p class="model-compare-rec" id="modelCompareRec"></p>
+      </div>
+    </div>
+
     <!-- Portfolio matrix -->
     <div class="chart-section">
       <div class="chart-header">
@@ -969,11 +1003,6 @@
       <p class="chart-ctx">Planificaci&#243;n temporal de cada proyecto. La barra muestra la duraci&#243;n de vida &#250;til desde el mes de inicio. La zona sombreada indica el periodo de rampa de maduraci&#243;n comercial.</p>
       <svg id="ganttChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#005BD3;opacity:0.7"></span>Vida &#250;til</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#ffa726;opacity:0.5"></span>Rampa comercial</span></div>
-    </div>
-
-    <!-- AI Copilot FAB -->
-    <div class="copilot-fab-wrap">
-      <button id="copilotFab" class="copilot-fab" title="Joule">&#9830;</button>
     </div>
 
     <!-- AI Copilot popup panel -->
@@ -1071,6 +1100,9 @@
       this._mcProfile = "base";
       this._mcP10 = 0; this._mcP50 = 0; this._mcP90 = 0;
       this._mcProbPos = 0; this._forecastMAPE = 0;
+      this._taxShieldRate = 0.25;
+      this._recommendedForecastMethod = "";
+      this._modelCompareResults = [];
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("helpContent").innerHTML = HELP_CONTENT;
       this._shadowRoot.getElementById("changelogContent").innerHTML = CHANGELOG_CONTENT;
@@ -1405,6 +1437,18 @@
           self._copilotHandleInput();
         });
       });
+
+      /* Tax shield IS rate */
+      $("taxShieldRateInput").addEventListener("change", function(){
+        var val = parseFloat(this.value);
+        if (!isNaN(val) && val >= 1 && val <= 50) {
+          self._taxShieldRate = val / 100;
+          self._recalculate();
+        }
+      });
+
+      /* Model comparison */
+      $("btnRunComparison").addEventListener("click", function(){ self._runModelComparison(); });
     }
 
     _applyTheme(theme) {
@@ -1609,7 +1653,7 @@
       var g = p.growthRate||0, rm = Math.max(0, p.rampUpMonths||0);
       var monthlyOpex = capex * (p.opexRate||0) / 12;
       var amortMonth = prj.usefulLife > 0 ? capex / prj.usefulLife : 0;
-      var taxShieldMonth = (p.taxShield && prj.financingType !== "leasing") ? amortMonth * 0.25 : 0;
+      var taxShieldMonth = (p.taxShield && prj.financingType !== "leasing") ? amortMonth * this._taxShieldRate : 0;
       var startM = Math.max(0, (prj.startMonth || 1) - 1);
       var totalMonths = startM + prj.usefulLife;
 
@@ -2723,6 +2767,86 @@
       return lines.join("\n");
     }
 
+    /* ── v2.8.0 Estudio Comparativo de Modelos ── */
+    _runModelComparison() {
+      var self = this;
+      var methods = ["base","holt_winters","damped","wma","arima_seas","log_sat","exp_aggr","ensemble"];
+      var labels = {
+        base:"Base lineal", holt_winters:"Holt-Winters", damped:"Amortiguado",
+        wma:"Media Móvil (WMA)", arima_seas:"ARIMA Estacional", log_sat:"Saturación Log.",
+        exp_aggr:"Exponencial Agresivo", ensemble:"Ensemble (Promedio)"
+      };
+      var nM = 24;
+      var ramp = this._props.rampUpMonths || 0;
+      var gr = this._props.growthRate || 0;
+
+      var allMults = {};
+      methods.forEach(function(m) {
+        allMults[m] = self._forecastMultipliers(nM, ramp, gr, m);
+      });
+
+      var refMults = allMults["ensemble"];
+
+      var results = [];
+      methods.forEach(function(m) {
+        var mults = allMults[m];
+        var mapeSum = 0;
+        for (var i = 0; i < nM; i++) {
+          var ref = refMults[i] || 1;
+          mapeSum += Math.abs(mults[i] - ref) / Math.max(0.001, ref);
+        }
+        var mape = (mapeSum / nM) * 100;
+        results.push({ method: m, label: labels[m], mape: mape });
+      });
+
+      results.sort(function(a, b) { return a.mape - b.mape; });
+
+      var bestNonEnsemble = null;
+      for (var i = 0; i < results.length; i++) {
+        if (results[i].method !== "ensemble") { bestNonEnsemble = results[i]; break; }
+      }
+      this._recommendedForecastMethod = bestNonEnsemble ? bestNonEnsemble.method : results[0].method;
+      this._modelCompareResults = results;
+
+      var maxMape = results[results.length - 1].mape || 1;
+      var rows = "";
+      results.forEach(function(r) {
+        var isRec = r.method === self._recommendedForecastMethod;
+        var isActive = r.method === self._forecastMethod;
+        var barW = maxMape > 0 ? Math.round((r.mape / maxMape) * 120) : 4;
+        var rowClass = isRec ? "recommended" : (isActive ? "active-model" : "");
+        var star = isRec ? '<span class="star-rec">&#9733;</span>' : "";
+        var mapeStr = r.mape < 0.1 ? "ref." : r.mape.toFixed(1) + "%";
+        var useBtn = isActive ? '<span style="font-size:10px;color:#107e3e">&#10003; Activo</span>' :
+          '<button class="btn-use-model" data-method="'+r.method+'">Usar</button>';
+        rows += '<tr class="'+rowClass+'"><td>'+star+r.label+'</td><td>'+mapeStr+'</td>'
+          + '<td><span class="model-bar-wrap"><span class="model-bar" style="width:'+barW+'px;background:'+(isRec?"#107e3e":"#005BD3")+'"></span></span></td>'
+          + '<td>'+useBtn+'</td></tr>';
+      });
+
+      var html = '<table class="model-compare-table">'
+        + '<thead><tr><th>Algoritmo</th><th>Desviación vs Ensemble</th><th>Magnitud</th><th></th></tr></thead>'
+        + '<tbody>' + rows + '</tbody></table>';
+
+      var chartDiv = self._shadowRoot.getElementById("modelCompareChart");
+      chartDiv.innerHTML = html;
+
+      self._shadowRoot.querySelectorAll(".btn-use-model").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var m = this.getAttribute("data-method");
+          self._forecastMethod = m;
+          self._render();
+          self._runModelComparison();
+        });
+      });
+
+      var recLabel = labels[self._recommendedForecastMethod] || self._recommendedForecastMethod;
+      self._shadowRoot.getElementById("modelCompareRec").textContent =
+        "Recomendación automática: " + recLabel + " presenta menor desviación frente al ensemble.";
+
+      self._shadowRoot.getElementById("modelCompareResult").style.display = "block";
+    }
+
     /* ── VECI AI Copilot ── */
     _copilotAddMessage(role, html) {
       var msgs = this._shadowRoot.getElementById("copilotMessages");
@@ -3320,6 +3444,7 @@
     getMonteCarloP50()          { return this._mcP50||0; }
     getMonteCarloP90()          { return this._mcP90||0; }
     getMonteCarloProbPositive() { return this._mcProbPos||0; }
+    getRecommendedForecastMethod() { return this._recommendedForecastMethod||""; }
   }
 
   customElements.define("com-veci-capex-simulator", VeciCapexSimulatorV2);

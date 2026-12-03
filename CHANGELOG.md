@@ -5,6 +5,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.8.0] — Diciembre 2026
+
+### Añadido
+- **Joule en la cabecera**: el asistente IA se mueve a la barra superior (junto al botón `?`) y deja de aparecer al final del widget. El popup se abre desde arriba.
+- **Estudio Comparativo de Modelos**: nueva sección tras las Curvas de CF. Botón "▶ Ejecutar comparativa" que corre los 8 algoritmos, calcula su desviación frente al Ensemble y presenta un ranking con barra visual. Botón "Usar" en cada fila para activar el modelo. Recomendación automática destacada con ★.
+- **Escudo Fiscal IS configurable**: el porcentaje del Impuesto de Sociedades (antes fijo al 25%) ahora es un campo editable inline en la barra de parámetros (rango 1–50%). Los flujos de caja se recalculan al instante.
+
+### Nuevo método SAC
+- `getRecommendedForecastMethod()` — devuelve el ID del algoritmo recomendado tras ejecutar el Estudio Comparativo.
+
+---
+
+## [2.7.2] — Diciembre 2026
+
+### Corregido
+- **Copilot renombrado a Joule**: nombre e icono actualizados (◆ diamante). Mensaje de bienvenida ajustado.
+
+---
+
 ## [2.7.1] — Diciembre 2026
 
 ### UX polish — Copilot FAB flotante, leyendas y contexto en todas las gráficas
