@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.2.2",
+  "version": "3.3.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.2.2 — Selector temporal interactivo en Curvas CF: slider de doble punta (inicio/fin mes a mes), presets Año 1-5/Todo, granularidad Mensual/Trimestral/Anual. Estudio Comparativo botón único Activar (v3.2.1).",
+  "description": "v3.3.0 — Gantt interactivo: arrastra el inicio de proyectos en tiempo real, KPIs inline TIR/VAN/PB por barra, Explorador de Proyecto con sliders live. Tooltips explicativos de algoritmos en Estudio Comparativo.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",

@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.2.2";
+  var VERSION = "3.3.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -678,6 +678,27 @@
       .algo-dev-cell  { padding:5px 8px; }
       .algo-mape-cell { font-size:10.5px; color:#64748b; padding:5px 8px; text-align:center; }
       .star-rec { color:#f59e0b; margin-right:4px; }
+      /* ── v3.3.0 Gantt interactive + algo tooltips ── */
+      .gantt-kpi-text { font-size:9.5px; fill:#475569; }
+      .gantt-kpi-good { fill:#16a34a; font-weight:600; }
+      .gantt-kpi-bad  { fill:#dc2626; font-weight:600; }
+      #ganttTooltip { position:absolute; background:#1e293b; color:#f1f5f9; padding:8px 12px; border-radius:8px; font-size:11px; line-height:1.6; pointer-events:none; box-shadow:0 4px 16px rgba(0,0,0,0.3); display:none; z-index:999; min-width:200px; max-width:260px; }
+      #algoTooltip  { position:absolute; background:#1e293b; color:#f1f5f9; padding:8px 12px; border-radius:8px; font-size:11px; line-height:1.5; pointer-events:none; box-shadow:0 4px 16px rgba(0,0,0,0.3); display:none; z-index:999; max-width:280px; }
+      .algo-info-icon { color:#94a3b8; cursor:help; font-size:11px; margin-left:3px; }
+      /* Project Explorer panel */
+      .prj-explorer-panel { position:absolute; right:0; top:0; width:240px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:100; font-size:11px; }
+      .pex-header { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#005BD3; border-radius:10px 10px 0 0; }
+      .pex-title  { color:#fff; font-weight:600; font-size:11.5px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .pex-close  { background:none; border:none; color:#fff; font-size:18px; cursor:pointer; padding:0 2px; line-height:1; flex-shrink:0; }
+      .pex-body   { padding:10px 12px; }
+      .pex-row    { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+      .pex-label  { width:100px; color:#64748b; font-size:10px; flex-shrink:0; }
+      .pex-slider { flex:1; height:3px; accent-color:#005BD3; cursor:pointer; }
+      .pex-val    { width:36px; text-align:right; font-weight:600; color:#1e3a5f; font-size:10.5px; }
+      .pex-kpis   { margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+      .pex-kpi    { background:#f8fafc; border-radius:6px; padding:5px 7px; }
+      .pex-kpi-label { font-size:9px; color:#94a3b8; display:block; }
+      .pex-kpi-val   { font-size:13px; font-weight:700; color:#005BD3; display:block; margin-top:1px; }
     </style>
 
     <!-- Header -->
@@ -1056,11 +1077,25 @@
     </div>
 
     <!-- Mini-Gantt + Despliegue -->
-    <div class="gantt-section" id="ganttSection">
+    <div class="gantt-section" id="ganttSection" style="position:relative">
       <div class="gantt-title">Planificaci&#243;n — Inicio y Perfil de Desembolso por Proyecto</div>
       <p class="chart-ctx">Planificaci&#243;n temporal de cada proyecto. La barra muestra la duraci&#243;n de vida &#250;til desde el mes de inicio. La zona sombreada indica el periodo de rampa de maduraci&#243;n comercial.</p>
       <svg id="ganttChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#005BD3;opacity:0.7"></span>Vida &#250;til</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#ffa726;opacity:0.5"></span>Rampa comercial</span></div>
+      <div id="ganttTooltip"></div>
+      <div id="prjExplorer" class="prj-explorer-panel" style="display:none">
+        <div class="pex-header">
+          <span id="pexName" class="pex-title"></span>
+          <button id="pexClose" class="pex-close">&#215;</button>
+        </div>
+        <div class="pex-body">
+          <div class="pex-row"><label class="pex-label">Mes inicio</label><input type="range" id="pexStartM" min="0" max="24" step="1" class="pex-slider"/><span id="pexStartMVal" class="pex-val"></span></div>
+          <div class="pex-row"><label class="pex-label">Vida &#250;til (m)</label><input type="range" id="pexLife" min="12" max="60" step="6" class="pex-slider"/><span id="pexLifeVal" class="pex-val"></span></div>
+          <div class="pex-row"><label class="pex-label">Rampa comercial</label><input type="range" id="pexRamp" min="0" max="12" step="6" class="pex-slider"/><span id="pexRampVal" class="pex-val"></span></div>
+          <div class="pex-row"><label class="pex-label">Unidades</label><input type="range" id="pexUnits" min="1" max="20" step="1" class="pex-slider"/><span id="pexUnitsVal" class="pex-val"></span></div>
+          <div class="pex-kpis" id="pexKpis"></div>
+        </div>
+      </div>
     </div>
 
     <!-- AI Copilot popup panel -->
@@ -1146,6 +1181,16 @@
   }
   var ALGO_COLORS = { base:"#64748b", holt_winters:"#f59e0b", damped:"#8b5cf6", wma:"#06b6d4", arima_seas:"#ec4899", log_sat:"#10b981", exp_aggr:"#ef4444", ensemble:"#3b82f6" };
   var ALGO_DESC   = { base:"Base lineal", holt_winters:"Holt-Winters", damped:"Amortiguado", wma:"Media Móvil (WMA)", arima_seas:"ARIMA Estacional", log_sat:"Saturación Log.", exp_aggr:"Exponencial Agresivo", ensemble:"Ensemble" };
+  var ALGO_EXPLAIN = {
+    base:        "Proyección lineal simple. Extiende la tendencia histórica en línea recta. Útil como referencia base, pero no captura estacionalidad.",
+    holt_winters:"Suavizado exponencial triple. Modela nivel + tendencia + estacionalidad. Ideal para datos con patrones cíclicos repetitivos.",
+    damped:      "Holt-Winters amortiguado. Reduce progresivamente la tendencia a largo plazo. Más conservador que HW para horizontes extensos.",
+    wma:         "Media móvil ponderada. Da más peso a los datos recientes. Simple y robusto, bueno cuando la tendencia es estable.",
+    arima_seas:  "ARIMA estacional (SARIMA). Modela autocorrelaciones y estacionalidad multiplicativa. Preciso pero sensible a outliers.",
+    log_sat:     "Curva logística de saturación. Modela crecimiento que se frena al acercarse a un techo máximo (p.ej. penetración de mercado).",
+    exp_aggr:    "Crecimiento exponencial agresivo. Asume aceleración continua. Apropiado solo en fases iniciales de alto crecimiento.",
+    ensemble:    "Media ponderada de todos los algoritmos. Reduce el sesgo individual de cada modelo. Recomendado para decisiones con alta incertidumbre."
+  };
 
   /* ── Web Component ───────────────────────────────────────────────────────── */
   class VeciCapexSimulatorV2 extends HTMLElement {
@@ -2323,8 +2368,8 @@
         ganttDefs.push('<linearGradient id="'+ganttGradId+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="'+col+'"/><stop offset="100%" stop-color="'+colLight+'" stop-opacity="0.9"/></linearGradient>');
         /* shadow */
         parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+(yBar+2).toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="'+col+'" opacity="0.12"/>');
-        /* main bar */
-        parts.push('<rect x="'+xStart.toFixed(1)+'" y="'+yBar.toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="url(#'+ganttGradId+')" opacity="0.78"/>');
+        /* main bar — clickable */
+        parts.push('<rect class="gantt-bar-rect" data-prj-id="'+prj.id+'" x="'+xStart.toFixed(1)+'" y="'+yBar.toFixed(1)+'" width="'+(xLifeEnd-xStart).toFixed(1)+'" height="'+barH+'" rx="4" fill="url(#'+ganttGradId+')" opacity="0.78" style="cursor:pointer"/>');
         /* glass highlight */
         parts.push('<rect x="'+(xStart+2).toFixed(1)+'" y="'+(yBar+1).toFixed(1)+'" width="'+(Math.max(0,xLifeEnd-xStart-4)).toFixed(1)+'" height="'+(barH*0.42).toFixed(1)+'" rx="2" fill="white" opacity="0.20"/>');
 
@@ -2344,14 +2389,26 @@
           parts.push('<text x="'+xPayback.toFixed(1)+'" y="'+(yBar-5).toFixed(1)+'" font-size="8.5" fill="white" font-weight="700" text-anchor="middle" font-family="sans-serif">M'+Math.round(paybackM)+'</text>');
         }
 
-        /* Start dot */
-        parts.push('<circle cx="'+xStart.toFixed(1)+'" cy="'+(yBar+barH/2)+'" r="4.5" fill="'+col+'" stroke="white" stroke-width="1.5" opacity="0.95"/>');
+        /* Start dot — draggable handle */
+        parts.push('<circle class="gantt-start-handle" data-prj-id="'+prj.id+'" cx="'+xStart.toFixed(1)+'" cy="'+(yBar+barH/2)+'" r="4.5" fill="'+col+'" stroke="white" stroke-width="1.5" opacity="0.95" style="cursor:ew-resize"/>');
 
         /* Disb label inside bar */
         parts.push('<text x="'+(xStart+12)+'" y="'+(yBar+barH/2+4)+'" font-size="9" fill="#fff" font-family="sans-serif" font-weight="600">'+disbLabel+'</text>');
 
         /* Row label */
         parts.push('<text x="'+(padL-8)+'" y="'+(yBar+barH/2+4)+'" font-size="10" fill="'+self._tc("#3d4f61","#cbd5e1")+'" text-anchor="end" font-family="sans-serif">'+prj.name.substring(0,24)+'</text>');
+
+        /* KPI chips inline */
+        var tirVal  = prj._tir  || 0;
+        var vanVal  = prj._van  || 0;
+        var pbVal   = prj._payback || 0;
+        var wacc    = self._props.discountRate || 0.08;
+        var kpiCol  = tirVal > wacc ? "#16a34a" : "#dc2626";
+        var kpiTxt  = "TIR " + (tirVal*100).toFixed(0) + "% · PB " + (pbVal > 0 ? "M"+Math.round(pbVal) : "—") + " · VAN " + (vanVal >= 0 ? "+" : "") + Math.round(vanVal) + "k";
+        var kpiX    = xLifeEnd + 6;
+        var kpiY    = yBar + barH / 2 + 3.5;
+        if (kpiX + 110 > W - 4) { kpiX = Math.max(xStart, xLifeEnd - 115); kpiY = yBar - 4; }
+        parts.push('<text x="'+kpiX.toFixed(1)+'" y="'+kpiY.toFixed(1)+'" font-size="8.5" fill="'+kpiCol+'" font-family="sans-serif" font-weight="600">'+kpiTxt+'</text>');
       });
 
       if (active.length === 0) {
@@ -2360,6 +2417,148 @@
 
       svg.setAttribute("viewBox", "0 0 "+W+" "+H);
       svg.innerHTML = '<defs>'+ganttDefs.join("")+'</defs>'+parts.join("");
+      this._initGanttDrag();
+    }
+
+    /* ── Gantt drag + tooltip + project explorer ── */
+    _initGanttDrag() {
+      var self = this;
+      var ganttSvg = self._shadowRoot.getElementById("ganttChart");
+      if (!ganttSvg) return;
+      var W = 700, padL = 180, padR = 20, totalM = 60;
+
+      function xToM(x) { return Math.round(Math.max(0, Math.min(totalM - 1, (x - padL) / (W - padL - padR) * totalM))); }
+
+      /* Drag handles */
+      ganttSvg.querySelectorAll(".gantt-start-handle").forEach(function(circle) {
+        circle.addEventListener("mousedown", function(eDown) {
+          eDown.preventDefault();
+          eDown.stopPropagation();
+          var prjId = this.getAttribute("data-prj-id");
+          var prjObj = null;
+          for (var i = 0; i < self._projects.length; i++) {
+            if (self._projects[i].id === prjId) { prjObj = self._projects[i]; break; }
+          }
+          if (!prjObj) return;
+          var rect = ganttSvg.getBoundingClientRect();
+          var scaleX = W / rect.width;
+          function onMove(em) {
+            var cx = em.clientX - rect.left;
+            var newM = xToM(cx * scaleX);
+            prjObj.startMonth = newM + 1;
+            self._renderGantt();
+          }
+          function onUp() {
+            document.removeEventListener("mousemove", onMove);
+            document.removeEventListener("mouseup", onUp);
+            self._recalculate();
+            self._renderGantt();
+            self._renderCashFlowChart();
+            self._dispatchSacEvent("onChange");
+          }
+          document.addEventListener("mousemove", onMove);
+          document.addEventListener("mouseup", onUp);
+        });
+      });
+
+      /* Click bars → open Project Explorer */
+      var ganttTooltip = self._shadowRoot.getElementById("ganttTooltip");
+      ganttSvg.querySelectorAll(".gantt-bar-rect").forEach(function(rect) {
+        rect.addEventListener("click", function() {
+          var prjId = this.getAttribute("data-prj-id");
+          self._openPrjExplorer(prjId);
+        });
+        rect.addEventListener("mousemove", function(e) {
+          var prjId = this.getAttribute("data-prj-id");
+          var prjObj = null;
+          for (var i = 0; i < self._projects.length; i++) {
+            if (self._projects[i].id === prjId) { prjObj = self._projects[i]; break; }
+          }
+          if (!prjObj || !ganttTooltip) return;
+          var wacc = self._props.discountRate || 0.08;
+          var tir  = prjObj._tir || 0;
+          var van  = prjObj._van || 0;
+          var pb   = prjObj._payback || 0;
+          var pbTarget = self._props.paybackTarget || 18;
+          var semaforo = (tir > wacc + 0.05 && pb > 0 && pb <= pbTarget) ? "APROBADO ✓" : (tir > wacc ? "REVISAR" : "EXCEDE RIESGO");
+          ganttTooltip.innerHTML =
+            '<strong style="font-size:12px">'+prjObj.name+'</strong><br>'
+            + 'BU: ' + (prjObj.bu || "—") + ' · ' + (prjObj.type === "digital" ? "Digital IT" : "Físico") + '<br>'
+            + 'Inicio: M' + (prjObj.startMonth || 1) + ' · Vida: ' + (prjObj.usefulLife || 60) + 'm · Rampa: ' + (self._props.rampUpMonths || 0) + 'm<br>'
+            + 'TIR: <b>' + (tir*100).toFixed(1) + '%</b> · VAN: <b>' + (van>=0?"+":"") + Math.round(van) + 'k€</b> · PB: <b>' + (pb>0?'M'+Math.round(pb):'—') + '</b><br>'
+            + '<span style="color:' + ((tir > wacc + 0.05 && pb > 0 && pb <= pbTarget) ? "#86efac" : (tir > wacc ? "#fde68a" : "#fca5a5")) + ';font-weight:700">' + semaforo + '</span>';
+          var sRect = self._shadowRoot.getElementById("ganttSection").getBoundingClientRect();
+          ganttTooltip.style.left = (e.clientX - sRect.left + 10) + "px";
+          ganttTooltip.style.top  = (e.clientY - sRect.top  - 10) + "px";
+          ganttTooltip.style.display = "block";
+        });
+        rect.addEventListener("mouseleave", function() {
+          if (ganttTooltip) ganttTooltip.style.display = "none";
+        });
+      });
+    }
+
+    _openPrjExplorer(prjId) {
+      var self = this;
+      var prj = null;
+      for (var i = 0; i < self._projects.length; i++) {
+        if (self._projects[i].id === prjId) { prj = self._projects[i]; break; }
+      }
+      if (!prj) return;
+      var panel = self._shadowRoot.getElementById("prjExplorer");
+      if (!panel) return;
+
+      var nameEl = self._shadowRoot.getElementById("pexName");
+      if (nameEl) nameEl.textContent = prj.name;
+
+      var fields = [
+        { slId:"pexStartM",  valId:"pexStartMVal",  get: function(p){ return (p.startMonth || 1) - 1; }, set: function(p,v){ p.startMonth = v + 1; }, fmt: function(v){ return "M"+(v+1); } },
+        { slId:"pexLife",    valId:"pexLifeVal",     get: function(p){ return p.usefulLife || 60; },      set: function(p,v){ p.usefulLife = v; },        fmt: function(v){ return v+"m"; } },
+        { slId:"pexRamp",    valId:"pexRampVal",     get: function(p){ return self._props.rampUpMonths || 0; }, set: function(p,v){ self._props.rampUpMonths = v; }, fmt: function(v){ return v===0?"Inmediata":v+"m"; } },
+        { slId:"pexUnits",   valId:"pexUnitsVal",    get: function(p){ return p.units || 1; },            set: function(p,v){ p.units = v; },             fmt: function(v){ return v+"u"; } }
+      ];
+
+      fields.forEach(function(f) {
+        var sl  = self._shadowRoot.getElementById(f.slId);
+        var val = self._shadowRoot.getElementById(f.valId);
+        if (!sl || !val) return;
+        var curVal = f.get(prj);
+        sl.value = curVal;
+        val.textContent = f.fmt(curVal);
+        sl.oninput = function() {
+          var v = parseInt(this.value, 10);
+          f.set(prj, v);
+          val.textContent = f.fmt(v);
+          self._recalculate();
+          self._updatePexKpis(prj);
+          self._renderGantt();
+          self._renderCashFlowChart();
+        };
+      });
+
+      self._updatePexKpis(prj);
+      panel.style.display = "block";
+      var closeBtn = self._shadowRoot.getElementById("pexClose");
+      if (closeBtn) closeBtn.onclick = function() { panel.style.display = "none"; };
+    }
+
+    _updatePexKpis(prj) {
+      var self = this;
+      var kpiEl = self._shadowRoot.getElementById("pexKpis");
+      if (!kpiEl) return;
+      var tir     = prj._tir  || 0;
+      var van     = prj._van  || 0;
+      var pb      = prj._payback || 0;
+      var wacc    = self._props.discountRate || 0.08;
+      var capex   = (prj.units || 1) * (prj.unitCost || 100);
+      var pbTarget = self._props.paybackTarget || 18;
+      var tirColor = tir > wacc ? "#16a34a" : "#dc2626";
+      var pbColor  = (pb > 0 && pb <= pbTarget) ? "#16a34a" : "#dc2626";
+      kpiEl.innerHTML =
+        '<div class="pex-kpi"><span class="pex-kpi-label">TIR</span><span class="pex-kpi-val" style="color:'+tirColor+'">'+(tir*100).toFixed(1)+'%</span></div>'
+        + '<div class="pex-kpi"><span class="pex-kpi-label">VAN</span><span class="pex-kpi-val">'+(van>=0?"+":"")+Math.round(van)+'k</span></div>'
+        + '<div class="pex-kpi"><span class="pex-kpi-label">Payback</span><span class="pex-kpi-val" style="color:'+pbColor+'">'+(pb>0?'M'+Math.round(pb):'—')+'</span></div>'
+        + '<div class="pex-kpi"><span class="pex-kpi-label">CAPEX</span><span class="pex-kpi-val">'+Math.round(capex)+'k</span></div>';
     }
 
     /* ── CAPEX bar chart ── */
@@ -3163,7 +3362,8 @@
         var toggleLabel = isActive ? "&#10003; Activo" : "Activar";
         var toggleCls = "algo-toggle-btn" + (isActive ? " algo-active" : "");
         rows += '<tr class="'+rowClass+'">'
-          + '<td class="algo-name-cell">'+star+r.label+'</td>'
+          + '<td class="algo-name-cell">'+star+'<span class="algo-name-text" data-method="'+r.method+'" style="cursor:help;border-bottom:1px dotted #94a3b8">'+r.label+'</span>'
+          + ' <span class="algo-info-icon" data-method="'+r.method+'">&#8505;</span></td>'
           + '<td class="algo-dev-cell"><span class="model-bar-wrap"><span class="model-bar" style="width:'+barW+'px;background:'+(isRec?"#107e3e":"#005BD3")+'"></span></span></td>'
           + '<td class="algo-mape-cell">'+mapeStr+'</td>'
           + '<td><button class="'+toggleCls+'" data-method="'+r.method+'">'+toggleLabel+'</button></td>'
@@ -3220,6 +3420,30 @@
       });
 
       self._shadowRoot.getElementById("modelCompareResult").style.display = "block";
+
+      /* Algo explanation tooltips */
+      var algoTooltip = self._shadowRoot.getElementById("algoTooltip");
+      if (!algoTooltip) {
+        algoTooltip = document.createElement("div");
+        algoTooltip.id = "algoTooltip";
+        self._shadowRoot.appendChild(algoTooltip);
+      }
+      self._shadowRoot.querySelectorAll(".algo-name-text, .algo-info-icon").forEach(function(el) {
+        el.addEventListener("mouseenter", function() {
+          var m = this.getAttribute("data-method");
+          if (!ALGO_EXPLAIN[m]) return;
+          algoTooltip.textContent = ALGO_EXPLAIN[m];
+          algoTooltip.style.display = "block";
+        });
+        el.addEventListener("mousemove", function(e) {
+          var hostRect = self._shadowRoot.host.getBoundingClientRect();
+          algoTooltip.style.left = (e.clientX - hostRect.left + 12) + "px";
+          algoTooltip.style.top  = (e.clientY - hostRect.top  - 8)  + "px";
+        });
+        el.addEventListener("mouseleave", function() {
+          algoTooltip.style.display = "none";
+        });
+      });
     }
 
     /* ── VECI AI Copilot ── */

@@ -5,6 +5,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.3.0] — Diciembre 2026
+
+### Añadido
+- **Gantt interactivo**: arrastra el handle ● de inicio de cada proyecto para cambiar el mes de inicio en tiempo real. TIR, VAN y Payback se recalculan al instante y se muestran como chips inline en cada barra.
+- **Explorador de Proyecto**: haz click en cualquier barra del Gantt para abrir un panel lateral con sliders de Mes inicio, Vida útil, Rampa y Unidades. Todos los KPIs se actualizan en tiempo real mientras juegas con los parámetros.
+- **Tooltip flotante en Gantt**: hover sobre cualquier barra muestra nombre completo, BU, tipo, TIR, VAN, Payback y semáforo APROBADO/REVISAR/EXCEDE.
+- **Tooltip de algoritmos**: pasa el ratón por el nombre de cualquier algoritmo en el Estudio Comparativo para ver una explicación en plain-language de cuándo es apropiado y cómo funciona.
+- **KPIs inline en Gantt**: cada barra muestra `TIR % · PB Mx · VAN k€` directamente en el gráfico.
+
+---
+
 ## [3.2.2] — Diciembre 2026
 
 ### Añadido
