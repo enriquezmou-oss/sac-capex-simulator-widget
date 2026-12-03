@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.2.1";
+  var VERSION = "3.2.2";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -459,6 +459,21 @@
       :host([data-theme="veci"]) .btn-sync { background:#107e3e; }
       :host([data-theme="veci"]) .pill-btn.active { background:#107e3e; border-color:#107e3e; }
       :host([data-theme="veci"]) .range-pill.active { background:#107e3e; border-color:#107e3e; }
+      .cf-time-controls { margin-bottom:6px; padding:8px 10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0; }
+      .cf-presets { display:flex; gap:4px; margin-bottom:6px; flex-wrap:wrap; align-items:center; }
+      .cf-preset-btn { padding:2px 9px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; color:#64748b; font-size:10px; cursor:pointer; transition:all 0.15s; }
+      .cf-preset-btn:hover, .cf-preset-btn.cf-preset-active { background:#005BD3; color:#fff; border-color:#005BD3; }
+      .cf-gran-row { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+      .cf-gran-label { font-size:10px; color:#94a3b8; font-weight:500; }
+      .cf-gran-btn { padding:2px 8px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#64748b; font-size:10px; cursor:pointer; transition:all 0.15s; }
+      .cf-gran-btn:hover, .cf-gran-btn.cf-gran-active { background:#0f172a; color:#fff; border-color:#0f172a; }
+      .cf-range-display { margin-left:auto; font-size:10px; font-weight:600; color:#005BD3; min-width:80px; text-align:right; }
+      .cf-slider-wrap { padding:0 4px; }
+      .cf-slider-track { position:relative; height:6px; background:#e2e8f0; border-radius:3px; margin:8px 0 4px; }
+      .cf-slider-fill { position:absolute; height:100%; background:#005BD3; border-radius:3px; }
+      .cf-slider-handle { position:absolute; width:14px; height:14px; background:#fff; border:2px solid #005BD3; border-radius:50%; top:50%; transform:translate(-50%,-50%); cursor:ew-resize; transition:box-shadow 0.1s; box-shadow:0 1px 3px rgba(0,0,0,0.15); }
+      .cf-slider-handle:hover, .cf-slider-handle:focus { box-shadow:0 0 0 3px rgba(0,91,211,0.2); outline:none; }
+      .cf-slider-ticks { display:flex; justify-content:space-between; font-size:9px; color:#94a3b8; padding:0 0 2px; }
       :host([data-theme="veci"]) .param-input:focus { outline-color:#107e3e; }
       :host([data-theme="veci"]) .analysis-badge { background:#d4f7e4; color:#107e3e; }
       :host([data-theme="veci"]) .heatmap-section { background:#fff; border-color:#b8d8c0; }
@@ -870,13 +885,35 @@
         </span>
       </div>
       <p class="chart-ctx">El flujo acumulado muestra mes a mes cu&#225;nto ha recuperado la inversi&#243;n. Cuando la curva cruza el eje cero, el proyecto ha alcanzado su payback. Curvas por encima de cero generan valor neto positivo.</p>
-      <div class="cf-ctrl-row">
-        <div class="range-pills">
-          <button class="range-pill" data-range="12" id="rangeBtn12">12m</button>
-          <button class="range-pill" data-range="24" id="rangeBtn24">24m</button>
-          <button class="range-pill" data-range="36" id="rangeBtn36">36m</button>
-          <button class="range-pill active" data-range="60" id="rangeBtn60">Todo</button>
+      <div class="cf-time-controls">
+        <div class="cf-presets">
+          <span style="font-size:10px;color:#94a3b8;font-weight:500;margin-right:2px;">Rango:</span>
+          <button class="cf-preset-btn" data-start="0" data-end="12">Año 1</button>
+          <button class="cf-preset-btn" data-start="12" data-end="24">Año 2</button>
+          <button class="cf-preset-btn" data-start="24" data-end="36">Año 3</button>
+          <button class="cf-preset-btn" data-start="36" data-end="48">Año 4</button>
+          <button class="cf-preset-btn" data-start="48" data-end="60">Año 5</button>
+          <button class="cf-preset-btn cf-preset-active" data-start="0" data-end="0">Todo</button>
         </div>
+        <div class="cf-gran-row">
+          <span class="cf-gran-label">Detalle:</span>
+          <button class="cf-gran-btn cf-gran-active" data-gran="M">Mensual</button>
+          <button class="cf-gran-btn" data-gran="Q">Trimestral</button>
+          <button class="cf-gran-btn" data-gran="A">Anual</button>
+          <span class="cf-range-display" id="cfRangeDisplay">M1 – M60</span>
+        </div>
+        <div class="cf-slider-wrap" id="cfSliderWrap">
+          <div class="cf-slider-track" id="cfSliderTrack">
+            <div class="cf-slider-fill" id="cfSliderFill"></div>
+            <div class="cf-slider-handle cf-handle-left" id="cfHandleLeft" tabindex="0"></div>
+            <div class="cf-slider-handle cf-handle-right" id="cfHandleRight" tabindex="0"></div>
+          </div>
+          <div class="cf-slider-ticks">
+            <span>M1</span><span>Año 1</span><span>Año 2</span><span>Año 3</span><span>Año 4</span><span>Año 5</span>
+          </div>
+        </div>
+      </div>
+      <div class="cf-ctrl-row">
         <button class="curve-toggle" id="cfTogglePortfolio">+ Portfolio total</button>
         <button class="curve-toggle" id="cfToggleAmort">+ Amortización</button>
       </div>
@@ -1128,6 +1165,9 @@
       this._totals = {};
       this._theme = "light";
       this._cfRange = 60;
+      this._cfRangeStart = 0;
+      this._cfRangeEnd   = 0;
+      this._cfGranularity = "M";
       this._cfShowPortfolio = false;
       this._cfShowAmort = false;
       this._forecastMethod = "holt_winters";
@@ -1288,18 +1328,6 @@
       $("themeDark").addEventListener("click",  function(){ self._applyTheme("dark"); });
       $("themeVeci").addEventListener("click",  function(){ self._applyTheme("veci"); });
 
-      /* CF time-range pills */
-      [12,24,36,60].forEach(function(v){
-        var btn = $("rangeBtn"+v);
-        if (btn) btn.addEventListener("click", function(){
-          self._cfRange = v;
-          [12,24,36,60].forEach(function(x){
-            var b = self._shadowRoot.getElementById("rangeBtn"+x);
-            if (b) b.classList.toggle("active", x===v);
-          });
-          self._recalculate();
-        });
-      });
 
       /* CF curve toggles */
       $("cfTogglePortfolio").addEventListener("click", function(){
@@ -2449,7 +2477,10 @@
       var W=700,H=185,padL=62,padR=88,padT=14,padB=32;
       var cW=W-padL-padR, cH=H-padT-padB;
       var maxMonthsFull = Math.max.apply(null, this._projects.filter(function(p){ return p.enabled !== false; }).map(function(p){ return p.usefulLife; }).concat([12]));
-      var maxMonths = Math.min(maxMonthsFull, this._cfRange || 60);
+      var startM = self._cfRangeStart || 0;
+      var endMFull = self._cfRangeEnd > 0 ? self._cfRangeEnd : Math.min(maxMonthsFull, 60);
+      var maxMonths = endMFull;
+      var spanM = maxMonths - startM || 1;
 
       var projectCurves = this._projects.map(function(prj){
         if (prj.enabled === false) return null;
@@ -2523,9 +2554,12 @@
       var step = niceStep(yRange,5);
       var gStart = Math.ceil(yMin/step)*step;
 
-      function xP(m){ return padL+(m/maxMonths)*cW; }
+      function xP(m){ return padL+((m-startM)/spanM)*cW; }
       function yP(v){ return padT+cH-((v-yMin)/yRange)*cH; }
-      function toPts(arr){ return arr.map(function(v,i){ return [xP(i), yP(v)]; }); }
+      function toPts(arr){
+        var sliced = arr.slice(startM, maxMonths+1);
+        return sliced.map(function(v,i){ return [xP(startM+i), yP(v)]; });
+      }
 
       var defs = [], out = [];
 
@@ -2561,11 +2595,25 @@
         out.push('<text x="'+(padL-5)+'" y="'+(gy+4)+'" text-anchor="end" font-size="9" fill="'+(isZ?self._tc("#3b4a5c","#94a3b8"):self._tc("#9aaabb","#64748b"))+'" font-family="\'72\',sans-serif">'+yLbl+'</text>');
       }
 
-      /* X ticks */
-      var xTickStep=maxMonths<=24?6:12;
-      for (var m=0; m<=maxMonths; m+=xTickStep) {
+      /* X ticks — adapt step and labels to granularity setting */
+      var gran = self._cfGranularity || "M";
+      var xTickStep, xLabelFn;
+      if (gran === "A") {
+        xTickStep = 12;
+        xLabelFn = function(m){ return m === startM ? (startM === 0 ? "M1" : "M"+(startM+1)) : "Año "+(Math.round(m/12)); };
+      } else if (gran === "Q") {
+        xTickStep = 3;
+        xLabelFn = function(m){ return m === startM ? (startM === 0 ? "M1" : "M"+(startM+1)) : "Q"+(Math.round(m/3)); };
+      } else {
+        xTickStep = spanM <= 24 ? 6 : 12;
+        xLabelFn = function(m){ return m === 0 ? "0m" : (m % 12 === 0 ? (m/12)+"a" : m+"m"); };
+      }
+      /* Align ticks to multiples of xTickStep starting from 0 (not startM) */
+      var firstTick = startM === 0 ? 0 : Math.ceil(startM / xTickStep) * xTickStep;
+      for (var m=firstTick; m<=maxMonths; m+=xTickStep) {
         var mx=xP(m);
-        out.push('<text x="'+mx+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">'+(m===0?"0m":m%12===0?(m/12)+"a":m+"m")+'</text>');
+        if (mx < padL - 2 || mx > padL + cW + 2) continue;
+        out.push('<text x="'+mx+'" y="'+(padT+cH+13)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#9aaabb","#64748b")+'" font-family="\'72\',sans-serif">'+xLabelFn(m)+'</text>');
       }
       out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="'+self._tc("#6b7c8d","#94a3b8")+'" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
 
@@ -2588,8 +2636,9 @@
       projectCurves.forEach(function(d, di){
         var upper=d.pts.map(function(v){ return v*1.1; });
         var lower=d.pts.map(function(v){ return v*0.9; });
-        var revLowerPts = toPts(lower.slice().reverse());
-        var bandPath = smoothBezier(toPts(upper)) + " " + smoothBezier(revLowerPts).replace("M","L") + " Z";
+        var upperPts = toPts(upper);
+        var lowerPts = toPts(lower).slice().reverse();
+        var bandPath = smoothBezier(upperPts) + " " + smoothBezier(lowerPts).replace("M","L") + " Z";
         out.push('<path id="cfCurveBand'+di+'" d="'+bandPath+'" fill="url(#cfBandGrad'+di+')" opacity="1"/>');
       });
 
@@ -2671,8 +2720,8 @@
         out.push('<path d="'+bezierPath+'" fill="none" stroke="'+color+'" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.12"/>');
         /* main line */
         out.push('<path id="cfCurvePath'+di+'" d="'+bezierPath+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="cf-draw" style="animation-delay:'+(di*0.12).toFixed(2)+'s"/>');
-        out.push('<circle cx="'+xP(0).toFixed(2)+'" cy="'+yP(d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'" stroke="white" stroke-width="1.5"/>');
-        if (d.paybackM && d.paybackM <= maxMonths && d.paybackM > 0) {
+        out.push('<circle cx="'+xP(startM).toFixed(2)+'" cy="'+yP(d.pts[startM] !== undefined ? d.pts[startM] : d.pts[0]).toFixed(2)+'" r="4" fill="'+color+'" stroke="white" stroke-width="1.5"/>');
+        if (d.paybackM && d.paybackM <= maxMonths && d.paybackM >= startM && d.paybackM > 0) {
           var pbX = xP(d.paybackM).toFixed(2);
           var yZ  = yP(0).toFixed(2);
           var tx = Number(pbX), ty = Number(yZ);
@@ -2735,8 +2784,9 @@
       svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
 
       /* Store hover data for event handler */
-      this._cfHoverData = { curves: projectCurves, padL:padL, padT:padT, cW:cW, cH:cH, W:W, H:H, maxMonths:maxMonths, yMin:yMin, yRange:yRange };
+      this._cfHoverData = { curves: projectCurves, padL:padL, padT:padT, cW:cW, cH:cH, W:W, H:H, maxMonths:maxMonths, startM:startM, spanM:spanM, yMin:yMin, yRange:yRange };
       this._attachCfMouseEvents();
+      this._initCfSlider();
 
       /* Build legend with payback info + interactive data-di attributes + projection pills */
       var legendEl = this._shadowRoot.getElementById("cfLegend");
@@ -3620,11 +3670,11 @@
         var rect = svg.getBoundingClientRect();
         var svgX = (e.clientX - rect.left) / rect.width * d.W;
         var svgY = (e.clientY - rect.top) / rect.height * d.H;
-        var month = Math.min(d.maxMonths, Math.max(0, Math.round((svgX - d.padL) / d.cW * d.maxMonths)));
+        var month = Math.min(d.maxMonths, Math.max(d.startM || 0, Math.round((svgX - d.padL) / d.cW * (d.spanM || d.maxMonths) + (d.startM || 0))));
         var hairline = self._shadowRoot.getElementById("cfHairline");
         var tip = self._shadowRoot.getElementById("cfTip");
         if (!hairline || !tip) return;
-        var lineX = d.padL + (month / d.maxMonths) * d.cW;
+        var lineX = d.padL + ((month - (d.startM || 0)) / (d.spanM || d.maxMonths)) * d.cW;
         hairline.setAttribute("x1", lineX.toFixed(1));
         hairline.setAttribute("x2", lineX.toFixed(1));
         hairline.setAttribute("visibility", "visible");
@@ -3659,6 +3709,108 @@
       svg.addEventListener("mousemove", this._cfMoveHandler);
       svg.addEventListener("mouseleave", this._cfLeaveHandler);
     }
+
+    _initCfSlider() {
+      var self = this;
+      var totalM = 60;
+      var trackEl = self._shadowRoot.getElementById("cfSliderTrack");
+      var fillEl  = self._shadowRoot.getElementById("cfSliderFill");
+      var leftH   = self._shadowRoot.getElementById("cfHandleLeft");
+      var rightH  = self._shadowRoot.getElementById("cfHandleRight");
+      var display = self._shadowRoot.getElementById("cfRangeDisplay");
+      if (!trackEl) return;
+
+      var startM = self._cfRangeStart || 0;
+      var endM   = self._cfRangeEnd > 0 ? self._cfRangeEnd : totalM;
+
+      function posToM(px) {
+        var w = trackEl.offsetWidth;
+        return Math.round(Math.max(0, Math.min(totalM, (px / w) * totalM)));
+      }
+      function mToPercent(m) {
+        return (m / totalM * 100) + "%";
+      }
+      function updateVisuals() {
+        leftH.style.left   = mToPercent(startM);
+        rightH.style.left  = mToPercent(endM);
+        fillEl.style.left  = mToPercent(startM);
+        fillEl.style.width = mToPercent(endM - startM);
+        var labelStart = startM === 0 ? "M1" : "M" + (startM + 1);
+        var labelEnd   = "M" + endM;
+        if (display) display.textContent = labelStart + " – " + labelEnd;
+      }
+      updateVisuals();
+
+      /* Active preset highlight */
+      self._shadowRoot.querySelectorAll(".cf-preset-btn").forEach(function(btn) {
+        var s = parseInt(btn.getAttribute("data-start"), 10);
+        var e = parseInt(btn.getAttribute("data-end"),   10);
+        var isTodo = e === 0;
+        var isActive = isTodo
+          ? (self._cfRangeEnd === 0 || self._cfRangeEnd === totalM) && self._cfRangeStart === 0
+          : s === self._cfRangeStart && e === self._cfRangeEnd;
+        btn.classList.toggle("cf-preset-active", isActive);
+      });
+      /* Active gran highlight */
+      self._shadowRoot.querySelectorAll(".cf-gran-btn").forEach(function(btn) {
+        btn.classList.toggle("cf-gran-active", btn.getAttribute("data-gran") === (self._cfGranularity || "M"));
+      });
+
+      function makeDrag(isLeft) {
+        return function(eDown) {
+          eDown.preventDefault();
+          var rect = trackEl.getBoundingClientRect();
+          function onMove(eMove) {
+            var cx = eMove.touches ? eMove.touches[0].clientX : eMove.clientX;
+            var px = cx - rect.left;
+            var m  = posToM(px);
+            if (isLeft) {
+              startM = Math.min(m, endM - 1);
+            } else {
+              endM = Math.max(m, startM + 1);
+            }
+            updateVisuals();
+          }
+          function onUp() {
+            document.removeEventListener("mousemove", onMove);
+            document.removeEventListener("mouseup",   onUp);
+            document.removeEventListener("touchmove", onMove);
+            document.removeEventListener("touchend",  onUp);
+            self._cfRangeStart = startM;
+            self._cfRangeEnd   = endM === totalM ? 0 : endM;
+            self._renderCashFlowChart();
+          }
+          document.addEventListener("mousemove", onMove);
+          document.addEventListener("mouseup",   onUp);
+          document.addEventListener("touchmove", onMove, {passive: false});
+          document.addEventListener("touchend",  onUp);
+        };
+      }
+      leftH.addEventListener("mousedown",  makeDrag(true));
+      leftH.addEventListener("touchstart", makeDrag(true), {passive: false});
+      rightH.addEventListener("mousedown",  makeDrag(false));
+      rightH.addEventListener("touchstart", makeDrag(false), {passive: false});
+
+      /* Presets */
+      self._shadowRoot.querySelectorAll(".cf-preset-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var s = parseInt(this.getAttribute("data-start"), 10);
+          var e = parseInt(this.getAttribute("data-end"),   10);
+          self._cfRangeStart = s;
+          self._cfRangeEnd   = e || 0;
+          self._renderCashFlowChart();
+        });
+      });
+
+      /* Granularity */
+      self._shadowRoot.querySelectorAll(".cf-gran-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          self._cfGranularity = this.getAttribute("data-gran");
+          self._renderCashFlowChart();
+        });
+      });
+    }
+
 
     _attachCapexMouseEvents(capexData) {
       var self = this;

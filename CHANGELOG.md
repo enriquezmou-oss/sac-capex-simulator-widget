@@ -5,6 +5,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.2.2] — Diciembre 2026
+
+### Añadido
+- **Selector de rango temporal interactivo en Curvas CF**: slider de doble punta para elegir inicio y fin del horizonte con precisión de mes. Presets rápidos Año 1–5 / Todo. Granularidad configurable: Mensual (eje mes a mes) | Trimestral (Q1–Q20) | Anual (Año 1–5).
+
+---
+
 ## [3.2.1] — Diciembre 2026
 
 ### Mejorado

@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.2.1 — Estudio Comparativo rediseñado: botón único Activar por algoritmo reemplaza las columnas separadas Usar+Overlay. Joule write commands (13 comandos). BUs dinámicas extensibles.",
+  "description": "v3.2.2 — Selector temporal interactivo en Curvas CF: slider de doble punta (inicio/fin mes a mes), presets Año 1-5/Todo, granularidad Mensual/Trimestral/Anual. Estudio Comparativo botón único Activar (v3.2.1).",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
