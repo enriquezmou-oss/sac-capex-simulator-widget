@@ -1,0 +1,223 @@
+{
+  "id": "com.veci.capex.simulator",
+  "version": "2.9.0",
+  "name": "VECI CAPEX Investment Simulator",
+  "description": "Simulador interactivo de inversiones CAPEX VECI v2.9.0 con diseño ejecutivo uniforme (3 gráficos alineados con notas explicativas), 8 algoritmos de Forecasting, Estudio Comparativo de Modelos y asistente Joule con respuestas visuales SVG embebidas.",
+  "newInstancePrefix": "CapexSimulator",
+  "vendor": "Jose Enriquez SixSevenGroup",
+  "eula": "",
+  "license": "MIT",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "com-veci-capex-simulator",
+      "url": "https://enriquezmou-oss.github.io/sac-capex-simulator-widget/capex-simulator.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    }
+  ],
+  "properties": {
+    "budgetCap": {
+      "type": "number",
+      "description": "Techo presupuestario aprobado en k€",
+      "default": 1500
+    },
+    "netMarginRate": {
+      "type": "number",
+      "description": "Tasa media de Margen Neto sobre TTV (ej. 0.12 = 12%)",
+      "default": 0.12
+    },
+    "discountRate": {
+      "type": "number",
+      "description": "Tasa de descuento WACC para cálculo de VAN/TIR (ej. 0.08 = 8%)",
+      "default": 0.08
+    },
+    "paybackTarget": {
+      "type": "number",
+      "description": "Umbral de payback objetivo en meses",
+      "default": 18
+    },
+    "growthRate": {
+      "type": "number",
+      "description": "Tasa de crecimiento anual del TTV (ej. 0.03 = 3%/año)",
+      "default": 0
+    },
+    "riskFactor": {
+      "type": "number",
+      "description": "Factor de riesgo / haircut sobre TTV estimado",
+      "default": 0
+    },
+    "opexRate": {
+      "type": "number",
+      "description": "OPEX recurrente inducido como % del CAPEX por año",
+      "default": 0
+    },
+    "rampUpMonths": {
+      "type": "number",
+      "description": "Meses de rampa de maduración comercial: 0, 6 o 12",
+      "default": 0
+    },
+    "forecastMethod": {
+      "type": "string",
+      "description": "Algoritmo de forecasting: holt_winters, base, damped, wma, arima_seas, log_sat, exp_aggr, ensemble",
+      "default": "holt_winters"
+    }
+  },
+  "methods": {
+    "getLastChangedProjectId": {
+      "returnType": "string",
+      "description": "Devuelve el ID del último proyecto modificado"
+    },
+    "getProjectUnits": {
+      "returnType": "number",
+      "description": "Unidades/sprints simulados del proyecto",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getProjectUnitCost": {
+      "returnType": "number",
+      "description": "Coste unitario simulado (k€) del proyecto",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getTotalCapex": {
+      "returnType": "number",
+      "description": "CAPEX total simulado en k€"
+    },
+    "getProjectVAN": {
+      "returnType": "number",
+      "description": "VAN (k€) del proyecto al WACC configurado",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getProjectTIR": {
+      "returnType": "number",
+      "description": "TIR del proyecto (decimal)",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getProjectPayback": {
+      "returnType": "number",
+      "description": "Payback exacto en meses del proyecto",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getProjectOpex": {
+      "returnType": "number",
+      "description": "OPEX recurrente anual inducido (k€) del proyecto",
+      "parameters": [
+        { "name": "projectId", "type": "string" }
+      ]
+    },
+    "getTotalVAN": {
+      "returnType": "number",
+      "description": "VAN total del portfolio en k€"
+    },
+    "getWeightedTIR": {
+      "returnType": "number",
+      "description": "TIR media ponderada del portfolio (decimal)"
+    },
+    "getTotalTCO": {
+      "returnType": "number",
+      "description": "TCO anual total (Amortización + OPEX inducido) en k€"
+    },
+    "getPortfolioMixDigital": {
+      "returnType": "number",
+      "description": "Porcentaje de inversión en transformación digital (0-100)"
+    },
+    "getScenarioACapex": {
+      "returnType": "number",
+      "description": "CAPEX total del Escenario 1"
+    },
+    "getScenarioBCapex": {
+      "returnType": "number",
+      "description": "CAPEX total del Escenario 2"
+    },
+    "getScenarioCCapex": {
+      "returnType": "number",
+      "description": "CAPEX total del Escenario 3"
+    },
+    "getScenarioName": {
+      "returnType": "string",
+      "description": "Nombre del escenario guardado en el índice idx (0-based)",
+      "parameters": [
+        { "name": "idx", "type": "number" }
+      ]
+    },
+    "getForecastMethod": {
+      "returnType": "string",
+      "description": "Algoritmo de forecasting activo"
+    },
+    "setForecastMethod": {
+      "description": "Cambia el algoritmo de forecasting activo (holt_winters, base, damped, wma, arima_seas, log_sat, exp_aggr, ensemble)",
+      "parameters": [
+        { "name": "method", "type": "string" }
+      ]
+    },
+    "getForecastMAPE": {
+      "returnType": "number",
+      "description": "Error porcentual absoluto medio (MAPE %) del algoritmo activo"
+    },
+    "getRecommendedForecastMethod": {
+      "returnType": "string",
+      "description": "Devuelve el ID del algoritmo recomendado por el Estudio Comparativo de Modelos (requiere haberlo ejecutado primero; devuelve cadena vacía si no)"
+    },
+    "setBudgetCap": {
+      "description": "Actualiza dinámicamente el techo presupuestario (k€)",
+      "parameters": [
+        { "name": "budgetCap", "type": "number" }
+      ]
+    },
+    "runAutoOptimize": {
+      "description": "Ejecuta la optimización automática de la cartera al Budget Cap"
+    },
+    "setTheme": {
+      "description": "Cambia el tema visual del widget (light, dark, veci)",
+      "parameters": [
+        { "name": "theme", "type": "string" }
+      ]
+    },
+    "askAiCopilot": {
+      "description": "Abre el asistente Joule y ejecuta una consulta en lenguaje natural",
+      "parameters": [
+        { "name": "promptText", "type": "string" }
+      ]
+    },
+    "runMonteCarlo": {
+      "description": "Ejecuta la simulación de Monte Carlo con número de iteraciones y perfil (pesimista, base, optimista)",
+      "parameters": [
+        { "name": "iterations", "type": "number" },
+        { "name": "profile", "type": "string" }
+      ]
+    },
+    "getMonteCarloP10": {
+      "returnType": "number",
+      "description": "Percentil 10 del VAN portfolio en Monte Carlo (k€) — escenario pesimista"
+    },
+    "getMonteCarloP50": {
+      "returnType": "number",
+      "description": "Mediana (P50) del VAN portfolio en Monte Carlo (k€)"
+    },
+    "getMonteCarloP90": {
+      "returnType": "number",
+      "description": "Percentil 90 del VAN portfolio en Monte Carlo (k€) — escenario optimista"
+    },
+    "getMonteCarloProbPositive": {
+      "returnType": "number",
+      "description": "Probabilidad de obtener un VAN > 0 (valor decimal, ej. 0.73 = 73%)"
+    }
+  },
+  "events": {
+    "onChange": {
+      "description": "Se dispara al mover cualquier slider o cambiar el algoritmo de forecasting"
+    },
+    "onSyncToSac": {
+      "description": "Se dispara al pulsar Sincronizar con Modelo SAC"
+    }
+  }
+}
