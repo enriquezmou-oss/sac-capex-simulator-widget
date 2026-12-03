@@ -1,12 +1,37 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.1.1**
+**SAP Analytics Cloud Custom Widget — v3.2.1**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
 
 ---
 
-## Novedades v3.1.0
+## Novedades v3.2.1
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Estudio Comparativo rediseñado** | Eliminadas las columnas confusas "Usar" y "Overlay". Cada algoritmo tiene ahora un único botón **"Activar"** que lo selecciona Y lo muestra en el gráfico CF simultáneamente. |
+| **Multi-selección intuitiva** | Varios algoritmos pueden estar activos a la vez. El primero activado se convierte en el método principal (MAPE badge). |
+| **Auto-activación del recomendado** | El algoritmo recomendado ★ se activa automáticamente al ejecutar la comparativa si ninguno estaba seleccionado. |
+
+---
+
+## Novedades v3.2.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Joule write commands** | El asistente puede ahora modificar el widget en lenguaje natural: 13 comandos de escritura disponibles. |
+| **Crear proyecto desde Joule** | *"crea un proyecto de Tiendas de 400k€ BU3"* — detecta nombre, importe y BU; añade y recalcula al instante. |
+| **Guardar escenario desde Joule** | *"guarda este escenario como Plan B"* — crea un escenario con el estado actual. |
+| **Cambiar parámetros desde Joule** | WACC, presupuesto, margen, crecimiento y payback objetivo, todo por voz. |
+| **Gestión de proyectos desde Joule** | Activar, desactivar y eliminar proyectos por nombre. |
+| **Optimización y Monte Carlo desde Joule** | *"optimiza la cartera"* y *"ejecuta Monte Carlo"* sin tocar la UI. |
+| **Crear nueva BU desde Joule** | *"crea una nueva BU llamada MICE color azul"* — ID automático, color por nombre en español, actualiza BU_COLORS dinámicamente. |
+| **Ayuda completa actualizada** | El comando *"ayuda"* lista todos los comandos de análisis y escritura con ejemplos. |
+
+---
+
+## Novedades v3.1.1
 
 | Funcionalidad | Descripción |
 |---|---|

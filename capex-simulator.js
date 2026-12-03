@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.1.1";
+  var VERSION = "3.2.1";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -655,8 +655,13 @@
       .model-bar-wrap { width:120px; height:10px; background:#e2e8f0; border-radius:5px; display:inline-block; }
       .model-bar { height:10px; border-radius:5px; background:#005BD3; display:block; }
       .model-compare-rec { font-size:12px; color:#107e3e; font-weight:600; margin:8px 0 0 0; }
-      .btn-use-model { font-size:10.5px; padding:3px 10px; border-radius:12px; border:1px solid #005BD3; background:#fff; color:#005BD3; cursor:pointer; }
-      .btn-use-model:hover { background:#005BD3; color:#fff; }
+      .algo-toggle-btn { padding:2px 10px; border-radius:12px; border:1px solid #cbd5e1; background:#f8fafc; color:#64748b; font-size:10.5px; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+      .algo-toggle-btn:hover { border-color:#005BD3; color:#005BD3; }
+      .algo-toggle-btn.algo-active { background:#005BD3; color:#fff; border-color:#005BD3; font-weight:600; }
+      .algo-row-active { background:#f0f7ff !important; }
+      .algo-name-cell { font-size:11px; font-weight:500; color:#1e3a5f; padding:5px 8px; }
+      .algo-dev-cell  { padding:5px 8px; }
+      .algo-mape-cell { font-size:10.5px; color:#64748b; padding:5px 8px; text-align:center; }
       .star-rec { color:#f59e0b; margin-right:4px; }
     </style>
 
@@ -1093,6 +1098,15 @@
   ];
   var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
   var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44"];
+  function getBuColor(bu, customBUs) {
+    if (customBUs && customBUs[bu]) return customBUs[bu].color;
+    return BU_COLORS[bu] || "#64748b";
+  }
+  function getBuName(bu, customBUs) {
+    if (customBUs && customBUs[bu]) return customBUs[bu].name;
+    var names = { BU1:"Vacacional", BU3:"Tour Operadores", BU4:"Banco de Camas", BU5:"Otros" };
+    return names[bu] || bu;
+  }
   var ALGO_COLORS = { base:"#64748b", holt_winters:"#f59e0b", damped:"#8b5cf6", wma:"#06b6d4", arima_seas:"#ec4899", log_sat:"#10b981", exp_aggr:"#ef4444", ensemble:"#3b82f6" };
   var ALGO_DESC   = { base:"Base lineal", holt_winters:"Holt-Winters", damped:"Amortiguado", wma:"Media Móvil (WMA)", arima_seas:"ARIMA Estacional", log_sat:"Saturación Log.", exp_aggr:"Exponencial Agresivo", ensemble:"Ensemble" };
 
@@ -1105,6 +1119,7 @@
       this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0, taxShield:false };
       this._projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
       this._scenarios = [];
+      this._customBUs = {};
       this._editingScenIdx = -1;
       this._projections = [];
       this._activeProj = { name:"", ttvMult:1.15, color:"#f59e0b" };
@@ -3089,51 +3104,68 @@
       var rows = "";
       results.forEach(function(r) {
         var isRec = r.method === self._recommendedForecastMethod;
-        var isActive = r.method === self._forecastMethod;
+        var isActive = self._comparedMethods.indexOf(r.method) !== -1;
         var barW = maxMape > 0 ? Math.round((r.mape / maxMape) * 120) : 4;
-        var rowClass = isRec ? "recommended" : (isActive ? "active-model" : "");
-        var star = isRec ? '<span class="star-rec">&#9733;</span>' : "";
+        var rowClass = isRec ? "recommended" : "";
+        if (isActive) rowClass = rowClass ? rowClass + " algo-row-active" : "algo-row-active";
+        var star = isRec ? '<span class="star-rec" title="Recomendado">&#9733;</span>' : "";
         var mapeStr = r.mape < 0.1 ? "ref." : r.mape.toFixed(1) + "%";
-        var useBtn = isActive ? '<span style="font-size:10px;color:#107e3e">&#10003; Activo</span>' :
-          '<button class="btn-use-model" data-method="'+r.method+'">Usar</button>';
-        var chkd = self._comparedMethods.indexOf(r.method) !== -1 ? " checked" : "";
-        var chk = '<input type="checkbox" class="compare-chk" data-method="'+r.method+'"'+chkd+' title="Superponer en Curvas CF">';
-        rows += '<tr class="'+rowClass+'"><td>'+star+r.label+'</td><td>'+mapeStr+'</td>'
-          + '<td><span class="model-bar-wrap"><span class="model-bar" style="width:'+barW+'px;background:'+(isRec?"#107e3e":"#005BD3")+'"></span></span></td>'
-          + '<td>'+useBtn+'</td>'
-          + '<td>'+chk+'</td></tr>';
+        var toggleLabel = isActive ? "&#10003; Activo" : "Activar";
+        var toggleCls = "algo-toggle-btn" + (isActive ? " algo-active" : "");
+        rows += '<tr class="'+rowClass+'">'
+          + '<td class="algo-name-cell">'+star+r.label+'</td>'
+          + '<td class="algo-dev-cell"><span class="model-bar-wrap"><span class="model-bar" style="width:'+barW+'px;background:'+(isRec?"#107e3e":"#005BD3")+'"></span></span></td>'
+          + '<td class="algo-mape-cell">'+mapeStr+'</td>'
+          + '<td><button class="'+toggleCls+'" data-method="'+r.method+'">'+toggleLabel+'</button></td>'
+          + '</tr>';
       });
 
       var html = '<table class="model-compare-table">'
-        + '<thead><tr><th>Algoritmo</th><th>Desviación vs Ensemble</th><th>Magnitud</th><th></th><th title="Superponer curva en gráfico CF">Overlay</th></tr></thead>'
+        + '<thead><tr><th>Algoritmo</th><th>Desviación vs Ensemble</th><th>MAPE</th><th>Activo</th></tr></thead>'
         + '<tbody>' + rows + '</tbody></table>';
 
       var chartDiv = self._shadowRoot.getElementById("modelCompareChart");
       chartDiv.innerHTML = html;
 
-      self._shadowRoot.querySelectorAll(".btn-use-model").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-          var m = this.getAttribute("data-method");
-          self._forecastMethod = m;
-          var sel = self._shadowRoot.getElementById("forecastSelect");
-          if (sel) sel.value = m;
-          self._calcForecastMAPE();
-          self._dispatchSacEvent("onChange");
-          self._recalculate();
-        });
-      });
-
       var recLabel = labels[self._recommendedForecastMethod] || self._recommendedForecastMethod;
       self._shadowRoot.getElementById("modelCompareRec").textContent =
         "Recomendación automática: " + recLabel + " presenta menor desviación frente al ensemble.";
 
-      self._shadowRoot.querySelectorAll(".compare-chk").forEach(function(chk) {
-        chk.addEventListener("change", function() {
+      if (self._recommendedForecastMethod && self._comparedMethods.length === 0) {
+        self._comparedMethods = [self._recommendedForecastMethod];
+        self._forecastMethod  = self._recommendedForecastMethod;
+        var selAuto = self._shadowRoot.getElementById("forecastSelect");
+        if (selAuto) selAuto.value = self._forecastMethod;
+        self._calcForecastMAPE();
+        self._renderCashFlowChart();
+        self._runModelComparison();
+        return;
+      }
+
+      self._shadowRoot.querySelectorAll(".algo-toggle-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
           var m = this.getAttribute("data-method");
           var idx = self._comparedMethods.indexOf(m);
-          if (this.checked && idx === -1) { self._comparedMethods.push(m); }
-          else if (!this.checked && idx !== -1) { self._comparedMethods.splice(idx, 1); }
+          if (idx === -1) {
+            self._comparedMethods.push(m);
+            if (self._comparedMethods.length === 1) {
+              self._forecastMethod = m;
+              var sel = self._shadowRoot.getElementById("forecastSelect");
+              if (sel) sel.value = m;
+              self._calcForecastMAPE();
+            }
+          } else {
+            self._comparedMethods.splice(idx, 1);
+            if (self._forecastMethod === m) {
+              self._forecastMethod = self._comparedMethods.length > 0 ? self._comparedMethods[0] : "holt_winters";
+              var sel2 = self._shadowRoot.getElementById("forecastSelect");
+              if (sel2) sel2.value = self._forecastMethod;
+              self._calcForecastMAPE();
+            }
+          }
+          self._runModelComparison();
           self._renderCashFlowChart();
+          self._dispatchSacEvent("onChange");
         });
       });
 
@@ -3181,10 +3213,203 @@
       return parts.join('');
     }
 
+    _parseAndExecuteCommand(q) {
+      var self = this;
+
+      /* ── 1. CREAR PROYECTO ── */
+      var esCrear = q.indexOf("crea") !== -1 || (q.indexOf("nuevo") !== -1 && q.indexOf("proyecto") !== -1) || (q.indexOf("añade") !== -1 && q.indexOf("proyecto") !== -1) || (q.indexOf("agrega") !== -1 && q.indexOf("proyecto") !== -1);
+      if (esCrear && (q.indexOf("proyecto") !== -1 || q.indexOf("inversión") !== -1 || q.indexOf("inversion") !== -1)) {
+        if (self._projects.length >= 8) return "No puedo crear más proyectos &mdash; el límite es 8. Elimina uno primero.";
+        var capexM = q.match(/(\d+(?:[.,]\d+)?)\s*k/);
+        var lifeM  = q.match(/(\d+)\s*m(?:eses?)?/);
+        var capex  = capexM ? Number(capexM[1].replace(",",".")) : 200;
+        var life   = lifeM  ? Number(lifeM[1]) : 36;
+        var nameRaw = q.replace(/^.*(?:proyecto\s+(?:de\s+)?|llamado\s+|para\s+|denominado\s+)/i, "");
+        nameRaw = nameRaw.replace(/\s+(?:de\s+)?\d[\d.,]*\s*k.*$/i, "").replace(/\s+\d+\s*m(?:eses?)?.*$/i, "").trim();
+        if (!nameRaw || nameRaw.length < 2) nameRaw = "Proyecto Joule " + (self._projects.length + 1);
+        var name = nameRaw.charAt(0).toUpperCase() + nameRaw.slice(1);
+        var id = "PRJ_JOULE" + (self._projects.length + 1);
+        var ttvEst = Math.round(capex * 3.5);
+        var buIdM = q.match(/\bbu\s*(\d+)\b/i);
+        var assignedBu = buIdM ? ("BU" + buIdM[1]) : "BU5";
+        var assignedBuName = getBuName(assignedBu, self._customBUs);
+        self._projects.push({
+          id: id, name: name, bu: assignedBu, buName: assignedBuName, buType: "digital",
+          time: "202601", units: 1, maxUnits: 10, unitCost: capex, maxCost: Math.round(capex * 2.5),
+          usefulLife: life, ttvPerUnit: ttvEst, enabled: true, startMonth: 1,
+          disbProfile: "upfront", financingType: "capex"
+        });
+        self._render();
+        return "&#10003; Proyecto <b>\"" + name + "\"</b> creado &mdash; " + capex + " k&#8364;, vida útil " + life + " meses, TTV estimado " + ttvEst + " k&#8364;/unidad. Puedes ajustar sus parámetros con los sliders.";
+      }
+
+      /* ── 2. GUARDAR ESCENARIO ── */
+      var esGuardar = (q.indexOf("guarda") !== -1 || q.indexOf("salva") !== -1 || q.indexOf("crea") !== -1) && q.indexOf("escenario") !== -1;
+      if (esGuardar) {
+        var sNameM = q.match(/(?:como|llamado|nombre\s+es?|titulado)\s+["']?([a-zà-ü0-9\s]+?)["']?\s*$/i);
+        var scenName = sNameM ? sNameM[1].trim() : ("Escenario " + (self._scenarios.length + 1));
+        scenName = scenName.charAt(0).toUpperCase() + scenName.slice(1);
+        self._saveScenario(scenName);
+        return "&#10003; Escenario <b>\"" + scenName + "\"</b> guardado con la configuración actual. Puedes compararlo en la sección Comparativa de Escenarios.";
+      }
+
+      /* ── 3. CAMBIAR WACC / TASA DE DESCUENTO ── */
+      var esWACC = q.indexOf("wacc") !== -1 || q.indexOf("descuento") !== -1 || q.indexOf("tasa de desc") !== -1;
+      var esModif = q.indexOf("cambia") !== -1 || q.indexOf("pon") !== -1 || q.indexOf("ajusta") !== -1 || q.indexOf("sube") !== -1 || q.indexOf("baja") !== -1 || q.indexOf(" a ") !== -1 || q.indexOf("al ") !== -1 || q.indexOf("un ") !== -1;
+      if (esWACC && esModif) {
+        var wM = q.match(/(\d+(?:[.,]\d+)?)\s*%?/);
+        if (wM) {
+          var wval = Number(wM[1].replace(",","."));
+          if (wval > 1) wval = wval / 100;
+          self._props.discountRate = Math.min(0.30, Math.max(0.01, wval));
+          self._recalculate();
+          return "&#10003; WACC actualizado a <b>" + fmt(self._props.discountRate * 100, 1) + "%</b>. VAN y TIR recalculados.";
+        }
+      }
+
+      /* ── 4. CAMBIAR PRESUPUESTO / BUDGET CAP ── */
+      var esBudget = q.indexOf("presupuesto") !== -1 || q.indexOf("budget") !== -1 || q.indexOf("techo") !== -1;
+      if (esBudget && esModif) {
+        var bM = q.match(/(\d+(?:[.,]\d+)?)/);
+        if (bM) {
+          var bval = Number(bM[1].replace(",","."));
+          self._props.budgetCap = bval;
+          self._recalculate();
+          return "&#10003; Techo presupuestario actualizado a <b>" + fmt(bval, 0) + " k&#8364;</b>.";
+        }
+      }
+
+      /* ── 5. CAMBIAR MARGEN NETO ── */
+      var esMargen = q.indexOf("margen") !== -1 || q.indexOf("margin") !== -1;
+      if (esMargen && esModif) {
+        var mM = q.match(/(\d+(?:[.,]\d+)?)\s*%?/);
+        if (mM) {
+          var mval = Number(mM[1].replace(",","."));
+          if (mval > 1) mval = mval / 100;
+          self._props.netMarginRate = Math.min(0.60, Math.max(0.01, mval));
+          self._recalculate();
+          return "&#10003; Margen neto actualizado a <b>" + fmt(self._props.netMarginRate * 100, 1) + "%</b>.";
+        }
+      }
+
+      /* ── 6. CAMBIAR CRECIMIENTO TTV ── */
+      var esCrecim = q.indexOf("crecimiento") !== -1 || (q.indexOf("crece") !== -1 && q.indexOf("ttv") !== -1);
+      if (esCrecim && esModif) {
+        var grM = q.match(/(\d+(?:[.,]\d+)?)\s*%?/);
+        if (grM) {
+          var grval = Number(grM[1].replace(",","."));
+          if (grval > 1) grval = grval / 100;
+          self._props.growthRate = Math.min(0.50, Math.max(0, grval));
+          self._recalculate();
+          return "&#10003; Tasa de crecimiento TTV actualizada a <b>" + fmt(self._props.growthRate * 100, 1) + "% anual</b>.";
+        }
+      }
+
+      /* ── 7. CAMBIAR PAYBACK OBJETIVO ── */
+      var esPaybackObj = q.indexOf("payback") !== -1 && (q.indexOf("objetivo") !== -1 || q.indexOf("meta") !== -1 || q.indexOf("target") !== -1) && esModif;
+      if (esPaybackObj) {
+        var pbM = q.match(/(\d+)\s*m(?:eses?)?/);
+        if (pbM) {
+          var pbval = Number(pbM[1]);
+          self._props.paybackTarget = Math.min(60, Math.max(1, pbval));
+          self._recalculate();
+          return "&#10003; Payback objetivo actualizado a <b>" + pbval + " meses</b>. Los semáforos de proyectos se han recalculado.";
+        }
+      }
+
+      /* ── 8. DESACTIVAR PROYECTO ── */
+      var esDesact = q.indexOf("desactiva") !== -1 || q.indexOf("deshabilita") !== -1 || q.indexOf("excluye") !== -1 || q.indexOf("apaga") !== -1 || q.indexOf("quita") !== -1;
+      if (esDesact && q.indexOf("proyecto") !== -1) {
+        var matchedD = null;
+        self._projects.forEach(function(prj) {
+          if (q.indexOf(prj.name.toLowerCase()) !== -1 || q.indexOf(prj.id.toLowerCase()) !== -1) matchedD = prj;
+        });
+        if (matchedD) {
+          matchedD.enabled = false;
+          self._recalculate();
+          return "&#10003; Proyecto <b>\"" + matchedD.name + "\"</b> desactivado y excluido de los cálculos.";
+        }
+        return "No he encontrado ese proyecto. Los activos son: " + self._projects.filter(function(p){ return p.enabled !== false; }).map(function(p){ return "<b>"+p.name+"</b>"; }).join(", ") + ".";
+      }
+
+      /* ── 9. ACTIVAR PROYECTO ── */
+      var esAct = (q.indexOf("activa") !== -1 || q.indexOf("habilita") !== -1 || q.indexOf("incluye") !== -1) && q.indexOf("proyecto") !== -1;
+      if (esAct) {
+        var matchedA = null;
+        self._projects.forEach(function(prj) {
+          if (q.indexOf(prj.name.toLowerCase()) !== -1 || q.indexOf(prj.id.toLowerCase()) !== -1) matchedA = prj;
+        });
+        if (matchedA) {
+          matchedA.enabled = true;
+          self._recalculate();
+          return "&#10003; Proyecto <b>\"" + matchedA.name + "\"</b> activado e incluido en los cálculos.";
+        }
+        return "No he encontrado ese proyecto. Los desactivados son: " + self._projects.filter(function(p){ return p.enabled === false; }).map(function(p){ return "<b>"+p.name+"</b>"; }).join(", ") + ".";
+      }
+
+      /* ── 10. OPTIMIZAR CARTERA ── */
+      if (q.indexOf("optim") !== -1 && (q.indexOf("cartera") !== -1 || q.indexOf("portfolio") !== -1 || q.indexOf("presupuesto") !== -1 || q.indexOf("budget") !== -1)) {
+        self._autoOptimize();
+        return "&#10003; Optimización ejecutada &mdash; proyectos ajustados al techo de <b>" + fmt(self._props.budgetCap, 0) + " k&#8364;</b> por orden de PI (VAN/CAPEX).";
+      }
+
+      /* ── 11. EJECUTAR MONTE CARLO ── */
+      if ((q.indexOf("monte carlo") !== -1 || q.indexOf("montecarlo") !== -1) && (q.indexOf("ejecuta") !== -1 || q.indexOf("lanza") !== -1 || q.indexOf("corre") !== -1 || q.indexOf("simula") !== -1 || q.indexOf("haz") !== -1)) {
+        var profM2 = q.indexOf("pesimista") !== -1 ? "pesimista" : q.indexOf("optimista") !== -1 ? "optimista" : "base";
+        self._mcProfile = profM2;
+        var runBtn = self._shadowRoot.getElementById("btnMcRun");
+        if (runBtn) runBtn.click();
+        return "&#9889; Monte Carlo lanzado &mdash; perfil <b>" + profM2 + "</b>. Los resultados P10/P50/P90 aparecerán en la sección Monte Carlo.";
+      }
+
+      /* ── 12. ELIMINAR PROYECTO ── */
+      var esElim = q.indexOf("elimina") !== -1 || q.indexOf("borra") !== -1 || q.indexOf("suprime") !== -1 || q.indexOf("eliminar") !== -1;
+      if (esElim && q.indexOf("proyecto") !== -1) {
+        var matchedE = null;
+        var matchedEIdx = -1;
+        self._projects.forEach(function(prj, i) {
+          if (q.indexOf(prj.name.toLowerCase()) !== -1 || q.indexOf(prj.id.toLowerCase()) !== -1) { matchedE = prj; matchedEIdx = i; }
+        });
+        if (matchedE && matchedEIdx !== -1) {
+          self._projects.splice(matchedEIdx, 1);
+          self._render();
+          return "&#10003; Proyecto <b>\"" + matchedE.name + "\"</b> eliminado del portfolio.";
+        }
+        return "No he encontrado ese proyecto para eliminar.";
+      }
+
+      /* ── CREAR NUEVA BU ── */
+      var esCrearBU = (q.indexOf("crea") !== -1 || q.indexOf("añade") !== -1 || q.indexOf("alta") !== -1 || q.indexOf("nueva bu") !== -1 || q.indexOf("nuevo bu") !== -1) && (q.indexOf(" bu") !== -1 || q.indexOf("business unit") !== -1 || q.indexOf("unidad de negocio") !== -1);
+      if (esCrearBU) {
+        var buNameM = q.match(/(?:bu\s+|llamada?\s+|denominada?\s+|nombre\s+)([a-zà-ü0-9\s]+?)(?:\s+(?:con|color)|$)/i);
+        var buName2 = buNameM ? buNameM[1].trim() : ("BU " + (Object.keys(self._customBUs).length + 6));
+        buName2 = buName2.charAt(0).toUpperCase() + buName2.slice(1);
+        var existingNums = Object.keys(BU_COLORS).concat(Object.keys(self._customBUs)).map(function(k){ return parseInt(k.replace(/[^0-9]/g,""),10); }).filter(function(n){ return !isNaN(n); });
+        var nextId = existingNums.length ? (Math.max.apply(null, existingNums) + 1) : 6;
+        var buId = "BU" + nextId;
+        var buPalette = ["#e11d48","#7c3aed","#0369a1","#059669","#b45309","#dc2626","#0891b2","#4f46e5"];
+        var buColor = buPalette[Object.keys(self._customBUs).length % buPalette.length];
+        var colorM = q.match(/color\s+(\w+)/i);
+        if (colorM) {
+          var colorNames = { rojo:"#e11d48", azul:"#0369a1", verde:"#059669", naranja:"#b45309", morado:"#7c3aed", violeta:"#4f46e5", rosa:"#ec4899", cyan:"#0891b2" };
+          buColor = colorNames[colorM[1].toLowerCase()] || buColor;
+        }
+        self._customBUs[buId] = { name: buName2, color: buColor };
+        BU_COLORS[buId] = buColor;
+        return "&#10003; Nueva unidad de negocio: <b>" + buId + " &mdash; " + buName2 + "</b> <span style=\"display:inline-block;width:10px;height:10px;border-radius:50%;background:" + buColor + ";margin-left:4px;vertical-align:middle;\"></span><br>Asígnala al crear proyectos: <i>\"crea un proyecto de [nombre] de 300k&#8364; " + buId + "\"</i>";
+      }
+
+      return null;
+    }
+
     _answerCopilotQuery(prompt) {
       var t = this._totals, p = this._props;
       var q = prompt.toLowerCase();
       var self = this;
+
+      /* ── Comandos de escritura (antes del Q&A) ── */
+      var cmdResp = this._parseAndExecuteCommand(q);
+      if (cmdResp !== null) return cmdResp;
 
       /* ── Identidad y saludos ── */
       if (q.indexOf("llamas") !== -1 || q.indexOf("nombre") !== -1 || q.indexOf("quién eres") !== -1 || q.indexOf("quien eres") !== -1 || q.indexOf("qué eres") !== -1 || q.indexOf("que eres") !== -1) {
@@ -3197,16 +3422,30 @@
         return "De nada &#128522; Si necesitas algo más sobre el portfolio, aquí estoy.";
       }
       if (q.indexOf("ayuda") !== -1 || q.indexOf("qué puedes") !== -1 || q.indexOf("que puedes") !== -1 || q.indexOf("qué sabes") !== -1 || q.indexOf("comandos") !== -1) {
-        return "Puedo responder sobre:<br><br>" +
+        return "<b>Consultas de análisis:</b><br>" +
           "&#9830; <b>TIR / rentabilidad</b> — ranking de proyectos por retorno<br>" +
-          "&#9830; <b>VAN / valor</b> — creón de valor por proyecto<br>" +
+          "&#9830; <b>VAN / valor</b> — creación de valor por proyecto<br>" +
           "&#9830; <b>Payback</b> — proyectos que cumplen el objetivo<br>" +
           "&#9830; <b>Ranking PI &amp; EVA</b> — índice de rentabilidad y valor económico<br>" +
           "&#9830; <b>Resumen ejecutivo</b> — KPIs globales del portfolio<br>" +
           "&#9830; <b>CAPEX / presupuesto</b> — situación vs Budget Cap<br>" +
           "&#9830; <b>Forecast / algoritmo</b> — método activo y MAPE<br>" +
           "&#9830; <b>Monte Carlo</b> — P10/P50/P90 y probabilidad VAN&gt;0<br>" +
-          "&#9830; <b>Gantt / cronograma</b> — vista temporal de proyectos";
+          "&#9830; <b>Gantt / cronograma</b> — vista temporal de proyectos<br><br>" +
+          "<b>Comandos de escritura:</b><br>" +
+          "&#9670; <i>\"crea un proyecto de Tiendas de 400k€ BU3\"</i><br>" +
+          "&#9670; <i>\"guarda este escenario como Plan B\"</i><br>" +
+          "&#9670; <i>\"cambia el WACC a 9%\"</i><br>" +
+          "&#9670; <i>\"cambia el presupuesto a 2000k€\"</i><br>" +
+          "&#9670; <i>\"cambia el margen a 15%\"</i><br>" +
+          "&#9670; <i>\"cambia el crecimiento a 5%\"</i><br>" +
+          "&#9670; <i>\"cambia el payback objetivo a 24 meses\"</i><br>" +
+          "&#9670; <i>\"desactiva el proyecto Motor Reservas\"</i><br>" +
+          "&#9670; <i>\"activa el proyecto Motor Reservas\"</i><br>" +
+          "&#9670; <i>\"optimiza la cartera\"</i><br>" +
+          "&#9670; <i>\"ejecuta Monte Carlo\"</i><br>" +
+          "&#9670; <i>\"elimina el proyecto Motor Reservas\"</i><br>" +
+          "&#9670; <i>\"crea una nueva BU llamada MICE color azul\"</i>";
       }
 
       if (q.indexOf("tir") !== -1 || q.indexOf("rentabilidad") !== -1 || (q.indexOf("mejor") !== -1 && q.indexOf("proyecto") !== -1)) {

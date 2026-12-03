@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.1.1",
+  "version": "3.2.1",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.1.1 — Fix CF chart: labels de fin de curva visibles (padR ampliado), marcadores de payback reemplazados por triángulos ▼ compactos, pills solapadas separadas verticalmente.",
+  "description": "v3.2.1 — Estudio Comparativo rediseñado: botón único Activar por algoritmo reemplaza las columnas separadas Usar+Overlay. Joule write commands (13 comandos). BUs dinámicas extensibles.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
@@ -183,7 +183,7 @@
       ]
     },
     "askAiCopilot": {
-      "description": "Abre el panel VECI AI Copilot y ejecuta una consulta en lenguaje natural",
+      "description": "Abre el panel Joule y ejecuta una consulta o comando en lenguaje natural. Admite consultas de análisis (TIR, VAN, Payback, Monte Carlo…) y comandos de escritura (crear proyecto/escenario/BU, cambiar WACC/presupuesto/margen, activar/desactivar/eliminar proyectos, optimizar cartera).",
       "parameters": [
         { "name": "promptText", "type": "string" }
       ]
