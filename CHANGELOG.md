@@ -5,6 +5,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.8.2] — Diciembre 2026
+
+### Corregido
+- **Estudio Comparativo auto-ejecuta**: la tabla de algoritmos ya no requiere pulsar el botón — se genera automáticamente en cada render del widget.
+- **Descriptor JSON alineado a v2.8.2**: la versión del `capex-simulator.json` coincide ahora con la del JS, evitando que SAC muestre "2.8.0 reemplazará a 2.8.0" al instalar.
+
+---
+
 ## [2.8.1] — Diciembre 2026
 
 ### Mejorado
@@ -263,6 +271,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+[2.8.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.0...v2.8.1
+[2.8.2]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.1...v2.8.2
 [2.8.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.2...v2.8.0
 [2.7.2]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.1...v2.7.2
