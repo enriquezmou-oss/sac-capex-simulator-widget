@@ -1,8 +1,27 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v2.8.2**
+**SAP Analytics Cloud Custom Widget — v2.9.0**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
+
+---
+
+## Novedades v2.9.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Overlay multi-algoritmo en CF** | Checkboxes en Estudio Comparativo permiten superponer curvas de cualquier algoritmo sobre las Curvas de Caja para comparación visual directa. |
+| **BUG FIX — VAN por proyecto** | `prj._van` no se asignaba en `_recalculate()`, dejando `getProjectVAN()` y el Copilot con valores 0. Corregido. |
+| **BUG FIX — Tornado WACC correcto** | El Tornado Chart usaba el WACC base fijo en vez del WACC perturbado (pHigh/pLow). Las barras de sensibilidad ahora reflejan la variación real del WACC. |
+| **BUG FIX — Renting IT sin doble CAPEX** | `_buildCfs()` siempre sumaba `-capex` en Y0 incluso en modo leasing. Con `financingType === "leasing"` el flujo inicial ahora es 0. |
+| **BUG FIX — Proyectos desactivados excluidos** | 8 funciones (`_recalculate`, `_renderChart`, `_renderCashFlowChart`, `_renderPortfolioMatrix`, `_renderPLBridge`, `_autoOptimize`, `_generateBrief`, `getTotalCapex`) ignoraban el toggle Go/No-Go. |
+| **BUG FIX — Usar en Estudio Comparativo** | El botón "Usar" sincroniza el selector `forecastSelect`, recalcula el MAPE y dispara el evento `onChange` antes de redibujar. |
+| **BUG FIX — MAPE en cada recalculo** | `_recalculate()` ahora llama a `_calcForecastMAPE()` en cada ciclo, garantizando que el badge MAPE esté siempre actualizado. |
+| **BUG FIX — Altura dinámica CAPEX chart** | La altura del gráfico de barras CAPEX se calcula a partir del número real de proyectos activos en lugar del valor fijo 172px. |
+| **BUG FIX — CAPEX >100% en Joule** | El progress bar de presupuesto en el Copilot mostraba "100%" aunque el CAPEX excediera el techo. `Math.min(100,...)` eliminado. |
+| **BUG FIX — forecastMethod SAC Builder** | `onCustomWidgetAfterUpdate` procesa ahora el parámetro `forecastMethod` enviado desde SAC Builder. |
+| **BUG FIX — CHANGELOG links** | Eliminado el enlace duplicado `[2.8.1]` al final del CHANGELOG. |
+| **JSON — `getRecommendedForecastMethod`** | Añadido al descriptor SAC `capex-simulator.json` para disponibilidad en SAC Application Builder. |
 
 ---
 
@@ -163,6 +182,7 @@ var mixDig  = CapexSimulator_1.getPortfolioMixDigital();           // → % inve
 var method  = CapexSimulator_1.getForecastMethod();                // → "holt_winters"
 CapexSimulator_1.setForecastMethod("ensemble");                    // cambia algoritmo
 var mape    = CapexSimulator_1.getForecastMAPE();                  // → MAPE % vs base
+var recM    = CapexSimulator_1.getRecommendedForecastMethod();     // → "damped" (tras Estudio Comparativo)
 CapexSimulator_1.setBudgetCap(2000);                               // actualiza techo k€
 CapexSimulator_1.runAutoOptimize();                                // optimiza al budget cap
 CapexSimulator_1.setTheme("veci");                                 // "light" | "dark" | "veci"

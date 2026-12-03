@@ -5,6 +5,26 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.9.0] — Diciembre 2026
+
+### Añadido
+- **Overlay multi-algoritmo en Curvas CF**: el Estudio Comparativo de Modelos incluye ahora una columna de checkboxes "Overlay". Marcar uno o varios algoritmos superpone su curva de portfolio acumulado sobre las Curvas de Caja, con colores distintos y etiqueta al final, permitiendo comparación visual directa entre métodos sin cambiar el algoritmo activo.
+- **Constantes `ALGO_COLORS` y `ALGO_DESC`**: paleta de 8 colores y descripciones cortas para los algoritmos de forecasting, usadas en el overlay y disponibles internamente.
+
+### Corregido
+- **Bug 1 — VAN por proyecto**: `prj._van` no se asignaba en `_recalculate()`, dejando `getProjectVAN()` y el Copilot Joule siempre en 0 para rankings VAN y tablas PI/EVA. Corregido añadiendo `prj._van = van`.
+- **Bug 2 — Tornado Chart usaba WACC incorrecto**: las llamadas a `calcNPV` en `_renderTornado()` pasaban el `dr` global en lugar de `pHigh.discountRate` / `pLow.discountRate`. Las barras de sensibilidad del WACC ahora reflejan la variación real.
+- **Bug 3 — Renting IT sumaba doble desembolso**: `_buildCfs()` siempre incluía `-capex` en el flujo año 0, aunque el proyecto estuviera en modo Leasing (donde el desembolso ya se recoge mes a mes). Con `financingType === "leasing"`, el flujo inicial es ahora 0.
+- **Bug 4 — Proyectos desactivados incluidos en 8 funciones**: `_recalculate()` wPayback, `_renderChart()`, `_renderCashFlowChart()`, `_renderPortfolioMatrix()`, `_renderPLBridge()`, `_autoOptimize()`, `_generateBrief()` y `getTotalCapex()` ignoraban el toggle Go/No-Go. Añadida la guarda `enabled !== false` en todos.
+- **Bug 5 — Botón "Usar" en Estudio Comparativo incompleto**: el handler solo llamaba a `_render()` sin sincronizar el selector `forecastSelect`, sin recalcular el MAPE ni sin disparar el evento `onChange`. Ahora hace todo ello antes de llamar a `_recalculate()`.
+- **Bug 6 — MAPE no se recalculaba en cada ciclo**: `_recalculate()` llamaba a `_runModelComparison()` pero no a `_calcForecastMAPE()`. Añadida la llamada antes de `_runModelComparison()`.
+- **Bug 7 — Altura del gráfico CAPEX hardcoded**: `H=172` era un valor fijo que dejaba espacio sobrante con pocos proyectos y recortaba con más de 4. Ahora `H = topPad + projects.length * rowH + 20`.
+- **Bug 8 — CAPEX >100% truncado en Joule**: la consulta de presupuesto en `_answerCopilotQuery()` usaba `Math.min(100, ...)` para el porcentaje, mostrando "100%" aunque el CAPEX excediera el cap. Eliminado el tope para que muestre el porcentaje real (p. ej. "125%").
+- **Bug 9 — `forecastMethod` ignorado en SAC Builder**: `onCustomWidgetAfterUpdate` no procesaba la propiedad `forecastMethod` enviada desde las propiedades del widget SAC. Añadido el bloque correspondiente. El descriptor `capex-simulator.json` incluye ahora el método `getRecommendedForecastMethod` que faltaba en v2.8.x.
+- **Bug 10 — Enlace `[2.8.1]` duplicado en CHANGELOG**: el enlace al diff de v2.8.1 aparecía dos veces al final del fichero. Eliminada la copia duplicada.
+
+---
+
 ## [2.8.2] — Diciembre 2026
 
 ### Corregido
@@ -271,7 +291,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-[2.8.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.0...v2.8.1
+[2.9.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.2...v2.9.0
 [2.8.2]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.1...v2.8.2
 [2.8.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.2...v2.8.0

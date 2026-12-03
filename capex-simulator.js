@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.8.2";
+  var VERSION = "2.9.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -1080,6 +1080,8 @@
   ];
   var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
   var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44"];
+  var ALGO_COLORS = { base:"#64748b", holt_winters:"#f59e0b", damped:"#8b5cf6", wma:"#06b6d4", arima_seas:"#ec4899", log_sat:"#10b981", exp_aggr:"#ef4444", ensemble:"#3b82f6" };
+  var ALGO_DESC   = { base:"Base lineal", holt_winters:"Holt-Winters", damped:"Amortiguado", wma:"Media Móvil (WMA)", arima_seas:"ARIMA Estacional", log_sat:"Saturación Log.", exp_aggr:"Exponencial Agresivo", ensemble:"Ensemble" };
 
   /* ── Web Component ───────────────────────────────────────────────────────── */
   class VeciCapexSimulatorV2 extends HTMLElement {
@@ -1106,6 +1108,7 @@
       this._taxShieldRate = 0.25;
       this._recommendedForecastMethod = "";
       this._modelCompareResults = [];
+      this._comparedMethods = [];
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("helpContent").innerHTML = HELP_CONTENT;
       this._shadowRoot.getElementById("changelogContent").innerHTML = CHANGELOG_CONTENT;
@@ -1129,6 +1132,7 @@
           if (btn) btn.classList.toggle("active", v===c.rampUpMonths);
         });
       }
+      if (c.forecastMethod !== undefined) { this._forecastMethod = c.forecastMethod; }
       this._recalculate();
     }
 
@@ -1717,7 +1721,8 @@
       var monthly = this._buildMonthlyCfs(prj, params);
       var capex = prj.units * prj.unitCost;
       var years = Math.round(prj.usefulLife / 12);
-      var annual = [-capex];
+      var initialOutflow = (prj.financingType === "leasing") ? 0 : -capex;
+      var annual = [initialOutflow];
       for (var y = 0; y < years; y++) {
         var sum = 0;
         for (var mo = 1; mo <= 12; mo++) {
@@ -1870,7 +1875,7 @@
         var van = capex > 0 ? calcNPV(cfs, dr) : 0;
         var tir = (capex > 0 && year1CF > 0) ? calcIRR(cfs) : NaN;
         var opexAnn = capex * self._props.opexRate;
-        prj._tir = tir; prj._payback = payback;
+        prj._tir = tir; prj._payback = payback; prj._van = van;
 
         totalCapex += capex; totalAmort += amort; totalTtv += ttv; totalVan += van; totalOpex += opexAnn;
         if (prj.buType === "physical") physicalCapex += capex; else digitalCapex += capex;
@@ -1912,6 +1917,7 @@
       var nm = nmGross - totalOpex;
       var wPayback = 0, wPaybackDen = 0;
       this._projects.forEach(function(prj) {
+        if (prj.enabled === false) return;
         var capex = prj.units * prj.unitCost;
         if (capex > 0) { var pb = self._calcPaybackMonths(prj); if (pb > 0) { wPayback += pb * capex; wPaybackDen += capex; } }
       });
@@ -1965,6 +1971,7 @@
       this._renderRanking();
       this._renderTornado();
       this._renderGantt();
+      this._calcForecastMAPE();
       this._runModelComparison();
       if (savedCount > 0) { this._shadowRoot.getElementById("scenarioPanel").style.display=""; this._renderScenarioComparison(); }
       else { this._shadowRoot.getElementById("scenarioPanel").style.display="none"; }
@@ -2038,8 +2045,8 @@
         var vanHigh = 0, vanLow = 0;
         self._projects.forEach(function(prj){
           if (prj.enabled === false) return;
-          vanHigh += calcNPV(self._buildCfs(prj, pHigh), dr);
-          vanLow  += calcNPV(self._buildCfs(prj, pLow),  dr);
+          vanHigh += calcNPV(self._buildCfs(prj, pHigh), pHigh.discountRate);
+          vanLow  += calcNPV(self._buildCfs(prj, pLow),  pLow.discountRate);
         });
         return { label: par.label, low: vanLow, high: vanHigh, spread: Math.abs(vanHigh - vanLow) };
       });
@@ -2247,11 +2254,12 @@
     _renderChart() {
       var self = this;
       var svg = this._shadowRoot.getElementById("capexChart");
-      var W=700,H=172,labelW=188,rightPad=82,barArea=W-labelW-rightPad;
+      var W=700,labelW=188,rightPad=82,barArea=W-labelW-rightPad;
       var barH=20,rowH=40,topPad=5;
+      var H = topPad + this._projects.length * rowH + 20;
       var hasA = !!this._scenarios.filter(function(s){ return s.active !== false; })[0];
       var firstActiveScen = this._scenarios.filter(function(s){ return s.active !== false; })[0];
-      var capB = this._projects.map(function(p){ return p.units*p.unitCost; });
+      var capB = this._projects.map(function(p){ return p.enabled !== false ? p.units*p.unitCost : 0; });
       var capA = hasA ? firstActiveScen.projects.map(function(p){ return p.units*p.unitCost; }) : [];
       var maxVal = Math.max.apply(null, capB.concat(capA).concat([100]));
       var totalCapex = capB.reduce(function(a,v){ return a+v; }, 0);
@@ -2332,10 +2340,11 @@
       if (!svg) return;
       var W=700,H=185,padL=62,padR=18,padT=14,padB=32;
       var cW=W-padL-padR, cH=H-padT-padB;
-      var maxMonthsFull = Math.max.apply(null, this._projects.map(function(p){ return p.usefulLife; }).concat([12]));
+      var maxMonthsFull = Math.max.apply(null, this._projects.filter(function(p){ return p.enabled !== false; }).map(function(p){ return p.usefulLife; }).concat([12]));
       var maxMonths = Math.min(maxMonthsFull, this._cfRange || 60);
 
       var projectCurves = this._projects.map(function(prj){
+        if (prj.enabled === false) return null;
         var capex = prj.units * prj.unitCost;
         if (capex === 0) return null;
         var monthly = self._buildMonthlyCfs(prj);
@@ -2530,6 +2539,33 @@
         out.push('<text x="'+(Number(endX)+5)+'" y="'+(Number(endY)+4)+'" font-size="9" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+(lastV>=0?"+":"")+fmt(lastV,0)+'</text>');
       });
 
+      /* Multi-algorithm overlay curves (from Estudio Comparativo checkboxes) */
+      self._comparedMethods.forEach(function(method) {
+        if (method === self._forecastMethod) return;
+        var color = ALGO_COLORS[method] || "#888";
+        var label = ALGO_DESC[method] || method;
+        var savedMethod = self._forecastMethod;
+        self._forecastMethod = method;
+        var ovPts = [];
+        for (var oi = 0; oi <= maxMonths; oi++) ovPts.push(0);
+        self._projects.forEach(function(prj) {
+          if (prj.enabled === false) return;
+          var capex = prj.units * prj.unitCost;
+          if (capex === 0) return;
+          var monthly = self._buildMonthlyCfs(prj);
+          var cum = monthly[0];
+          ovPts[0] += cum;
+          for (var omi = 1; omi <= maxMonths; omi++) {
+            cum += (omi < monthly.length ? monthly[omi] : 0);
+            ovPts[omi] += cum;
+          }
+        });
+        self._forecastMethod = savedMethod;
+        out.push('<path d="'+smoothBezier(toPts(ovPts))+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-dasharray="8,4" opacity="0.75" stroke-linecap="round"/>');
+        var ovEndX = xP(ovPts.length-1).toFixed(2), ovEndY = yP(ovPts[ovPts.length-1]).toFixed(2);
+        out.push('<text x="'+(Number(ovEndX)+5)+'" y="'+(Number(ovEndY)-4)+'" font-size="8.5" fill="'+color+'" font-weight="700" font-family="\'72\',sans-serif">'+label+'</text>');
+      });
+
       /* Tooltip SVG layer (always on top) */
       out.push('<line id="cfHairline" x1="100" y1="'+padT+'" x2="100" y2="'+(padT+cH)+'" stroke="#b0c4d4" stroke-width="1" stroke-dasharray="3,2" visibility="hidden" pointer-events="none"/>');
       var tipRowH = 13, tipPadT = 18, tipW = 160, tipH2 = tipPadT + projectCurves.length * tipRowH + 4;
@@ -2590,6 +2626,7 @@
       var dr = this._props.discountRate;
 
       var pts = this._projects.map(function(prj){
+        if (prj.enabled === false) return null;
         var capex=prj.units*prj.unitCost; if(capex===0) return null;
         var cfs=self._buildCfs(prj);
         var van=calcNPV(cfs,dr), tir=(cfs.length>1&&cfs[1]>0)?calcIRR(cfs):NaN;
@@ -2689,6 +2726,7 @@
 
       var buGroups = {};
       this._projects.forEach(function(prj){
+        if (prj.enabled === false) return;
         if (!buGroups[prj.bu]) buGroups[prj.bu] = { bu:prj.bu, name:prj.buName, net:0 };
         var capex=prj.units*prj.unitCost;
         var amortAnn=prj.usefulLife>0?(capex/prj.usefulLife)*12:0;
@@ -2814,6 +2852,7 @@
 
       var approved = 0, total = 0;
       this._projects.forEach(function(prj) {
+        if (prj.enabled === false) return;
         var capex=prj.units*prj.unitCost; if(capex===0) return; total++;
         var cfs=self._buildCfs(prj), year1CF=cfs.length>1?cfs[1]:0, monthlyMgn=year1CF/12;
         var payback=monthlyMgn>0?capex/monthlyMgn:0, tir=calcIRR(cfs);
@@ -2878,13 +2917,16 @@
         var mapeStr = r.mape < 0.1 ? "ref." : r.mape.toFixed(1) + "%";
         var useBtn = isActive ? '<span style="font-size:10px;color:#107e3e">&#10003; Activo</span>' :
           '<button class="btn-use-model" data-method="'+r.method+'">Usar</button>';
+        var chkd = self._comparedMethods.indexOf(r.method) !== -1 ? " checked" : "";
+        var chk = '<input type="checkbox" class="compare-chk" data-method="'+r.method+'"'+chkd+' title="Superponer en Curvas CF">';
         rows += '<tr class="'+rowClass+'"><td>'+star+r.label+'</td><td>'+mapeStr+'</td>'
           + '<td><span class="model-bar-wrap"><span class="model-bar" style="width:'+barW+'px;background:'+(isRec?"#107e3e":"#005BD3")+'"></span></span></td>'
-          + '<td>'+useBtn+'</td></tr>';
+          + '<td>'+useBtn+'</td>'
+          + '<td>'+chk+'</td></tr>';
       });
 
       var html = '<table class="model-compare-table">'
-        + '<thead><tr><th>Algoritmo</th><th>Desviación vs Ensemble</th><th>Magnitud</th><th></th></tr></thead>'
+        + '<thead><tr><th>Algoritmo</th><th>Desviación vs Ensemble</th><th>Magnitud</th><th></th><th title="Superponer curva en gráfico CF">Overlay</th></tr></thead>'
         + '<tbody>' + rows + '</tbody></table>';
 
       var chartDiv = self._shadowRoot.getElementById("modelCompareChart");
@@ -2894,14 +2936,27 @@
         btn.addEventListener("click", function() {
           var m = this.getAttribute("data-method");
           self._forecastMethod = m;
-          self._render();
-          self._runModelComparison();
+          var sel = self._shadowRoot.getElementById("forecastSelect");
+          if (sel) sel.value = m;
+          self._calcForecastMAPE();
+          self._dispatchSacEvent("onChange");
+          self._recalculate();
         });
       });
 
       var recLabel = labels[self._recommendedForecastMethod] || self._recommendedForecastMethod;
       self._shadowRoot.getElementById("modelCompareRec").textContent =
         "Recomendación automática: " + recLabel + " presenta menor desviación frente al ensemble.";
+
+      self._shadowRoot.querySelectorAll(".compare-chk").forEach(function(chk) {
+        chk.addEventListener("change", function() {
+          var m = this.getAttribute("data-method");
+          var idx = self._comparedMethods.indexOf(m);
+          if (this.checked && idx === -1) { self._comparedMethods.push(m); }
+          else if (!this.checked && idx !== -1) { self._comparedMethods.splice(idx, 1); }
+          self._renderCashFlowChart();
+        });
+      });
 
       self._shadowRoot.getElementById("modelCompareResult").style.display = "block";
     }
@@ -3061,7 +3116,7 @@
       }
 
       if (q.indexOf("capex") !== -1 || q.indexOf("presupuesto") !== -1 || q.indexOf("budget") !== -1) {
-        var pct = p.budgetCap > 0 ? Math.min(100, t.totalCapex / p.budgetCap * 100) : 0;
+        var pct = p.budgetCap > 0 ? (t.totalCapex / p.budgetCap * 100) : 0;
         var barColor = pct > 100 ? "#bb0000" : pct > 85 ? "#ffa726" : "#107e3e";
         var progressSvg = '<svg viewBox="0 0 240 32" width="240" height="32" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:6px;">'
           + '<rect x="0" y="10" width="200" height="12" rx="6" fill="#e2e8f0"/>'
@@ -3293,12 +3348,13 @@
     /* ── Auto-optimize to Budget Cap ── */
     _autoOptimize() {
       var cap = this._props.budgetCap || 1500;
-      var totalCapex = this._projects.reduce(function(s,p){ return s + p.units * p.unitCost; }, 0);
+      var totalCapex = this._projects.reduce(function(s,p){ return p.enabled !== false ? s + p.units * p.unitCost : s; }, 0);
       if (totalCapex <= cap) return;
       var maxIter = 200;
       while (totalCapex > cap && maxIter-- > 0) {
         var worst = null, worstRatio = Infinity;
         this._projects.forEach(function(prj) {
+          if (prj.enabled === false) return;
           if (prj.units <= 0) return;
           var capex = prj.units * prj.unitCost;
           var cfs = this._buildCfs(prj);
@@ -3485,7 +3541,7 @@
     getLastChangedProjectId() { return this._lastChangedProjectId; }
     getProjectUnits(id)      { var p=this._projects.find(function(x){return x.id===id;}); return p?p.units:0; }
     getProjectUnitCost(id)   { var p=this._projects.find(function(x){return x.id===id;}); return p?p.unitCost:0; }
-    getTotalCapex()          { return this._projects.reduce(function(a,p){return a+p.units*p.unitCost;},0); }
+    getTotalCapex()          { return this._projects.reduce(function(a,p){ return p.enabled !== false ? a+p.units*p.unitCost : a; },0); }
     getProjectVAN(id) {
       var p=this._projects.find(function(x){return x.id===id;}); if(!p||p.units*p.unitCost===0) return 0;
       return calcNPV(this._buildCfs(p), this._props.discountRate);
