@@ -5,6 +5,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.2.0] — Diciembre 2026
+
+### Añadido — Joule con capacidad de escritura + BUs dinámicas
+
+- **Joule write commands**: el asistente IA puede ahora modificar el widget en tiempo real mediante lenguaje natural. 13 comandos disponibles: crear proyecto, guardar escenario, cambiar WACC, cambiar presupuesto, cambiar margen, cambiar crecimiento, cambiar payback objetivo, desactivar proyecto, activar proyecto, optimizar cartera, ejecutar Monte Carlo, eliminar proyecto, crear BU.
+- **Crear proyecto desde Joule**: *"crea un proyecto de Tiendas de 400k€ BU3"* — detecta nombre, importe y BU del prompt; añade el proyecto a la lista, recalcula y rerenderiza al instante.
+- **Guardar escenario desde Joule**: *"guarda este escenario como Plan B"* — guarda el estado actual con nombre extraído del prompt.
+- **Cambiar parámetros desde Joule**: WACC, presupuesto, margen neto, crecimiento y payback objetivo editables con una sola frase.
+- **Gestión de proyectos desde Joule**: activar, desactivar y eliminar proyectos por nombre.
+- **Optimización y Monte Carlo desde Joule**: *"optimiza la cartera"* y *"ejecuta Monte Carlo"* accesibles sin tocar la UI.
+- **Crear nueva BU desde Joule**: *"crea una nueva BU llamada MICE color azul"* — asigna ID automático (BUn), color de paleta o por nombre en español, y actualiza `BU_COLORS` y `_customBUs` dinámicamente para que la BU esté disponible en nuevos proyectos.
+- **Ayuda completa actualizada**: el comando *"ayuda"* / *"qué puedes hacer"* lista ahora todos los comandos de análisis y de escritura con ejemplos de uso.
+- **Helpers `getBuColor` / `getBuName`**: funciones ES5 que consultan primero `_customBUs` (BUs creadas en runtime) y luego `BU_COLORS` (hardcoded), permitiendo extensibilidad sin modificar el código fuente.
+
+---
+
 ## [3.1.1] — Diciembre 2026
 
 ### Corregido
