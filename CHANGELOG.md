@@ -5,6 +5,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.1.0] — Diciembre 2026
+
+### Añadido
+- **Edición de escenarios**: botón ✏ en cada escenario guardado que carga sus parámetros y proyectos en la simulación actual. El botón "Guardar" cambia a "✔ Actualizar" y sobrescribe el escenario. Banner informativo azul mientras se edita; se oculta al guardar.
+- **Comparativa CF multi-escenario**: el gráfico de Curvas de CF superpone ahora TODOS los escenarios activos (no solo el primero), cada uno con su color propio, línea punteada, dot final y etiqueta. La leyenda se actualiza dinámicamente con toggle 👁.
+- **Gráfica comparativa de KPIs**: nueva sección "Comparativa visual de KPIs" bajo la tabla de escenarios con barras agrupadas (gradiente + brillo inlay) para CAPEX Total, VAN Total, Payback Medio y TIR Media de cada escenario activo vs. la simulación actual. Se actualiza al activar/desactivar escenarios.
+
+---
+
 ## [3.0.0] — Diciembre 2026
 
 ### Añadido / Mejorado — Rediseño visual de todas las gráficas SVG
@@ -324,6 +333,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+[3.1.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.9.0...v3.0.0
 [2.9.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.2...v2.9.0
 [2.8.2]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.1...v2.8.2

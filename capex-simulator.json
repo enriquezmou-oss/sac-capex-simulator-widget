@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.0.0 — Rediseño visual completo de todas las gráficas SVG: gradientes ricos, brillo inlay, sombras, glow en curvas CF, bandas de zona, burbujas radiales y cuadrantes de color en matriz de portfolio. Incluye los 10 bugfixes de v2.9.0 y overlay multi-algoritmo en Curvas CF.",
+  "description": "v3.1.0 — Edición de escenarios guardados (botón ✏), comparativa CF multi-escenario con overlay de todos los escenarios activos y gráfica comparativa de KPIs (CAPEX, VAN, Payback, TIR) seleccionable mediante toggle 👁.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",

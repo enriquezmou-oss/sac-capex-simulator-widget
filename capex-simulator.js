@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.0.0";
+  var VERSION = "3.1.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -182,6 +182,9 @@
       .btn-slot { min-width:28px; height:28px; border-radius:5px; font-size:11px; font-weight:700; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#e0eeff; cursor:pointer; transition:all 0.15s; padding:0 9px; }
       .btn-slot:hover { background:rgba(255,255,255,0.22); }
       .scen-del-btn { background:none; border:none; color:#bb0000; font-size:12px; cursor:pointer; padding:0 2px; vertical-align:middle; line-height:1; }
+      .scen-edit-btn { background:none; border:none; cursor:pointer; font-size:11px; color:#64748b; padding:0 3px; opacity:0.7; transition:opacity 0.15s; vertical-align:middle; }
+      .scen-edit-btn:hover { opacity:1; color:#005BD3; }
+      .scen-edit-banner { display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:6px 10px; font-size:11px; color:#1e40af; margin-bottom:8px; }
 
       /* Fin params bar */
       .fin-params-bar { display:flex; gap:11px; align-items:flex-start; flex-wrap:wrap; background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:8px 14px; margin-bottom:10px; font-size:12px; }
@@ -669,6 +672,7 @@
       <div class="header-right">
         <span class="scen-label">ESCENARIOS</span>
         <div class="scen-grp">
+          <div id="scenEditBanner" class="scen-edit-banner"></div>
           <input type="text" id="scenNameInput" class="scen-name-input" placeholder="Nombre..." maxlength="22"/>
           <input type="text" id="scenCommentInput" class="scenario-comment-input" placeholder="Nota opcional..." maxlength="60"/>
           <button class="btn-slot" id="btnSaveScen" title="Guardar escenario actual">📌 Guardar</button>
@@ -958,6 +962,10 @@
     <div class="scenario-panel" id="scenarioPanel" style="display:none;">
       <div class="scenario-header" id="scenarioHeader">Comparativa de Escenarios</div>
       <div id="scenarioTableContainer"></div>
+      <div id="scenKpiChartSection" style="display:none;margin-top:16px;">
+        <div style="margin-bottom:8px;"><span style="font-weight:600;font-size:12px;color:#3d4f61;">Comparativa visual de KPIs</span><span style="font-size:10.5px;color:#94a3b8;margin-left:8px;">Activa/desactiva escenarios con \u{1F441} para actualizar</span></div>
+        <svg id="scenKpiChart" class="svg-chart" viewBox="0 0 700 200" style="width:100%;height:auto;"></svg>
+      </div>
     </div>
 
     <!-- Sensitivity heatmap -->
@@ -1097,6 +1105,7 @@
       this._props = { budgetCap:1500, netMarginRate:0.12, discountRate:0.08, paybackTarget:18, growthRate:0, riskFactor:0, opexRate:0, rampUpMonths:0, taxShield:false };
       this._projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
       this._scenarios = [];
+      this._editingScenIdx = -1;
       this._projections = [];
       this._activeProj = { name:"", ttvMult:1.15, color:"#f59e0b" };
       this._prevKpis = {};
@@ -2443,20 +2452,23 @@
         return { prj: prj, pts: pts, capex: capex, paybackM: paybackM };
       }).filter(Boolean);
 
-      var scenACurves = [];
-      if (this._scenarios[0]) {
-        var scA = this._scenarios[0];
-        scA.projects.forEach(function(sprj) {
+      var scenOverlayCurves = [];
+      self._scenarios.forEach(function(scen) {
+        if (scen.active === false) return;
+        var sCurves = [];
+        scen.projects.forEach(function(sprj) {
+          if (sprj.enabled === false) return;
           var capex = sprj.units * sprj.unitCost;
           if (capex === 0) return;
-          var smonthly = self._buildMonthlyCfs(sprj, scA.params);
+          var smonthly = self._buildMonthlyCfs(sprj, scen.params);
           var spts = [smonthly[0]];
           for (var m = 1; m <= maxMonths; m++) {
             spts.push(spts[spts.length-1] + (m < smonthly.length ? smonthly[m] : 0));
           }
-          scenACurves.push({ prj: sprj, pts: spts });
+          sCurves.push({ prj: sprj, pts: spts });
         });
-      }
+        scenOverlayCurves.push({ name: scen.name, color: scen.color, curves: sCurves });
+      });
 
       if (projectCurves.length === 0) {
         svg.innerHTML = '<text x="350" y="92" text-anchor="middle" font-size="13" fill="#8899aa">Sin datos — ajusta los sliders a valores > 0</text>';
@@ -2465,7 +2477,7 @@
 
       var allVals = [];
       projectCurves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); });
-      scenACurves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); });
+      scenOverlayCurves.forEach(function(scen){ scen.curves.forEach(function(d){ d.pts.forEach(function(v){ allVals.push(v); }); }); });
       /* Include projection extremes in Y range */
       this._projections.forEach(function(proj){
         projectCurves.forEach(function(d){
@@ -2542,10 +2554,19 @@
       }
       out.push('<text x="'+(padL+cW/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="9.5" fill="'+self._tc("#6b7c8d","#94a3b8")+'" font-family="\'72\',sans-serif">Meses desde la inversión inicial</text>');
 
-      /* Scenario A — dashed Bézier */
-      scenACurves.forEach(function(d){
-        var color=BU_COLORS[d.prj.bu]||"#555";
-        out.push('<path d="'+smoothBezier(toPts(d.pts))+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.45"/>');
+      /* Scenario overlays — dashed Bézier for each active scenario */
+      scenOverlayCurves.forEach(function(scen){
+        scen.curves.forEach(function(d){
+          out.push('<path d="'+smoothBezier(toPts(d.pts))+'" fill="none" stroke="'+scen.color+'" stroke-width="1.6" stroke-dasharray="6,4" opacity="0.55" stroke-linecap="round"/>');
+        });
+        if (scen.curves.length > 0) {
+          var lastCurve = scen.curves[scen.curves.length-1];
+          var lastPt = lastCurve.pts[lastCurve.pts.length-1];
+          var lx = xP(lastCurve.pts.length-1).toFixed(1);
+          var ly = yP(lastPt).toFixed(1);
+          out.push('<circle cx="'+lx+'" cy="'+ly+'" r="3.5" fill="'+scen.color+'" stroke="white" stroke-width="1.5"/>');
+          out.push('<text x="'+(Number(lx)+6)+'" y="'+(Number(ly)+4)+'" font-size="8.5" fill="'+scen.color+'" font-weight="600" font-family="\'72\',sans-serif">'+scen.name.substring(0,12)+'</text>');
+        }
       });
 
       /* Confidence bands — smooth closed Bézier (with IDs for interactive legend) */
@@ -2695,7 +2716,11 @@
             +d.prj.name+'<span style="color:#8899aa;font-size:9.5px;margin-left:4px;">'+pbStr+'</span>'
             +'</div>';
         }).join("");
-        if (scenACurves.length) legendHtml += '<div class="legend-item"><div class="legend-dash"></div>'+(self._scenarios[0]?self._scenarios[0].name:"Escenario ref.")+'</div>';
+        if (scenOverlayCurves.length) {
+          scenOverlayCurves.forEach(function(scen){
+            legendHtml += '<div class="legend-item"><div class="legend-dash" style="border-color:'+scen.color+';border-top:2px dashed '+scen.color+';height:0;width:16px;margin-top:8px;"></div><span style="color:'+scen.color+';">'+scen.name+'</span></div>';
+          });
+        }
         legendHtml += '<div class="legend-item"><div class="legend-swatch" style="background:#cdd9e5;border:none;height:8px;border-radius:3px;opacity:0.6;"></div>Banda confianza ±10%</div>';
         self._projections.forEach(function(proj){
           var sign = proj.ttvMult>=1?"+":"";
@@ -3510,12 +3535,38 @@
 
     /* ── Save scenario ── */
     _saveScenario(name) {
-      if (this._scenarios.length >= 5) { this._showToast("Máximo 5 escenarios guardados — elimina uno para continuar"); return; }
-      var color = SLOT_COLORS[this._scenarios.length % SLOT_COLORS.length];
       var commentInp = this._shadowRoot.getElementById("scenCommentInput");
       var comment = commentInp ? (commentInp.value || "").trim() : "";
-      this._scenarios.push({ name: name, color: color, active: true, comment: comment, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
       var inp = this._shadowRoot.getElementById("scenNameInput");
+      var saveBtn = this._shadowRoot.getElementById("btnSaveScen");
+      var banner  = this._shadowRoot.getElementById("scenEditBanner");
+
+      /* ── Edit mode: overwrite existing scenario ── */
+      if (this._editingScenIdx >= 0 && this._scenarios[this._editingScenIdx]) {
+        var s = this._scenarios[this._editingScenIdx];
+        s.name    = name || s.name;
+        s.comment = comment;
+        s.projects = JSON.parse(JSON.stringify(this._projects));
+        s.params   = Object.assign({}, this._props);
+        s.savedAt  = new Date().toLocaleTimeString("es-ES");
+        this._editingScenIdx = -1;
+        if (saveBtn) saveBtn.textContent = "📌 Guardar";
+        if (banner)  { banner.textContent = ""; banner.style.display = "none"; }
+        if (inp)     inp.value = "";
+        if (commentInp) commentInp.value = "";
+        this._shadowRoot.getElementById("scenarioPanel").style.display = "";
+        this._renderScenarioComparison();
+        this._renderChart();
+        this._renderCashFlowChart();
+        this._recalculate();
+        this._showToast("Escenario \"" + s.name + "\" actualizado");
+        return;
+      }
+
+      /* ── Create mode ── */
+      if (this._scenarios.length >= 5) { this._showToast("Máximo 5 escenarios guardados — elimina uno para continuar"); return; }
+      var color = SLOT_COLORS[this._scenarios.length % SLOT_COLORS.length];
+      this._scenarios.push({ name: name, color: color, active: true, comment: comment, projects: JSON.parse(JSON.stringify(this._projects)), params: Object.assign({}, this._props), savedAt: new Date().toLocaleTimeString("es-ES") });
       if (inp) inp.value = "";
       if (commentInp) commentInp.value = "";
       this._shadowRoot.getElementById("scenarioPanel").style.display = "";
@@ -3552,7 +3603,8 @@
         var eyeClass = "scen-vis-btn" + (c.active === false ? " inactive" : "");
         var eyeTitle = c.active === false ? "Mostrar escenario" : "Ocultar escenario";
         return '<th style="color:'+c.color+';">'
-          + '<button class="'+eyeClass+'" data-idx="'+c.idx+'" title="'+eyeTitle+'">👁</button> '
+          + '<button class="scen-vis-btn '+eyeClass+'" data-idx="'+c.idx+'" title="'+eyeTitle+'">👁</button> '
+          + '<button class="scen-edit-btn" data-idx="'+c.idx+'" title="Cargar escenario para editar">&#9998;</button> '
           + c.label
           + ' <button class="scen-del-btn" data-idx="'+c.idx+'" title="Eliminar escenario">✕</button>'
           + (c.comment ? '<div style="font-size:9px;font-style:italic;color:#8899aa;font-weight:400;margin-top:1px;">'+c.comment+'</div>' : '')
@@ -3591,6 +3643,97 @@
           self._recalculate();
         });
       });
+
+      this._shadowRoot.querySelectorAll(".scen-edit-btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var idx = parseInt(btn.getAttribute("data-idx"), 10);
+          self._loadScenarioForEdit(idx);
+        });
+      });
+
+      self._renderScenarioKpiChart();
+    }
+
+    _loadScenarioForEdit(idx) {
+      var s = this._scenarios[idx];
+      if (!s) return;
+      this._editingScenIdx = idx;
+      this._projects = JSON.parse(JSON.stringify(s.projects));
+      this._props = Object.assign({}, s.params);
+      var nameInp = this._shadowRoot.getElementById("scenNameInput");
+      if (nameInp) nameInp.value = s.name;
+      var commentInp = this._shadowRoot.getElementById("scenCommentInput");
+      if (commentInp) commentInp.value = s.comment || "";
+      var banner = this._shadowRoot.getElementById("scenEditBanner");
+      if (banner) { banner.textContent = "✏ Editando: " + s.name + " — modifica los parámetros y pulsa Actualizar"; banner.style.display = ""; }
+      var saveBtn = this._shadowRoot.getElementById("btnSaveScen");
+      if (saveBtn) saveBtn.textContent = "✔ Actualizar";
+      this._recalculate();
+      this._showToast("Escenario \"" + s.name + "\" cargado — ajusta los parámetros y pulsa Actualizar");
+    }
+
+    _renderScenarioKpiChart() {
+      var self = this;
+      var container = this._shadowRoot.getElementById("scenKpiChartSection");
+      var svg = this._shadowRoot.getElementById("scenKpiChart");
+      if (!svg || !container) return;
+      var activeScens = this._scenarios.filter(function(s){ return s.active !== false; });
+      if (activeScens.length === 0) { container.style.display = "none"; return; }
+      container.style.display = "";
+
+      var simTotals = this._calcTotals(this._projects, this._props);
+      var kpis = [
+        { key:"totalCapex",      label:"CAPEX Total",   unit:"k€",  pos:false },
+        { key:"totalVan",        label:"VAN Total",     unit:"k€",  pos:true  },
+        { key:"weightedPayback", label:"Payback Medio", unit:"m",        pos:false },
+        { key:"tirPct",          label:"TIR Media",     unit:"%",        pos:true  }
+      ];
+
+      var allSeries = activeScens.map(function(s){
+        var t = self._calcTotals(s.projects, s.params);
+        t.tirPct = isNaN(t.weightedTir) ? 0 : t.weightedTir * 100;
+        return { name: s.name.substring(0,12), color: s.color, totals: t };
+      });
+      simTotals.tirPct = isNaN(simTotals.weightedTir) ? 0 : simTotals.weightedTir * 100;
+      allSeries.push({ name: "Simulación", color: self._tc("#0a2e5c","#93c5fd"), totals: simTotals });
+
+      var W=700, H=200, nKpis=kpis.length, groupW=W/nKpis, padB=40, padT=16;
+      var barArea=H-padT-padB, nSeries=allSeries.length;
+      var barW=Math.min(28, (groupW*0.7)/nSeries), barGap=3;
+      var defs=[], out=[];
+
+      kpis.forEach(function(kpi, ki){
+        var vals = allSeries.map(function(s){ return s.totals[kpi.key] || 0; });
+        var maxV = Math.max.apply(null, vals.map(Math.abs).concat([1]));
+        var gx = ki * groupW;
+        out.push('<text x="'+(gx+groupW/2).toFixed(1)+'" y="'+(H-padB+14)+'" text-anchor="middle" font-size="10.5" font-weight="600" fill="'+self._tc("#3d4f61","#94a3b8")+'" font-family="\'72\',sans-serif">'+kpi.label+'</text>');
+        out.push('<text x="'+(gx+groupW/2).toFixed(1)+'" y="'+(H-padB+25)+'" text-anchor="middle" font-size="9" fill="'+self._tc("#94a3b8","#64748b")+'" font-family="\'72\',sans-serif">'+kpi.unit+'</text>');
+        var baseY = padT + barArea;
+        out.push('<line x1="'+(gx+8)+'" y1="'+baseY+'" x2="'+(gx+groupW-8)+'" y2="'+baseY+'" stroke="'+self._tc("#e2e8f0","#334155")+'" stroke-width="0.75"/>');
+        var totalBarsW = nSeries*barW + (nSeries-1)*barGap;
+        var startX = gx + (groupW - totalBarsW)/2;
+        allSeries.forEach(function(series, si){
+          var v = series.totals[kpi.key] || 0;
+          var bh = Math.max(2, (Math.abs(v)/maxV)*(barArea-10));
+          var by = baseY - bh, bx = startX + si*(barW+barGap), col = series.color;
+          var gradId = "scenKpiGrad_"+ki+"_"+si;
+          defs.push('<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+col+'" stop-opacity="0.9"/><stop offset="100%" stop-color="'+col+'" stop-opacity="0.65"/></linearGradient>');
+          out.push('<rect x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+barW+'" height="'+bh.toFixed(1)+'" rx="3" fill="url(#'+gradId+')"/>');
+          out.push('<rect x="'+(bx+1).toFixed(1)+'" y="'+(by+1).toFixed(1)+'" width="'+(barW-2)+'" height="'+(bh/3).toFixed(1)+'" rx="2" fill="white" opacity="0.18"/>');
+          var vStr = Math.abs(v)>=1000 ? (v/1000).toFixed(1)+"M" : (v<0?"-":"")+""+Math.abs(Math.round(v));
+          out.push('<text x="'+(bx+barW/2).toFixed(1)+'" y="'+(by-3).toFixed(1)+'" text-anchor="middle" font-size="8.5" fill="'+col+'" font-weight="600" font-family="\'72\',sans-serif">'+vStr+'</text>');
+        });
+      });
+
+      var legY=H-6, legX=10;
+      allSeries.forEach(function(series){
+        out.push('<rect x="'+legX+'" y="'+(legY-7)+'" width="10" height="7" rx="2" fill="'+series.color+'" opacity="0.85"/>');
+        out.push('<text x="'+(legX+13)+'" y="'+legY+'" font-size="9" fill="'+self._tc("#555","#94a3b8")+'" font-family="\'72\',sans-serif">'+series.name+'</text>');
+        legX += series.name.length * 6 + 24;
+      });
+
+      svg.setAttribute("viewBox","0 0 "+W+" "+H);
+      svg.innerHTML = '<defs>'+defs.join("")+'</defs>'+out.join("");
     }
 
     _calcTotals(projects, params) {
