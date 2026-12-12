@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.4.1",
+  "version": "3.5.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.4.1 — Joule edición de proyectos: 8 nuevos comandos (CAPEX, unidades, mes inicio, vida útil, BU, renombrar, duplicar, listar). Búsqueda difusa por nombre. Botón ⧉ para duplicar proyectos desde la UI.",
+  "description": "v3.5.0 — Payload enriquecido en eventos SAC (onChange/onSyncToSac), nuevo método getPnlBridgeJson(), probabilidad de Payback objetivo en Monte Carlo y feedback antes/después en Joule.",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
@@ -72,14 +72,20 @@
       "returnType": "number",
       "description": "Devuelve las unidades/sprints simulados para un proyecto",
       "parameters": [
-        { "name": "projectId", "type": "string" }
+        {
+          "name": "projectId",
+          "type": "string"
+        }
       ]
     },
     "getProjectUnitCost": {
       "returnType": "number",
       "description": "Devuelve el coste unitario simulado (k€) para un proyecto",
       "parameters": [
-        { "name": "projectId", "type": "string" }
+        {
+          "name": "projectId",
+          "type": "string"
+        }
       ]
     },
     "getTotalCapex": {
@@ -90,28 +96,40 @@
       "returnType": "number",
       "description": "Devuelve el Valor Actual Neto (k€) del proyecto al WACC configurado",
       "parameters": [
-        { "name": "projectId", "type": "string" }
+        {
+          "name": "projectId",
+          "type": "string"
+        }
       ]
     },
     "getProjectTIR": {
       "returnType": "number",
       "description": "Devuelve la Tasa Interna de Retorno del proyecto (valor decimal, ej. 0.22 = 22%)",
       "parameters": [
-        { "name": "projectId", "type": "string" }
+        {
+          "name": "projectId",
+          "type": "string"
+        }
       ]
     },
     "getProjectPayback": {
       "returnType": "number",
       "description": "Devuelve el payback exacto en meses del proyecto (cruce de cero real sobre flujo acumulado)",
       "parameters": [
-        { "name": "projectId", "type": "string" }
+        {
+          "name": "projectId",
+          "type": "string"
+        }
       ]
     },
     "getProjectOpex": {
       "returnType": "number",
       "description": "Devuelve el OPEX recurrente anual inducido en k€ del proyecto (capex × opexRate)",
       "parameters": [
-        { "name": "projectId", "type": "string" }
+        {
+          "name": "projectId",
+          "type": "string"
+        }
       ]
     },
     "getTotalVAN": {
@@ -146,7 +164,10 @@
       "returnType": "string",
       "description": "Devuelve el nombre del escenario guardado en el índice idx (0-based); cadena vacía si no existe",
       "parameters": [
-        { "name": "idx", "type": "number" }
+        {
+          "name": "idx",
+          "type": "number"
+        }
       ]
     },
     "getForecastMethod": {
@@ -156,7 +177,10 @@
     "setForecastMethod": {
       "description": "Cambia el algoritmo de forecasting activo: holt_winters | base | damped | wma | arima_seas | log_sat | exp_aggr | ensemble",
       "parameters": [
-        { "name": "method", "type": "string" }
+        {
+          "name": "method",
+          "type": "string"
+        }
       ]
     },
     "getForecastMAPE": {
@@ -170,7 +194,10 @@
     "setBudgetCap": {
       "description": "Actualiza dinámicamente el techo presupuestario en k€",
       "parameters": [
-        { "name": "budgetCap", "type": "number" }
+        {
+          "name": "budgetCap",
+          "type": "number"
+        }
       ]
     },
     "runAutoOptimize": {
@@ -179,20 +206,32 @@
     "setTheme": {
       "description": "Cambia el tema visual del widget: light | dark | veci",
       "parameters": [
-        { "name": "theme", "type": "string" }
+        {
+          "name": "theme",
+          "type": "string"
+        }
       ]
     },
     "askAiCopilot": {
       "description": "Abre el panel Joule y ejecuta una consulta o comando en lenguaje natural. Admite consultas de análisis (TIR, VAN, Payback, Monte Carlo…) y comandos de escritura (crear proyecto/escenario/BU, cambiar WACC/presupuesto/margen, activar/desactivar/eliminar proyectos, optimizar cartera).",
       "parameters": [
-        { "name": "promptText", "type": "string" }
+        {
+          "name": "promptText",
+          "type": "string"
+        }
       ]
     },
     "runMonteCarlo": {
       "description": "Ejecuta la simulación de Monte Carlo. iterations: 100–10000. profile: 'pesimista' | 'base' | 'optimista'",
       "parameters": [
-        { "name": "iterations", "type": "number" },
-        { "name": "profile", "type": "string" }
+        {
+          "name": "iterations",
+          "type": "number"
+        },
+        {
+          "name": "profile",
+          "type": "string"
+        }
       ]
     },
     "getMonteCarloP10": {
@@ -210,6 +249,14 @@
     "getMonteCarloProbPositive": {
       "returnType": "number",
       "description": "Devuelve la probabilidad de obtener un VAN > 0 (valor decimal, ej. 0.73 = 73%)"
+    },
+    "getMonteCarloProbPayback": {
+      "returnType": "number",
+      "description": "Devuelve la probabilidad de cumplir el payback objetivo en Monte Carlo (valor decimal, ej. 0.78 = 78%)"
+    },
+    "getPnlBridgeJson": {
+      "returnType": "string",
+      "description": "Devuelve el desglose JSON del Puente P&L por Unidad de Negocio (CAPEX, TTV, Margen Neto, Amortización, OPEX e Impacto Neto anual)"
     }
   },
   "events": {

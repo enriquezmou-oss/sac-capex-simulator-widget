@@ -3,6 +3,14 @@
 Todas las versiones notables del **VECI CAPEX Investment Simulator** se documentan aquí.
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [3.5.0] — Diciembre 2026
+
+### Añadido
+- **`getMonteCarloProbPayback()`** — nuevo método SAC público que devuelve la probabilidad (0–1) de que el portfolio recupere la inversión inicial en algún período simulado. Se actualiza al ejecutar Monte Carlo.
+- **`getPnlBridgeJson()`** — nuevo método SAC público que devuelve un JSON serializado con el bridge de P&L del portfolio: summary (totalCapex, totalRevenue, totalCosts, totalVan, projectCount) + array de proyectos con CAPEX, ingresos, costes, VAN, TIR y payback individuales. Útil para alimentar modelos de datos en SAC Stories.
+- **Payload enriquecido en `onChange`** — el evento ya no incluye solo `projectId`; cuando el trigger es `onChange`, el `detail` incluye también `totalCapex`, `totalVan`, `weightedTir` y `avgPayback` del portfolio completo en ese momento.
+- **MC interno: `pbResults`** — el bucle de Monte Carlo ahora también calcula el payback de cada iteración para derivar `getMonteCarloProbPayback()`.
+
 ## [3.4.1] — Diciembre 2026
 
 ### Añadido

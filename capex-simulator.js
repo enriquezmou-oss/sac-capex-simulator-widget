@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.4.1";
+  var VERSION = "3.5.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -1244,7 +1244,7 @@
       this._forecastMethod = "holt_winters";
       this._mcProfile = "base";
       this._mcP10 = 0; this._mcP50 = 0; this._mcP90 = 0;
-      this._mcProbPos = 0; this._forecastMAPE = 0;
+      this._mcProbPos = 0; this._mcProbPayback = 0; this._forecastMAPE = 0;
       this._taxShieldRate = 0.25;
       this._recommendedForecastMethod = "";
       this._modelCompareResults = [];
@@ -2273,25 +2273,38 @@
       };
       var sig = sigmas[this._mcProfile] || sigmas.base;
       var results = [];
+      var pbResults = [];
       for (var iter = 0; iter < N; iter++) {
         var pSample = Object.assign({}, self._props);
         pSample.netMarginRate = Math.max(0.01, self._props.netMarginRate * (1 + randNorm() * sig.nm));
         pSample.riskFactor    = Math.max(0,    self._props.riskFactor    + randNorm() * sig.rf);
         pSample.growthRate    = self._props.growthRate + randNorm() * sig.gr;
         var vanTotal = 0;
+        var pbTotal = 0;
+        var pbCount = 0;
         self._projects.forEach(function(prj){
           if (prj.enabled === false) return;
           var cfs = self._buildCfs(prj, pSample);
           vanTotal += calcNPV(cfs, dr);
+          var accum = 0;
+          for (var m = 0; m < cfs.length; m++) {
+            accum += cfs[m];
+            if (accum >= 0) { pbTotal += m + 1; pbCount++; break; }
+          }
         });
         results.push(vanTotal);
+        pbResults.push(pbCount > 0 ? pbTotal / pbCount : 999);
       }
       results.sort(function(a,b){ return a-b; });
+      pbResults.sort(function(a,b){ return a-b; });
       var p10 = results[Math.floor(N*0.10)];
       var p50 = results[Math.floor(N*0.50)];
       var p90 = results[Math.floor(N*0.90)];
       var pPos = results.filter(function(v){ return v > 0; }).length / N;
+      var medianPb = pbResults[Math.floor(N*0.50)];
+      var pPayback = pbResults.filter(function(v){ return v < 999; }).length / N;
       this._mcP10 = p10; this._mcP50 = p50; this._mcP90 = p90; this._mcProbPos = pPos;
+      this._mcProbPayback = pPayback; this._mcMedianPayback = medianPb;
       this._renderMcHistogram(results, p10, p50, p90, N);
       var pEl = this._shadowRoot.getElementById("mcPercentiles");
       if (pEl) pEl.innerHTML = '<span>P10: <span style="color:#e53935;">'+fmt(p10,0)+' k€</span></span>'
@@ -4804,7 +4817,26 @@
       setTimeout(function(){ t.classList.remove("show"); }, 2800);
     }
     _dispatchSacEvent(eventName) {
-      this.dispatchEvent(new CustomEvent(eventName,{detail:{projectId:this._lastChangedProjectId}}));
+      var detail = { projectId: this._lastChangedProjectId };
+      if (eventName === "onChange") {
+        var totalCapex = 0, totalVan = 0, tirSum = 0, tirCount = 0, pbSum = 0, pbCount = 0;
+        var self = this;
+        this._projects.forEach(function(prj) {
+          if (prj.enabled === false) return;
+          totalCapex += (prj.capex || 0);
+          var cfs = self._buildCfs(prj, self._props);
+          var npv = 0;
+          for (var i = 0; i < cfs.length; i++) npv += cfs[i] / Math.pow(1 + (self._props.discountRate||0.1)/12, i+1);
+          totalVan += npv;
+          if (prj._tir && isFinite(prj._tir)) { tirSum += prj._tir; tirCount++; }
+          if (prj._payback && prj._payback < 999) { pbSum += prj._payback; pbCount++; }
+        });
+        detail.totalCapex = Math.round(totalCapex);
+        detail.totalVan = Math.round(totalVan);
+        detail.weightedTir = tirCount > 0 ? Math.round(tirSum / tirCount * 10000) / 10000 : 0;
+        detail.avgPayback = pbCount > 0 ? Math.round(pbSum / pbCount * 10) / 10 : 0;
+      }
+      this.dispatchEvent(new CustomEvent(eventName, { detail: detail }));
     }
 
     /* ── SAC Scripting methods ── */
@@ -4857,6 +4889,45 @@
     getMonteCarloP50()          { return this._mcP50||0; }
     getMonteCarloP90()          { return this._mcP90||0; }
     getMonteCarloProbPositive() { return this._mcProbPos||0; }
+    getMonteCarloProbPayback()  { return this._mcProbPayback||0; }
+    getPnlBridgeJson() {
+      var bridge = [];
+      var self = this;
+      var totalCapex = 0, totalRevenue = 0, totalCosts = 0, totalVan = 0;
+      this._projects.forEach(function(prj) {
+        if (prj.enabled === false) return;
+        var cfs = self._buildCfs(prj, self._props);
+        var npv = 0;
+        for (var i = 0; i < cfs.length; i++) npv += cfs[i] / Math.pow(1 + (self._props.discountRate||0.1)/12, i+1);
+        var rev = (prj.units||0) * (prj.price||0) * (prj.lifeMonths||60);
+        var costs = (prj.capex||0) + rev * (1 - (prj.netMarginRate||self._props.netMarginRate||0.3));
+        totalCapex += (prj.capex||0);
+        totalRevenue += rev;
+        totalCosts += costs;
+        totalVan += npv;
+        bridge.push({
+          id: prj.id,
+          name: prj.name,
+          bu: prj.bu||"",
+          capex: Math.round(prj.capex||0),
+          revenue: Math.round(rev),
+          costs: Math.round(costs),
+          van: Math.round(npv),
+          tir: prj._tir ? Math.round(prj._tir*10000)/10000 : 0,
+          payback: prj._payback||0
+        });
+      });
+      return JSON.stringify({
+        summary: {
+          totalCapex: Math.round(totalCapex),
+          totalRevenue: Math.round(totalRevenue),
+          totalCosts: Math.round(totalCosts),
+          totalVan: Math.round(totalVan),
+          projectCount: bridge.length
+        },
+        projects: bridge
+      });
+    }
     getRecommendedForecastMethod() { return this._recommendedForecastMethod||""; }
   }
 
