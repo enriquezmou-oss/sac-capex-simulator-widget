@@ -3,6 +3,17 @@
 Todas las versiones notables del **VECI CAPEX Investment Simulator** se documentan aquí.
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [3.5.1] — Diciembre 2026
+
+### Corregido
+- **`getPnlBridgeJson()`** — usaba propiedades inexistentes (`prj.capex`, `prj.price`) devolviendo ceros; corregido a `prj.units * prj.unitCost`, `prj.ttvPerUnit`, etc.
+- **`getPnlBridgeJson()`** — descuento NPV mensual aplicado a CFs anuales; corregido a `calcNPV(cfs, dr)`.
+- **`getMonteCarloProbPayback()`** — medía probabilidad de cualquier payback (`v < 999`) en vez de probabilidad de cumplir el objetivo; corregido a `v <= paybackTarget`.
+- **Payback leasing en MC** — proyectos con desembolso diferido (leasing) reportaban payback = M1 porque `accum = 0 >= 0` era cierto desde el inicio; corregido con flag `seenNeg`.
+- **Listener leak en slider CF** — `_initCfSlider()` acumulaba listeners en cada re-render; corregido con guard `_cfSliderInited`.
+- **`_renderScenarioCards()`** — usaba `self._paybackTarget` (indefinido) en vez de `self._props.paybackTarget`; el color de payback en tarjetas de escenario ignoraba la configuración real.
+- **`_findPrjByQuery()`** — desempate por longitud de nombre para evitar match incorrecto con proyectos de nombre corto.
+
 ## [3.5.0] — Diciembre 2026
 
 ### Añadido

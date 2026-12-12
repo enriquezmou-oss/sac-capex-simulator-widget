@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.5.0 — Payload enriquecido en eventos SAC (onChange/onSyncToSac), nuevo método getPnlBridgeJson(), probabilidad de Payback objetivo en Monte Carlo y feedback antes/después en Joule.",
+  "description": "v3.5.1 — Bugfix: getPnlBridgeJson propiedades correctas, getMonteCarloProbPayback contra target real, leasing payback, listener leak slider, paybackTarget en escenarios",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",

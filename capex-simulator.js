@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.5.0";
+  var VERSION = "3.5.1";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -1239,6 +1239,7 @@
       this._cfRangeStart = 0;
       this._cfRangeEnd   = 0;
       this._cfGranularity = "M";
+      this._cfSliderInited = false;
       this._cfShowPortfolio = false;
       this._cfShowAmort = false;
       this._forecastMethod = "holt_winters";
@@ -2286,10 +2287,12 @@
           if (prj.enabled === false) return;
           var cfs = self._buildCfs(prj, pSample);
           vanTotal += calcNPV(cfs, dr);
-          var accum = 0;
+          var accum2 = 0;
+          var seenNeg = false;
           for (var m = 0; m < cfs.length; m++) {
-            accum += cfs[m];
-            if (accum >= 0) { pbTotal += m + 1; pbCount++; break; }
+            accum2 += cfs[m];
+            if (accum2 < 0) seenNeg = true;
+            if (seenNeg && accum2 >= 0) { pbTotal += m + 1; pbCount++; break; }
           }
         });
         results.push(vanTotal);
@@ -2302,7 +2305,8 @@
       var p90 = results[Math.floor(N*0.90)];
       var pPos = results.filter(function(v){ return v > 0; }).length / N;
       var medianPb = pbResults[Math.floor(N*0.50)];
-      var pPayback = pbResults.filter(function(v){ return v < 999; }).length / N;
+      var pbTarget2 = self._props.paybackTarget || 18;
+      var pPayback = pbResults.filter(function(v){ return v > 0 && v <= pbTarget2; }).length / N;
       this._mcP10 = p10; this._mcP50 = p50; this._mcP90 = p90; this._mcProbPos = pPos;
       this._mcProbPayback = pPayback; this._mcMedianPayback = medianPb;
       this._renderMcHistogram(results, p10, p50, p90, N);
@@ -3045,6 +3049,7 @@
       /* Store hover data for event handler */
       this._cfHoverData = { curves: projectCurves, padL:padL, padT:padT, cW:cW, cH:cH, W:W, H:H, maxMonths:maxMonths, startM:startM, spanM:spanM, yMin:yMin, yRange:yRange };
       this._attachCfMouseEvents();
+      this._cfSliderInited = false;
       this._initCfSlider();
 
       /* Build legend with payback info + interactive data-di attributes + projection pills */
@@ -3556,7 +3561,7 @@
           if (word.length > 2 && qry.indexOf(word) !== -1) score += 2;
         });
         if (qry.indexOf(prj.id.toLowerCase()) !== -1) score += 10;
-        if (score > bestScore) { bestScore = score; best = prj; }
+        if (score > bestScore || (score === bestScore && best !== null && prj.name.length > best.name.length)) { bestScore = score; best = prj; }
       });
       return bestScore > 0 ? best : null;
     }
@@ -4160,6 +4165,8 @@
     }
 
     _initCfSlider() {
+      if (this._cfSliderInited) return;
+      this._cfSliderInited = true;
       var self = this;
       var totalM = 60;
       var trackEl = self._shadowRoot.getElementById("cfSliderTrack");
@@ -4459,7 +4466,7 @@
 
         var vanSign  = totalVan >= 0 ? "+" : "";
         var vanColor = totalVan >= 0 ? "#16a34a" : "#dc2626";
-        var pbColor  = (avgPayback > 0 && avgPayback <= (self._paybackTarget || 18)) ? "#16a34a" : "#dc2626";
+        var pbColor  = (avgPayback > 0 && avgPayback <= (self._props.paybackTarget || 18)) ? "#16a34a" : "#dc2626";
 
         var deltaHtml = "";
         if (baselineIdx >= 0 && baselineIdx !== i) {
@@ -4897,11 +4904,14 @@
       this._projects.forEach(function(prj) {
         if (prj.enabled === false) return;
         var cfs = self._buildCfs(prj, self._props);
-        var npv = 0;
-        for (var i = 0; i < cfs.length; i++) npv += cfs[i] / Math.pow(1 + (self._props.discountRate||0.1)/12, i+1);
-        var rev = (prj.units||0) * (prj.price||0) * (prj.lifeMonths||60);
-        var costs = (prj.capex||0) + rev * (1 - (prj.netMarginRate||self._props.netMarginRate||0.3));
-        totalCapex += (prj.capex||0);
+        var npv = calcNPV(cfs, self._props.discountRate || 0.08);
+        var capexVal = (prj.units || 1) * (prj.unitCost || 0);
+        var ttv = prj.ttvPerUnit || 0;
+        var life = prj.usefulLife || 36;
+        var nmr = self._props.netMarginRate || 0.12;
+        var rev = (prj.units || 1) * ttv;
+        var costs = capexVal + rev * (1 - nmr);
+        totalCapex += capexVal;
         totalRevenue += rev;
         totalCosts += costs;
         totalVan += npv;
@@ -4909,7 +4919,7 @@
           id: prj.id,
           name: prj.name,
           bu: prj.bu||"",
-          capex: Math.round(prj.capex||0),
+          capex: Math.round(capexVal),
           revenue: Math.round(rev),
           costs: Math.round(costs),
           van: Math.round(npv),
