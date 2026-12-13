@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.5.1";
+  var VERSION = "3.6.0";
   var VERSION_DATE = "Diciembre 2026";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
@@ -669,6 +669,18 @@
       .copilot-input { flex:1; border:1px solid #c5d0de; border-radius:7px; padding:7px 10px; font-size:12px; outline:none; }
       .copilot-input:focus { border-color:#005BD3; }
       .copilot-send { background:#005BD3; color:#fff; border:none; border-radius:7px; padding:7px 12px; font-size:13px; cursor:pointer; }
+      .copilot-settings-btn { background:transparent; border:none; color:rgba(255,255,255,0.75); font-size:14px; cursor:pointer; padding:3px 7px; border-radius:5px; line-height:1; }
+      .copilot-settings-btn:hover { background:rgba(255,255,255,0.18); color:#fff; }
+      .joule-model-badge { font-size:9px; background:rgba(255,255,255,0.18); border-radius:10px; padding:2px 7px; color:rgba(255,255,255,0.9); white-space:nowrap; max-width:70px; overflow:hidden; text-overflow:ellipsis; }
+      .joule-cfg-panel { padding:14px 14px 10px; background:#f8fafc; border-top:1px solid #edf0f4; font-size:11.5px; }
+      .joule-cfg-panel label { display:block; color:#64748b; margin-bottom:3px; font-size:11px; }
+      .joule-cfg-select { width:100%; border:1px solid #c5d0de; border-radius:6px; padding:6px 8px; font-size:11.5px; margin-bottom:8px; background:#fff; }
+      .joule-cfg-input { width:100%; border:1px solid #c5d0de; border-radius:6px; padding:6px 8px; font-size:11.5px; margin-bottom:8px; box-sizing:border-box; }
+      .joule-cfg-free-hint { font-size:10px; color:#0070f2; margin-top:-4px; margin-bottom:8px; }
+      .joule-cfg-save { background:#005BD3; color:#fff; border:none; border-radius:7px; padding:7px 18px; font-size:12px; cursor:pointer; width:100%; }
+      .joule-cfg-save:hover { background:#004ba0; }
+      :host([data-theme="dark"]) .joule-cfg-panel { background:#1e293b; border-color:#334155; }
+      :host([data-theme="dark"]) .joule-cfg-select, :host([data-theme="dark"]) .joule-cfg-input { background:#0f172a; color:#e2e8f0; border-color:#334155; }
       :host([data-theme="dark"]) .copilot-popup { background:#1e293b; border-color:#334155; }
       :host([data-theme="dark"]) .copilot-messages { background:#0f172a; }
       :host([data-theme="dark"]) .copilot-msg.assistant { background:#1e293b; color:#e2e8f0; border-color:#334155; }
@@ -1129,9 +1141,33 @@
       <div class="copilot-popup-header">
         <span class="copilot-icon">&#9830;</span>
         <span class="copilot-title">Joule</span>
+        <span id="jouleBadgeModel" class="joule-model-badge"></span>
+        <button id="copilotSettingsBtn" class="copilot-settings-btn" title="Configurar modelo IA">&#9881;</button>
         <button id="copilotClose" class="copilot-close">&#10005;</button>
       </div>
       <div id="copilotMessages" class="copilot-messages"></div>
+      <div id="jouleCfgPanel" class="joule-cfg-panel" style="display:none">
+        <label>Proveedor IA</label>
+        <select id="jouleCfgProvider" class="joule-cfg-select">
+          <option value="none">Sin IA externa (solo an&#225;lisis local)</option>
+          <option value="groq">&#127381; Groq &mdash; gratis (Llama 3)</option>
+          <option value="openai">OpenAI (GPT-4o Mini)</option>
+          <option value="anthropic">Anthropic (Claude Haiku)</option>
+          <option value="custom">Endpoint personalizado</option>
+        </select>
+        <div id="jouleCfgGroqHint" class="joule-cfg-free-hint" style="display:none">API key gratuita en <b>console.groq.com</b> &#8599;</div>
+        <label>API Key</label>
+        <input type="password" id="jouleCfgKey" class="joule-cfg-input" placeholder="sk-..."/>
+        <label>Modelo</label>
+        <select id="jouleCfgModel" class="joule-cfg-select">
+          <option value="">&#8212; selecciona proveedor primero &#8212;</option>
+        </select>
+        <div id="jouleCfgEndpointRow" style="display:none">
+          <label>Endpoint URL</label>
+          <input type="text" id="jouleCfgEndpoint" class="joule-cfg-input" placeholder="https://..."/>
+        </div>
+        <button id="jouleCfgSave" class="joule-cfg-save">Guardar configuraci&#243;n</button>
+      </div>
       <div class="copilot-suggestions">
         <button class="copilot-pill" data-prompt="&#191;Cu&#225;l es el proyecto con mejor TIR?">Mejor TIR</button>
         <button class="copilot-pill" data-prompt="&#191;Qu&#233; proyectos superan el payback objetivo?">Payback OK</button>
@@ -1240,6 +1276,7 @@
       this._cfRangeEnd   = 0;
       this._cfGranularity = "M";
       this._cfSliderInited = false;
+      this._jouleLlmCfg = { provider: "none", apiKey: "", model: "", endpoint: "" };
       this._cfShowPortfolio = false;
       this._cfShowAmort = false;
       this._forecastMethod = "holt_winters";
@@ -1593,6 +1630,7 @@
           self._copilotHandleInput();
         });
       });
+      self._initJouleCfg();
 
       /* Tax shield IS rate */
       $("taxShieldRateInput").addEventListener("change", function(){
@@ -3529,10 +3567,35 @@
       input.value = "";
       this._copilotAddMessage("user", text);
       var self = this;
-      setTimeout(function(){
-        var resp = self._answerCopilotQuery(text);
-        self._copilotAddMessage("assistant", resp);
-      }, 320);
+      var q = text.toLowerCase();
+      // 1. Respuesta rápida local (fecha, hora, tiempo, SAC export)
+      var fast = this._jouleFastReply(q);
+      if (fast) {
+        setTimeout(function() { self._copilotAddMessage("assistant", fast); }, 150);
+        return;
+      }
+      // 2. Análisis local del portfolio
+      var local = this._answerCopilotQuery(text);
+      var isFallback = local && local.indexOf("No tengo ese dato disponible") === 0;
+      if (!isFallback) {
+        setTimeout(function() { self._copilotAddMessage("assistant", local); }, 320);
+        return;
+      }
+      // 3. LLM externo si está configurado
+      var cfg = self._jouleLlmCfg || {};
+      if (cfg.provider && cfg.provider !== "none" && cfg.apiKey) {
+        var waitId = "joule-wait-" + Date.now();
+        self._copilotAddMessage("assistant", '<span id="' + waitId + '" style="color:#94a3b8;font-style:italic;">&#8230; pensando</span>');
+        self._callLlmApi(text, function(reply) {
+          var el = self._shadowRoot.getElementById(waitId);
+          if (el && el.parentElement) el.parentElement.innerHTML = reply;
+        }, function(err) {
+          var el = self._shadowRoot.getElementById(waitId);
+          if (el && el.parentElement) el.parentElement.innerHTML = '<span style="color:#bb0000;">' + err + '</span>';
+        });
+      } else {
+        setTimeout(function() { self._copilotAddMessage("assistant", local); }, 320);
+      }
     }
 
     _copilotBarSvg(items, maxVal, colorFn) {
@@ -3895,6 +3958,201 @@
       }
 
       return null;
+    }
+
+    _jouleFastReply(q) {
+      if (/\b(hoy|d[ií]a|fecha|qu[eé] d[ií]a|today|date)\b/.test(q) && !/\b(payback|meses|ahorra|limite)\b/.test(q)) {
+        var now = new Date();
+        var days = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+        var months = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+        return "Hoy es <b>" + days[now.getDay()] + ", " + now.getDate() + " de " + months[now.getMonth()] + " de " + now.getFullYear() + "</b>.";
+      }
+      if (/\b(hora|qu[eé] hora|time|ahora)\b/.test(q) && !/\b(payback|meses|lead|retorno|inversion)\b/.test(q)) {
+        var now2 = new Date();
+        var h = now2.getHours(), m = now2.getMinutes();
+        return "Son las <b>" + h + ":" + (m < 10 ? "0" + m : m) + "</b>.";
+      }
+      if (/\b(tiempo|weather|llueve|temperatura|clima|sol|nub)\b/.test(q) && !/\b(tiempo libre|tiempo de|forecast|proyecci)\b/.test(q)) {
+        return "No tengo acceso al tiempo en tiempo real &#127782; Consulta <b>wttr.in</b> o tu app de tiempo favorita.";
+      }
+      if (/\b(export|descargar|download|pdf|excel|csv|png|imagen)\b/.test(q)) {
+        return "<b>Exportar desde SAC:</b><br>" +
+          "&#9679; <b>PDF de la historia</b>: Men&#250; &#8942; &#8594; Exportar &#8594; PDF<br>" +
+          "&#9679; <b>Datos Excel / CSV</b>: Tabla &#8594; clic derecho &#8594; Exportar<br>" +
+          "&#9679; <b>Imagen PNG</b>: Panel &#8594; &#8942; &#8594; Guardar como imagen<br>" +
+          "&#9679; <b>CSV desde widget</b>: Bot&#243;n CSV en la barra superior de este widget";
+      }
+      if (/\b(compartir|share|compa&#241;ero|equipo|team|publicar|publish|distribuir|correo|teams|slack|canal)\b/.test(q)) {
+        return "<b>Compartir esta historia en SAC:</b><br>" +
+          "&#9679; <b>Publicar historia</b>: Story &#8594; &#128279; Compartir &#8594; Publicar &mdash; elige usuarios o grupos<br>" +
+          "&#9679; <b>Enlace directo</b>: Historia publicada &#8594; Copiar enlace<br>" +
+          "&#9679; <b>Distribuci&#243;n por correo</b>: Historia &#8594; &#128197; Distribuir &#8594; Programar<br>" +
+          "&#9679; <b>Microsoft Teams</b>: SAC &#8594; Integrar &#8594; Microsoft Teams<br>" +
+          "&#9679; <b>Permisos</b>: Administraci&#243;n &#8594; Seguridad &#8594; Usuarios y Roles";
+      }
+      return null;
+    }
+
+    _callLlmApi(prompt, onReply, onError) {
+      var cfg = this._jouleLlmCfg || {};
+      if (!cfg.provider || cfg.provider === "none" || !cfg.apiKey) {
+        onError("No hay modelo configurado. Haz clic en <b>&#9881;</b> para configurar uno gratuitamente.");
+        return;
+      }
+      var t = this._totals || {}, p = this._props || {};
+      var prjSummary = [];
+      var self = this;
+      (this._projects || []).forEach(function(prj) {
+        if (prj.enabled !== false) prjSummary.push(prj.name + " (TIR " + ((prj._tir || 0) * 100).toFixed(1) + "%, VAN " + (prj._van || 0).toFixed(0) + "k€)");
+      });
+      var sysPrompt = "Eres Joule, asistente de análisis CAPEX de VECI. " +
+        "Portfolio: " + (self._projects || []).length + " proyectos activos. " +
+        "CAPEX total: " + (t.totalCapex || 0) + "k€. VAN: " + (t.totalVan || 0).toFixed(0) + "k€. " +
+        "TIR media: " + ((t.weightedTir || 0) * 100).toFixed(1) + "%. WACC: " + ((p.discountRate || 0.08) * 100).toFixed(1) + "%. " +
+        "Proyectos: " + prjSummary.join("; ") + ". " +
+        "Responde en español de forma concisa (máx 150 palabras). Sin markdown pesado.";
+      var url, headers = { "Content-Type": "application/json" }, body;
+      if (cfg.provider === "groq" || cfg.provider === "openai") {
+        url = cfg.provider === "groq"
+          ? "https://api.groq.com/openai/v1/chat/completions"
+          : "https://api.openai.com/v1/chat/completions";
+        headers["Authorization"] = "Bearer " + cfg.apiKey;
+        body = JSON.stringify({
+          model: cfg.model || (cfg.provider === "groq" ? "llama-3.1-8b-instant" : "gpt-4o-mini"),
+          messages: [{ role: "system", content: sysPrompt }, { role: "user", content: prompt }],
+          max_tokens: 300,
+          temperature: 0.7
+        });
+      } else if (cfg.provider === "anthropic") {
+        url = "https://api.anthropic.com/v1/messages";
+        headers["x-api-key"] = cfg.apiKey;
+        headers["anthropic-version"] = "2023-06-01";
+        body = JSON.stringify({
+          model: cfg.model || "claude-haiku-4-5",
+          max_tokens: 300,
+          system: sysPrompt,
+          messages: [{ role: "user", content: prompt }]
+        });
+      } else {
+        url = cfg.endpoint || "";
+        headers["Authorization"] = "Bearer " + cfg.apiKey;
+        body = JSON.stringify({
+          model: cfg.model || "",
+          messages: [{ role: "system", content: sysPrompt }, { role: "user", content: prompt }],
+          max_tokens: 300
+        });
+      }
+      if (!url) { onError("Endpoint no configurado."); return; }
+      fetch(url, { method: "POST", headers: headers, body: body })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var text = "";
+          if (data.choices && data.choices[0]) {
+            text = data.choices[0].message.content;
+          } else if (data.content && data.content[0]) {
+            text = data.content[0].text;
+          } else if (data.error) {
+            onError("Error API: " + (data.error.message || JSON.stringify(data.error)));
+            return;
+          }
+          onReply(text);
+        })
+        .catch(function(e) { onError("Error de conexi&#243;n: " + (e.message || e)); });
+    }
+
+    _initJouleCfg() {
+      var self = this;
+      var $ = function(id) { return self._shadowRoot.getElementById(id); };
+      var btn = $("copilotSettingsBtn");
+      var panel = $("jouleCfgPanel");
+      if (!btn || !panel) return;
+      try {
+        var saved = localStorage.getItem("veci-joule-llm");
+        if (saved) self._jouleLlmCfg = JSON.parse(saved);
+      } catch(e) {}
+      // Restaurar badge si hay config guardada
+      var badge = $("jouleBadgeModel");
+      if (badge && self._jouleLlmCfg.provider && self._jouleLlmCfg.provider !== "none") {
+        badge.textContent = self._jouleLlmCfg.provider;
+      }
+      function populatePanel() {
+        var cfg = self._jouleLlmCfg || {};
+        var provSel = $("jouleCfgProvider");
+        var keyIn = $("jouleCfgKey");
+        var endIn = $("jouleCfgEndpoint");
+        var groqHint = $("jouleCfgGroqHint");
+        var endRow = $("jouleCfgEndpointRow");
+        if (provSel) provSel.value = cfg.provider || "none";
+        if (keyIn) keyIn.value = cfg.apiKey || "";
+        if (endIn) endIn.value = cfg.endpoint || "";
+        updateModelOptions(cfg.provider || "none", cfg.model || "");
+        if (groqHint) groqHint.style.display = (cfg.provider === "groq") ? "block" : "none";
+        if (endRow) endRow.style.display = (cfg.provider === "custom") ? "block" : "none";
+      }
+      function updateModelOptions(provider, selectedModel) {
+        var modelSel = $("jouleCfgModel");
+        if (!modelSel) return;
+        var opts = {
+          groq: ["llama-3.1-8b-instant","llama-3.3-70b-versatile","mixtral-8x7b-32768","gemma2-9b-it"],
+          openai: ["gpt-4o-mini","gpt-4o","gpt-3.5-turbo"],
+          anthropic: ["claude-haiku-4-5","claude-sonnet-4-5","claude-3-haiku-20240307"],
+          custom: [""]
+        };
+        var list = opts[provider] || [];
+        modelSel.innerHTML = "";
+        if (provider === "none") { modelSel.innerHTML = '<option value="">— sin modelo —</option>'; return; }
+        list.forEach(function(m) {
+          var opt = document.createElement("option");
+          opt.value = m; opt.textContent = m || "(personalizado)";
+          if (m === selectedModel) opt.selected = true;
+          modelSel.appendChild(opt);
+        });
+        if (provider === "custom") {
+          var existInp = $("jouleCfgModelCustom");
+          if (!existInp) {
+            var inp = document.createElement("input");
+            inp.type = "text"; inp.id = "jouleCfgModelCustom"; inp.className = "joule-cfg-input";
+            inp.placeholder = "nombre del modelo"; inp.value = selectedModel || "";
+            inp.style.marginBottom = "8px";
+            modelSel.parentNode.insertBefore(inp, modelSel.nextSibling);
+          }
+          modelSel.style.display = "none";
+        } else {
+          var customInp = $("jouleCfgModelCustom");
+          if (customInp) customInp.parentNode.removeChild(customInp);
+          modelSel.style.display = "";
+        }
+      }
+      btn.addEventListener("click", function() {
+        panel.style.display = panel.style.display === "none" ? "block" : "none";
+        if (panel.style.display === "block") populatePanel();
+      });
+      var provSel = $("jouleCfgProvider");
+      if (provSel) {
+        provSel.addEventListener("change", function() {
+          var prov = this.value;
+          var groqHint = $("jouleCfgGroqHint");
+          var endRow = $("jouleCfgEndpointRow");
+          if (groqHint) groqHint.style.display = prov === "groq" ? "block" : "none";
+          if (endRow) endRow.style.display = prov === "custom" ? "block" : "none";
+          updateModelOptions(prov, "");
+        });
+      }
+      var saveBtn = $("jouleCfgSave");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", function() {
+          var prov = ($("jouleCfgProvider") || {}).value || "none";
+          var key = ($("jouleCfgKey") || {}).value || "";
+          var customInp = $("jouleCfgModelCustom");
+          var model = customInp ? customInp.value : (($("jouleCfgModel") || {}).value || "");
+          var endpoint = ($("jouleCfgEndpoint") || {}).value || "";
+          self._jouleLlmCfg = { provider: prov, apiKey: key, model: model, endpoint: endpoint };
+          try { localStorage.setItem("veci-joule-llm", JSON.stringify(self._jouleLlmCfg)); } catch(e) {}
+          var badgEl = $("jouleBadgeModel");
+          if (badgEl) badgEl.textContent = prov !== "none" ? prov : "";
+          if (panel) panel.style.display = "none";
+        });
+      }
     }
 
     _answerCopilotQuery(prompt) {

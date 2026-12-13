@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.5.1",
+  "version": "3.6.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.5.1 — Bugfix: getPnlBridgeJson propiedades correctas, getMonteCarloProbPayback contra target real, leasing payback, listener leak slider, paybackTarget en escenarios",
+  "description": "v3.6.0 — Joule: selector modelo gratuito (Groq/OpenAI/Anthropic), respuestas instantáneas (fecha, hora, SAC export, compartir) y fallback LLM con contexto del portfolio",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",

@@ -3,6 +3,14 @@
 Todas las versiones notables del **VECI CAPEX Investment Simulator** se documentan aquí.
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [3.6.0] — Diciembre 2026
+
+### Añadido
+- **Joule: respuestas instantáneas locales** — fecha/hora actual, redirección a wttr.in para tiempo meteorológico, guía completa de exportación SAC (PDF, Excel, CSV, PNG) y guía de compartición con compañeros (publicar historia, enlace, distribución por correo, Teams).
+- **Joule: selector de modelo IA** — botón ⚙ en cabecera de Joule abre panel de configuración con soporte para Groq (gratis, Llama 3), OpenAI, Anthropic y endpoint personalizado. Config persiste en localStorage.
+- **Joule: fallback LLM** — cuando el análisis local no cubre la pregunta, Joule llama al modelo configurado con contexto del portfolio (proyectos, TIR, VAN, CAPEX).
+- Badge de modelo activo visible en cabecera de Joule.
+
 ## [3.5.1] — Diciembre 2026
 
 ### Corregido

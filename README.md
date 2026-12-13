@@ -1,22 +1,20 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.5.1**
+**SAP Analytics Cloud Custom Widget — v3.6.0**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
 
 ---
 
-## Novedades v3.5.1
+## Novedades v3.6.0
 
-| Corregido | Descripción |
+| Añadido | Descripción |
 |---|---|
-| **`getPnlBridgeJson()`** | Propiedades incorrectas (`prj.capex`, `prj.price`) devolvían ceros; ahora usa `prj.unitCost`, `prj.ttvPerUnit`, `prj.usefulLife`. |
-| **`getPnlBridgeJson()` NPV** | Descuento mensual aplicado a CFs anuales; corregido a `calcNPV(cfs, dr)`. |
-| **`getMonteCarloProbPayback()`** | Medía cualquier payback (`v < 999`) en vez del objetivo; ahora compara contra `paybackTarget`. |
-| **Payback leasing** | Proyectos leasing reportaban payback = M1; corregido con flag `seenNeg`. |
-| **Slider CF listener leak** | `_initCfSlider()` acumulaba listeners; corregido con guard `_cfSliderInited`. |
-| **Tarjetas de escenario** | `self._paybackTarget` → `self._props.paybackTarget`; el color de payback ya respeta la configuración. |
-| **`_findPrjByQuery()`** | Desempate por longitud para evitar match con proyectos de nombre corto. |
+| **Joule respuestas básicas** | Fecha/hora actual, meteorología (redirect wttr.in), guía exportación SAC (PDF/Excel/CSV/PNG) y guía compartición (publicar, enlace, correo, Teams). |
+| **Joule selector de modelo** | Botón ⚙ en cabecera abre panel de configuración: Groq (gratis, Llama 3), OpenAI, Anthropic o endpoint personalizado. Config persiste en localStorage. |
+| **Joule fallback LLM** | Si la pregunta no cubre el análisis local, Joule llama al modelo configurado con contexto del portfolio. |
+| **Badge de modelo activo** | Visible en la cabecera de Joule cuando hay un proveedor configurado. |
+
 
 ---
 
