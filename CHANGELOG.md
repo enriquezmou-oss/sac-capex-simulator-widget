@@ -3,6 +3,14 @@
 Todas las versiones notables del **VECI CAPEX Investment Simulator** se documentan aquí.
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [3.7.0] — Diciembre 2026
+
+### Añadido
+- **Barra de navegación por pestañas** — 6 tabs (Proyectos, Análisis, Planificación, Monte Carlo, Escenarios, P&L) con navegación inmediata por sección. Reemplaza el scroll lineal por una UX estructurada tipo SAC.
+- **Formulario rápido de nuevos proyectos en Planificación** — botón "+ Nuevo Proyecto" en la sección Gantt abre formulario inline con nombre, ID, BU, mes de inicio, coste, vida útil y TTV. Preview en tiempo real con VAN estimado y payback. Al confirmar, el proyecto se añade al portfolio y actualiza todos los gráficos.
+- **Paleta SAP Analytics Cloud en todos los gráficos** — `SAC_COLORS`, `SAC_GRID`, `SAC_AXIS`, `SAC_ZERO`, `SAC_TEXT` sustituyen los colores genéricos. `BU_COLORS` y `SLOT_COLORS` actualizados al sistema cromático SAP.
+- **Mejoras visuales en secciones y gráficos** — `.chart-section` con sombra sutil SAC, `.chart-title` con tipografía SAP, bordes en tono `#E5E8EB` en todas las secciones analíticas. Gradientes de Ranking, Tornado y Monte Carlo actualizados al palette SAP.
+
 ## [3.6.0] — Diciembre 2026
 
 ### Añadido

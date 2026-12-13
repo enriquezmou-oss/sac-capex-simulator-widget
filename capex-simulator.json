@@ -1,8 +1,8 @@
 {
   "id": "com.veci.capex.simulator",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "name": "VECI CAPEX Investment Simulator",
-  "description": "v3.6.0 — Joule: selector modelo gratuito (Groq/OpenAI/Anthropic), respuestas instantáneas (fecha, hora, SAC export, compartir) y fallback LLM con contexto del portfolio",
+  "description": "v3.7.0 — Navegación por pestañas SAC (6 tabs), formulario rápido de nuevos proyectos en Planificación con preview VAN/payback, paleta SAP Analytics Cloud en todos los gráficos",
   "newInstancePrefix": "CapexSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",

@@ -1,6 +1,11 @@
 (function () {
-  var VERSION = "3.6.0";
+  var VERSION = "3.7.0";
   var VERSION_DATE = "Diciembre 2026";
+  var SAC_COLORS = ["#1870A4","#107E3E","#C77300","#6C3B8C","#0A6E6E","#BB0000","#395C7B","#5C2D57"];
+  var SAC_GRID   = "#E5E8EB";
+  var SAC_AXIS   = "#6B7C8D";
+  var SAC_ZERO   = "#8A9BB0";
+  var SAC_TEXT   = "#1D2D3E";
 
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
   function fmt(n, d) {
@@ -232,9 +237,9 @@
       .progress-fill.over { background:#bb0000; }
 
       /* Chart sections */
-      .chart-section  { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+      .chart-section  { background:#fff; border:1px solid #E5E8EB; border-radius:8px; padding:14px 16px; margin-bottom:10px; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
       .chart-header   { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-      .chart-title    { font-size:12px; font-weight:700; color:#0a2e5c; }
+      .chart-title    { font-size:12px; font-weight:700; color:#1D2D3E; letter-spacing:0.01em; }
       .chart-legend   { display:flex; flex-wrap:wrap; gap:14px; margin-top:7px; padding-top:7px; border-top:1px solid #eef2f6; }
       .legend-item    { display:flex; align-items:center; gap:6px; font-size:11px; color:#3b4a5c; }
       .legend-swatch  { width:22px; height:3px; border-radius:2px; flex-shrink:0; }
@@ -381,7 +386,7 @@
       .curve-toggle:hover:not(.active) { background:#f0f4f8; }
 
       /* ── Heatmap ── */
-      .heatmap-section { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+      .heatmap-section { background:#fff; border:1px solid #E5E8EB; border-radius:8px; padding:12px 14px; margin-bottom:10px; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
       .heatmap-title { font-size:12px; font-weight:700; color:#0a2e5c; margin-bottom:9px; }
       .heatmap-grid { display:grid; grid-template-columns:70px repeat(3,1fr); gap:4px; font-size:11px; }
       .hm-cell { padding:7px 6px; border-radius:5px; text-align:center; font-weight:700; font-size:11px; transition:opacity 0.15s; }
@@ -543,7 +548,7 @@
       .tax-shield-wrap input[type="checkbox"] { margin:0; cursor:pointer; }
 
       /* ── v2.5.0 Ranking section ── */
-      .ranking-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .ranking-section { background:#fff; border:1px solid #E5E8EB; border-radius:10px; padding:14px 16px; margin:10px 0; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
       .ranking-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
       :host([data-theme="dark"]) .ranking-section { background:#1a2535; border-color:#2d3f56; }
       :host([data-theme="dark"]) .ranking-title { color:#e2eaf4; }
@@ -551,7 +556,7 @@
       :host([data-theme="veci"]) .ranking-title { color:#006837; }
 
       /* ── v2.5.0 Tornado section ── */
-      .tornado-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .tornado-section { background:#fff; border:1px solid #E5E8EB; border-radius:10px; padding:14px 16px; margin:10px 0; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
       .tornado-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
       :host([data-theme="dark"]) .tornado-section { background:#1a2535; border-color:#2d3f56; }
       :host([data-theme="dark"]) .tornado-title { color:#e2eaf4; }
@@ -559,7 +564,7 @@
       :host([data-theme="veci"]) .tornado-title { color:#006837; }
 
       /* ── v2.5.0 Monte Carlo section ── */
-      .montecarlo-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .montecarlo-section { background:#fff; border:1px solid #E5E8EB; border-radius:10px; padding:14px 16px; margin:10px 0; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
       .montecarlo-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
       .btn-mc-run { padding:7px 16px; background:#14488a; color:#fff; border:none; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; margin-bottom:10px; }
       .btn-mc-run:hover { background:#0d3570; }
@@ -571,7 +576,7 @@
       :host([data-theme="veci"]) .montecarlo-title { color:#006837; }
 
       /* ── v2.5.0 Gantt section ── */
-      .gantt-section { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 16px; margin:10px 0; }
+      .gantt-section { background:#fff; border:1px solid #E5E8EB; border-radius:10px; padding:14px 16px; margin:10px 0; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
       .gantt-title { font-size:13px; font-weight:700; color:#0a2e5c; margin-bottom:10px; }
       :host([data-theme="dark"]) .gantt-section { background:#1a2535; border-color:#2d3f56; }
       :host([data-theme="dark"]) .gantt-title { color:#e2eaf4; }
@@ -637,7 +642,7 @@
       :host([data-theme="dark"]) .ai-suggestion-pill { border-color:#2d3f56; color:#94a3b8; }
 
       /* ── v2.7.1 chart context + legend helpers ── */
-      .chart-ctx { font-size:11.5px; color:#5b6b7c; margin:0 0 8px 0; line-height:1.5; padding:0 2px; }
+      .chart-ctx { font-size:11.5px; color:#6B7C8D; margin:0 0 8px 0; line-height:1.5; padding:0 2px; }
       .legend-item { display:flex; align-items:center; gap:5px; font-size:10.5px; color:#5b6b7c; }
       .legend-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
       .legend-line { width:20px; height:3px; border-radius:2px; flex-shrink:0; }
@@ -688,6 +693,26 @@
       :host([data-theme="dark"]) .copilot-input-row { background:#1e293b; border-color:#334155; }
       :host([data-theme="dark"]) .copilot-input { background:#0f172a; color:#e2e8f0; border-color:#334155; }
       :host([data-theme="dark"]) .copilot-pill { background:#334155; color:#94a3b8; border-color:#475569; }
+      /* ── v3.7.0 Nav bar ── */
+      .sac-nav-bar { display:flex; gap:4px; padding:8px 14px 0; background:#fff; border-bottom:2px solid #E5E8EB; position:sticky; top:0; z-index:200; flex-wrap:wrap; }
+      .sac-nav-tab { padding:7px 16px; border:none; background:transparent; font-size:12px; font-weight:500; color:#6B7C8D; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; white-space:nowrap; transition:color 0.15s, border-color 0.15s; border-radius:0; }
+      .sac-nav-tab:hover { color:#0070F2; }
+      .sac-nav-tab.active { color:#0070F2; border-bottom-color:#0070F2; font-weight:700; }
+      :host([data-theme="dark"]) .sac-nav-bar { background:#1e293b; border-bottom-color:#334155; }
+      :host([data-theme="dark"]) .sac-nav-tab { color:#94a3b8; }
+      :host([data-theme="dark"]) .sac-nav-tab.active { color:#60a5fa; border-bottom-color:#60a5fa; }
+      /* ── v3.7.0 Gantt quickform ── */
+      .btn-gantt-addprj { background:#0070F2; color:#fff; border:none; border-radius:7px; padding:5px 14px; font-size:11.5px; font-weight:600; cursor:pointer; }
+      .btn-gantt-addprj:hover { background:#005BD3; }
+      .gantt-quickform { background:#f8fafc; border:1px solid #DDE3EA; border-radius:8px; padding:14px; margin:10px 0; }
+      .gantt-qf-row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+      .gantt-qf-field { display:flex; flex-direction:column; gap:3px; }
+      .gantt-qf-field label { font-size:10px; color:#6B7C8D; font-weight:600; }
+      .gantt-qf-field input, .gantt-qf-field select { border:1px solid #C5D0DE; border-radius:5px; padding:5px 8px; font-size:11.5px; min-width:80px; }
+      .gantt-qf-preview { margin-top:10px; padding:8px 12px; background:#EFF6FF; border-radius:6px; font-size:11px; color:#1D2D3E; }
+      .gantt-qf-actions { display:flex; gap:8px; margin-top:10px; }
+      .btn-gqf-add { background:#107E3E; color:#fff; border:none; border-radius:6px; padding:6px 16px; font-size:12px; font-weight:600; cursor:pointer; }
+      .btn-gqf-cancel { background:transparent; color:#6B7C8D; border:1px solid #C5D0DE; border-radius:6px; padding:6px 14px; font-size:12px; cursor:pointer; }
       .svg-chart { width:100%; height:auto; display:block; }
       /* ── v2.8.0 Inline number input ── */
       .section-block { background:#fff; border-radius:10px; padding:16px 18px; margin:0 0 16px; box-shadow:0 1px 4px rgba(0,0,0,0.07); border:1px solid #edf0f4; }
@@ -885,11 +910,21 @@
       </div>
     </div>
 
+    <!-- NAV BAR -->
+    <div class="sac-nav-bar" id="sacNavBar">
+      <button class="sac-nav-tab active" data-nav="proyectos">Proyectos</button>
+      <button class="sac-nav-tab" data-nav="analisis">An&#225;lisis</button>
+      <button class="sac-nav-tab" data-nav="planificacion">Planificaci&#243;n</button>
+      <button class="sac-nav-tab" data-nav="montecarlo">Monte Carlo</button>
+      <button class="sac-nav-tab" data-nav="escenarios">Escenarios</button>
+      <button class="sac-nav-tab" data-nav="pnl">P&amp;L</button>
+    </div>
+
     <!-- Projects grid -->
-    <div class="projects-grid" id="projectsGrid"></div>
+    <div class="projects-grid" id="projectsGrid" data-nav-sec="proyectos"></div>
 
     <!-- New project button + form -->
-    <div style="padding:0 2px;">
+    <div style="padding:0 2px;" data-nav-sec="proyectos">
       <button class="btn-new-project" id="btnNewProject">+ Nuevo Proyecto</button>
       <div class="new-project-form" id="newProjectForm">
         <div class="np-row">
@@ -921,7 +956,7 @@
     </div>
 
     <!-- CAPEX bar chart -->
-    <div class="chart-section">
+    <div class="chart-section" data-nav-sec="analisis">
       <div class="chart-header">
         <span class="chart-title">CAPEX por Proyecto y Unidad de Negocio (k&#8364;)<button class="help-btn" data-help-id="capex">?</button></span>
         <span>
@@ -935,7 +970,7 @@
     </div>
 
     <!-- Cash flow curves -->
-    <div class="chart-section">
+    <div class="chart-section" data-nav-sec="analisis">
       <div class="chart-header">
         <span class="chart-title">Curvas de Flujo de Caja Acumulado (k&#8364;)<button class="help-btn" data-help-id="cf">?</button></span>
         <span>
@@ -1023,7 +1058,7 @@
     </div>
 
     <!-- Estudio Comparativo de Modelos -->
-    <div class="section-block" id="modelCompareSection">
+    <div class="section-block" id="modelCompareSection" data-nav-sec="analisis">
       <div class="section-header">
         <h3 class="section-title">Estudio Comparativo de Modelos de Forecasting</h3>
         <button id="btnRunComparison" class="btn-secondary btn-sm">&#9654; Ejecutar comparativa</button>
@@ -1036,7 +1071,7 @@
     </div>
 
     <!-- Portfolio matrix -->
-    <div class="chart-section">
+    <div class="chart-section" data-nav-sec="analisis">
       <div class="chart-header">
         <span class="chart-title">Matriz de Portfolio: VAN vs TIR por Proyecto<button class="help-btn" data-help-id="scenarios">?</button></span>
         <span>
@@ -1050,7 +1085,7 @@
     </div>
 
     <!-- P&L Bridge -->
-    <div class="pl-bridge" id="plBridgeSection">
+    <div class="pl-bridge" id="plBridgeSection" data-nav-sec="pnl">
       <div class="pl-bridge-title">
         Puente P&amp;L — Vista Previa del Impacto por Unidad de Negocio
         <span class="pl-bridge-sub">Cifras que se inyectarán al pulsar "Sincronizar SAC"</span>
@@ -1059,7 +1094,7 @@
     </div>
 
     <!-- Scenario comparison -->
-    <div class="scenario-panel" id="scenarioPanel" style="display:none;">
+    <div class="scenario-panel" id="scenarioPanel" style="display:none;" data-nav-sec="escenarios">
       <div class="scenario-header" id="scenarioHeader">Comparativa de Escenarios</div>
       <div id="scenarioSection" style="margin-bottom:12px;"></div>
       <div id="scenarioTableContainer"></div>
@@ -1070,7 +1105,7 @@
     </div>
 
     <!-- Sensitivity heatmap -->
-    <div class="heatmap-section" id="heatmapSection">
+    <div class="heatmap-section" id="heatmapSection" data-nav-sec="analisis">
       <div class="heatmap-title">Sensibilidad: VAN Portfolio — Demanda TTV × Puesta en Marcha<button class="help-btn" data-help-id="heatmap">?</button></div>
       <p class="chart-ctx">Cada celda simula el VAN del portfolio combinando un nivel de demanda TTV (filas) con un retraso en la puesta en marcha (columnas). Verde = crea valor, rojo = destruye valor. La celda central es el escenario base actual.</p>
       <div id="heatmapContainer"></div>
@@ -1078,7 +1113,7 @@
     </div>
 
     <!-- Ranking PI & EVA -->
-    <div class="ranking-section" id="rankingSection">
+    <div class="ranking-section" id="rankingSection" data-nav-sec="analisis">
       <div class="ranking-title">Ranking de Proyectos — &#205;ndice de Rentabilidad (PI) &amp; EVA</div>
       <p class="chart-ctx">PI (&#205;ndice de Rentabilidad) = VAN / CAPEX. PI &gt; 0 crea valor por euro invertido. EVA = (TIR &#8722; WACC) &#215; CAPEX mide el valor econ&#243;mico a&#241;adido. Proyectos ordenados de mayor a menor PI.</p>
       <svg id="rankingChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
@@ -1086,7 +1121,7 @@
     </div>
 
     <!-- Tornado Chart -->
-    <div class="tornado-section" id="tornadoSection">
+    <div class="tornado-section" id="tornadoSection" data-nav-sec="analisis">
       <div class="tornado-title">An&#225;lisis de Sensibilidad — Tornado Chart (&#177;10% por par&#225;metro)<button class="help-btn" data-help-id="tornado">?</button></div>
       <p class="chart-ctx">Sensibilidad del VAN portfolio a una variaci&#243;n de &#177;10% en cada par&#225;metro. Las barras m&#225;s largas indican los drivers de mayor riesgo. Izquierda = impacto negativo (&#8722;10%), derecha = impacto positivo (+10%).</p>
       <svg id="tornadoChart" class="svg-chart" viewBox="0 0 700 200" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
@@ -1094,7 +1129,7 @@
     </div>
 
     <!-- Monte Carlo -->
-    <div class="montecarlo-section" id="montecarloSection">
+    <div class="montecarlo-section" id="montecarloSection" data-nav-sec="montecarlo">
       <div class="montecarlo-title">Simulaci&#243;n Monte Carlo — VAN Portfolio (hasta 10.000 iteraciones)<button class="help-btn" data-help-id="montecarlo">?</button></div>
       <p class="chart-ctx">Distribuci&#243;n del VAN portfolio sobre iteraciones con perturbaci&#243;n gaussiana. P10/P50/P90 marcan los percentiles de riesgo. P(VAN&gt;0) indica la probabilidad de que el portfolio cree valor.</p>
       <div class="mc-profile-row">
@@ -1115,9 +1150,36 @@
     </div>
 
     <!-- Mini-Gantt + Despliegue -->
-    <div class="gantt-section" id="ganttSection" style="position:relative">
-      <div class="gantt-title">Planificaci&#243;n — Inicio y Perfil de Desembolso por Proyecto</div>
+    <div class="gantt-section" id="ganttSection" style="position:relative" data-nav-sec="planificacion">
+      <div class="gantt-title">
+        Planificaci&#243;n — Inicio y Perfil de Desembolso por Proyecto
+        <button class="btn-gantt-addprj" id="btnGanttAddPrj">+ Nuevo Proyecto</button>
+      </div>
       <p class="chart-ctx">Planificaci&#243;n temporal de cada proyecto. La barra muestra la duraci&#243;n de vida &#250;til desde el mes de inicio. La zona sombreada indica el periodo de rampa de maduraci&#243;n comercial.</p>
+      <!-- Quick-add project form for Gantt -->
+      <div class="gantt-quickform" id="ganttQuickForm" style="display:none;">
+        <div class="gantt-qf-row">
+          <div class="gantt-qf-field"><label>Nombre</label><input id="gqfName" type="text" placeholder="Nombre proyecto" maxlength="40"/></div>
+          <div class="gantt-qf-field"><label>ID</label><input id="gqfId" type="text" placeholder="PRJ_XXX" maxlength="15"/></div>
+          <div class="gantt-qf-field"><label>BU</label>
+            <select id="gqfBu">
+              <option value="BU1">BU1 Vacacional</option>
+              <option value="BU3">BU3 Tour Op.</option>
+              <option value="BU4">BU4 Banco Camas</option>
+              <option value="BU5">BU5 Otros</option>
+            </select>
+          </div>
+          <div class="gantt-qf-field"><label>Mes inicio</label><input id="gqfStart" type="number" value="1" min="1" max="60" step="1"/></div>
+          <div class="gantt-qf-field"><label>Coste k&#8364;</label><input id="gqfCost" type="number" value="100" min="1" step="10"/></div>
+          <div class="gantt-qf-field"><label>Vida (m)</label><input id="gqfLife" type="number" value="36" min="12" max="120" step="12"/></div>
+          <div class="gantt-qf-field"><label>TTV k&#8364;</label><input id="gqfTtv" type="number" value="500" min="1" step="50"/></div>
+        </div>
+        <div class="gantt-qf-preview" id="gqfPreview"></div>
+        <div class="gantt-qf-actions">
+          <button class="btn-gqf-add" id="btnGqfAdd">&#10003; A&#241;adir Proyecto</button>
+          <button class="btn-gqf-cancel" id="btnGqfCancel">&#215; Cancelar</button>
+        </div>
+      </div>
       <svg id="ganttChart" class="svg-chart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div class="chart-legend" style="margin-top:6px;"><span class="legend-item"><span class="legend-rect" style="background:#005BD3;opacity:0.7"></span>Vida &#250;til</span><span class="legend-item" style="margin-left:12px;"><span class="legend-rect" style="background:#ffa726;opacity:0.5"></span>Rampa comercial</span></div>
       <div id="ganttTooltip"></div>
@@ -1230,8 +1292,8 @@
     { id:"PRJ_MOTOR_WEB",  name:"Motor Reservas Web / App",        bu:"BU3", buName:"Tour Operadores", buType:"digital",  time:"202601", units:1,  maxUnits:5,  unitCost:280, maxCost:500, usefulLife:36, ttvPerUnit:5000, enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" },
     { id:"PRJ_API_XML",    name:"Integración XML Proveedores",      bu:"BU4", buName:"Banco de Camas",  buType:"digital",  time:"202603", units:2,  maxUnits:10, unitCost:95,  maxCost:200, usefulLife:36, ttvPerUnit:1200, enabled:true, startMonth:1, disbProfile:"upfront", financingType:"capex" }
   ];
-  var BU_COLORS  = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
-  var SLOT_COLORS = ["#14488a","#008282","#6b2d8b","#b35900","#0d6e44","#9b1c1c","#1e3a8a","#854d0e"];
+  var BU_COLORS  = { "BU1":"#1870A4", "BU2":"#107E3E", "BU3":"#0A6E6E", "BU4":"#6C3B8C", "BU5":"#C77300" };
+  var SLOT_COLORS = ["#1870A4","#0A6E6E","#6C3B8C","#C77300","#0d6e44","#9b1c1c","#1e3a8a","#854d0e"];
   function getBuColor(bu, customBUs) {
     if (customBUs && customBUs[bu]) return customBUs[bu].color;
     return BU_COLORS[bu] || "#64748b";
@@ -1643,6 +1705,10 @@
 
       /* Model comparison */
       $("btnRunComparison").addEventListener("click", function(){ self._runModelComparison(); });
+
+      /* Nav bar + Gantt quick form */
+      self._initNavBar();
+      self._initGanttQuickForm();
     }
 
     _applyTheme(theme) {
@@ -1664,6 +1730,110 @@
 
     _tc(light, dark) {
       return this._theme === "dark" ? dark : light;
+    }
+
+    _initNavBar() {
+      var self = this;
+      var tabs = self._shadowRoot.querySelectorAll(".sac-nav-tab");
+      tabs.forEach(function(tab) {
+        tab.addEventListener("click", function() {
+          self._setNavSection(tab.getAttribute("data-nav"));
+        });
+      });
+      self._setNavSection("proyectos");
+    }
+
+    _setNavSection(active) {
+      var self = this;
+      var tabs = self._shadowRoot.querySelectorAll(".sac-nav-tab");
+      tabs.forEach(function(tab) {
+        tab.classList.toggle("active", tab.getAttribute("data-nav") === active);
+      });
+      var secs = self._shadowRoot.querySelectorAll("[data-nav-sec]");
+      secs.forEach(function(sec) {
+        sec.style.display = (sec.getAttribute("data-nav-sec") === active) ? "" : "none";
+      });
+      /* scenarioPanel only shows in escenarios tab if there are saved scenarios */
+      if (active === "escenarios") {
+        var sp = self._shadowRoot.getElementById("scenarioPanel");
+        if (sp && self._savedScenarios && self._savedScenarios.length === 0) {
+          sp.style.display = "none";
+        }
+      }
+    }
+
+    _initGanttQuickForm() {
+      var self = this;
+      var $ = function(id){ return self._shadowRoot.getElementById(id); };
+      var toggleForm = function(show) {
+        $("ganttQuickForm").style.display = show ? "block" : "none";
+      };
+      $("btnGanttAddPrj").addEventListener("click", function() {
+        toggleForm($("ganttQuickForm").style.display === "none" || $("ganttQuickForm").style.display === "");
+        self._gqfUpdatePreview();
+      });
+      $("btnGqfCancel").addEventListener("click", function() { toggleForm(false); });
+
+      var inputIds = ["gqfName","gqfId","gqfBu","gqfStart","gqfCost","gqfLife","gqfTtv"];
+      inputIds.forEach(function(id) {
+        var el = $(id);
+        if (el) el.addEventListener("input", function() { self._gqfUpdatePreview(); });
+        if (el) el.addEventListener("change", function() { self._gqfUpdatePreview(); });
+      });
+
+      $("btnGqfAdd").addEventListener("click", function() {
+        var name = $("gqfName").value.trim();
+        var id   = $("gqfId").value.trim().toUpperCase() || ("PRJ_" + (self._projects.length + 1));
+        var bu   = $("gqfBu").value;
+        var startM = parseInt($("gqfStart").value, 10) || 1;
+        var cost = parseFloat($("gqfCost").value) || 100;
+        var life = parseInt($("gqfLife").value, 10) || 36;
+        var ttv  = parseFloat($("gqfTtv").value) || 500;
+        if (!name) { self._showToast("Introduce un nombre para el proyecto"); return; }
+        var units = Math.round(cost / 10) || 1;
+        var newPrj = {
+          id: id, name: name, bu: bu, type: "physical",
+          units: units, unitCost: Math.round(cost / units), usefulLife: life,
+          ttvPerUnit: ttv, startMonth: startM, rampUp: Math.min(6, Math.round(life / 6))
+        };
+        self._projects.push(newPrj);
+        self._recalculate();
+        toggleForm(false);
+        $("gqfName").value = ""; $("gqfId").value = "";
+        self._showToast("Proyecto \"" + name + "\" añadido al portfolio");
+        /* switch to analisis tab to show charts */
+        self._setNavSection("analisis");
+      });
+    }
+
+    _gqfUpdatePreview() {
+      var self = this;
+      var $ = function(id){ return self._shadowRoot.getElementById(id); };
+      var name  = $("gqfName").value.trim() || "Nuevo Proyecto";
+      var cost  = parseFloat($("gqfCost").value) || 100;
+      var life  = parseInt($("gqfLife").value, 10) || 36;
+      var ttv   = parseFloat($("gqfTtv").value) || 500;
+      var start = parseInt($("gqfStart").value, 10) || 1;
+      var dr    = self._props.discountRate || 0.08;
+      var nm    = self._props.netMarginRate || 0.18;
+      var rev   = ttv * nm;
+      var npv   = 0;
+      for (var m = 1; m <= life; m++) {
+        var cf = rev - (m === 1 ? cost : 0);
+        npv += cf / Math.pow(1 + dr / 12, m);
+      }
+      var payback = cost / (rev / 12);
+      var preview = $("gqfPreview");
+      if (preview) {
+        preview.innerHTML =
+          "<span><b>" + name + "</b> &nbsp;|&nbsp; " +
+          "Inicio: M" + start + " &nbsp;|&nbsp; " +
+          "CAPEX: <b>" + cost.toFixed(0) + " k€</b> &nbsp;|&nbsp; " +
+          "Vida: " + life + " m &nbsp;|&nbsp; " +
+          "VAN estimado: <b style=\"color:" + (npv >= 0 ? "#107E3E" : "#BB0000") + "\">" + (npv >= 0 ? "+" : "") + npv.toFixed(0) + " k€</b> &nbsp;|&nbsp; " +
+          "Payback: ~" + payback.toFixed(1) + " m" +
+          "</span>";
+      }
     }
 
     _openModal(svgId, title) {
@@ -1729,7 +1899,7 @@
       var html = '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
       html += '<thead><tr><th style="padding:6px 4px;text-align:left;color:'+self._tc("#5b6b7c","#94a3b8")+';">Demanda TTV \\ Puesta en marcha</th>';
       delayLabels.forEach(function(dl){
-        html += '<th style="padding:6px 8px;text-align:center;font-weight:600;color:'+self._tc("#14488a","#93c5fd")+';">'+dl+'</th>';
+        html += '<th style="padding:6px 8px;text-align:center;font-weight:600;color:'+self._tc("#1870A4","#93c5fd")+';">'+dl+'</th>';
       });
       html += '</tr></thead><tbody>';
 
@@ -2191,8 +2361,8 @@
       var maxAbsPI = Math.max.apply(null, items.map(function(x){ return Math.abs(x.pi); }).concat([0.5]));
       var midX = labelW + barArea * maxAbsPI / (2 * maxAbsPI);
       var defs = [
-        '<linearGradient id="rkPosGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#059669"/><stop offset="100%" stop-color="#34d399"/></linearGradient>',
-        '<linearGradient id="rkNegGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#f87171"/></linearGradient>'
+        '<linearGradient id="rkPosGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#107E3E"/><stop offset="100%" stop-color="#34D399"/></linearGradient>',
+        '<linearGradient id="rkNegGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#BB0000"/><stop offset="100%" stop-color="#F87171"/></linearGradient>'
       ];
       var parts = ['<defs>'+defs.join("")+'</defs>'];
       parts.push('<text x="'+labelW+'" y="14" font-size="10" fill="#94a3b8" text-anchor="end" font-family="\'72\',sans-serif">PI = VAN/CAPEX</text>');
@@ -2267,8 +2437,8 @@
       var toX = function(v){ return labelW + (v - minV) / range * barArea; };
       var baseX = toX(baseVan);
       var defs = [
-        '<linearGradient id="tornPosGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1a56db"/><stop offset="100%" stop-color="#60a5fa"/></linearGradient>',
-        '<linearGradient id="tornNegGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#f87171"/></linearGradient>'
+        '<linearGradient id="tornPosGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1870A4"/><stop offset="100%" stop-color="#5BAEE8"/></linearGradient>',
+        '<linearGradient id="tornNegGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#BB0000"/><stop offset="100%" stop-color="#F87171"/></linearGradient>'
       ];
       var parts = ['<defs>'+defs.join("")+'</defs>'];
       /* chart background */
@@ -2372,8 +2542,8 @@
       var bw = chartW / bins;
       var defs = [], parts = [];
       /* gradient defs */
-      defs.push('<linearGradient id="mcPosG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient>');
-      defs.push('<linearGradient id="mcNegG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>');
+      defs.push('<linearGradient id="mcPosG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34D399"/><stop offset="100%" stop-color="#107E3E"/></linearGradient>');
+      defs.push('<linearGradient id="mcNegG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F87171"/><stop offset="100%" stop-color="#BB0000"/></linearGradient>');
       parts.push('<defs>'+defs.join("")+'</defs>');
       counts.forEach(function(c, i){
         var x = padL + i * bw;
@@ -2696,7 +2866,7 @@
       /* vertical grid lines at 25%, 50%, 75% */
       [0.25, 0.5, 0.75].forEach(function(pct){
         var gx = labelW + pct * barArea;
-        out.push('<line x1="'+gx.toFixed(1)+'" y1="0" x2="'+gx.toFixed(1)+'" y2="'+H+'" stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="2,3"/>');
+        out.push('<line x1="'+gx.toFixed(1)+'" y1="0" x2="'+gx.toFixed(1)+'" y2="'+H+'" stroke="#E5E8EB" stroke-width="0.5" stroke-dasharray="2,3"/>');
       });
       /* Tooltip group for CAPEX bars */
       var tipBg = self._tc("white","#1e293b"), tipBorder = self._tc("#c8d5df","#334155");
@@ -2993,9 +3163,9 @@
           });
           amortPts.push(-cumAmort);
         }
-        out.push('<path d="'+smoothBezier(toPts(amortPts))+'" fill="none" stroke="'+self._tc("#b35900","#fb923c")+'" stroke-width="1.5" stroke-dasharray="6,3" opacity="0.65"/>');
+        out.push('<path d="'+smoothBezier(toPts(amortPts))+'" fill="none" stroke="'+self._tc("#C77300","#fb923c")+'" stroke-width="1.5" stroke-dasharray="6,3" opacity="0.65"/>');
         var aLastX = xP(amortPts.length-1).toFixed(2), aLastY = yP(amortPts[amortPts.length-1]).toFixed(2);
-        out.push('<text x="'+(Number(aLastX)+5)+'" y="'+(Number(aLastY)+4)+'" font-size="9" fill="'+self._tc("#b35900","#fb923c")+'" font-weight="700" font-family="\'72\',sans-serif">Amort.</text>');
+        out.push('<text x="'+(Number(aLastX)+5)+'" y="'+(Number(aLastY)+4)+'" font-size="9" fill="'+self._tc("#C77300","#fb923c")+'" font-weight="700" font-family="\'72\',sans-serif">Amort.</text>');
       }
 
       /* Pre-compute vertical offsets so overlapping payback pills don't collide */
@@ -3222,7 +3392,7 @@
         +'<rect id="portTipBg" x="0" y="0" width="168" height="62" rx="5" fill="'+self._tc("white","#1e293b")+'" stroke="'+self._tc("#c8d5df","#334155")+'" stroke-width="0.75" opacity="0.96"/>'
         +'<text id="portTipName" x="8" y="13" font-size="9.5" font-weight="700" fill="'+self._tc("#0a2e5c","#e2e8f0")+'" font-family="\'72\',sans-serif"> </text>'
         +'<text id="portTipVan" x="8" y="26" font-size="9" fill="#107e3e" font-family="\'72\',sans-serif"> </text>'
-        +'<text id="portTipTir" x="8" y="38" font-size="9" fill="#6b2d8b" font-family="\'72\',sans-serif"> </text>'
+        +'<text id="portTipTir" x="8" y="38" font-size="9" fill="#6C3B8C" font-family="\'72\',sans-serif"> </text>'
         +'<text id="portTipCap" x="8" y="50" font-size="9" fill="'+self._tc("#3b4a5c","#94a3b8")+'" font-family="\'72\',sans-serif"> </text>'
         +'<text id="portTipBu" x="8" y="62" font-size="8.5" fill="'+self._tc("#8899aa","#64748b")+'" font-family="\'72\',sans-serif"> </text>'
         +'</g>');
@@ -3609,7 +3779,7 @@
         var shortLabel = item.label.length > 14 ? item.label.substring(0, 13) + "…" : item.label;
         parts.push('<text x="' + (labelW - 4) + '" y="' + (y + barH / 2 + 4) + '" text-anchor="end" font-size="10" fill="#3b4a5c" font-family="sans-serif">' + shortLabel + '</text>');
         parts.push('<rect x="' + labelW + '" y="' + y + '" width="' + Math.max(2, parseFloat(barW.toFixed(1))) + '" height="' + barH + '" rx="3" fill="' + color + '"/>');
-        parts.push('<text x="' + (labelW + barW + 4) + '" y="' + (y + barH / 2 + 4) + '" font-size="9" fill="#6b7c8d" font-family="sans-serif">' + item.formatted + '</text>');
+        parts.push('<text x="' + (labelW + barW + 4) + '" y="' + (y + barH / 2 + 4) + '" font-size="9" fill="#6B7C8D" font-family="sans-serif">' + item.formatted + '</text>');
       });
       parts.push('</svg>');
       return parts.join('');
@@ -4218,7 +4388,7 @@
         var best = prjList[0];
         var items = prjList.map(function(prj){ return { label: prj.name, value: prj._tir, formatted: fmt(prj._tir * 100, 1) + "%" }; });
         var maxTir = Math.max.apply(null, prjList.map(function(pr){ return pr._tir; }));
-        var buColors = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
+        var buColors = { "BU1":"#1870A4", "BU3":"#0A6E6E", "BU4":"#6C3B8C", "BU5":"#C77300" };
         var svg = self._copilotBarSvg(items, maxTir, function(item){
           var prj = prjList.filter(function(pr){ return pr.name === item.label; })[0];
           return prj ? (buColors[prj.bu] || "#005BD3") : "#005BD3";
@@ -4279,10 +4449,10 @@
         var x2 = cx + r * Math.sin(angle), y2 = cy - r * Math.cos(angle);
         var large = mixFis > 50 ? 1 : 0;
         var donut = '<svg viewBox="0 0 100 100" width="80" height="80" style="float:right;margin-left:8px;" xmlns="http://www.w3.org/2000/svg">'
-          + '<circle cx="50" cy="50" r="36" fill="none" stroke="#e2e8f0" stroke-width="14"/>'
-          + (mixFis > 0 && mixFis < 100 ? '<path d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' A' + r + ',' + r + ' 0 ' + large + ',1 ' + x2.toFixed(1) + ',' + y2.toFixed(1) + '" fill="none" stroke="#14488a" stroke-width="14"/>' : '')
-          + (mixFis === 0 ? '<circle cx="50" cy="50" r="36" fill="none" stroke="#008282" stroke-width="14"/>' : '')
-          + (mixFis === 100 ? '<circle cx="50" cy="50" r="36" fill="none" stroke="#14488a" stroke-width="14"/>' : '')
+          + '<circle cx="50" cy="50" r="36" fill="none" stroke="#E5E8EB" stroke-width="14"/>'
+          + (mixFis > 0 && mixFis < 100 ? '<path d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' A' + r + ',' + r + ' 0 ' + large + ',1 ' + x2.toFixed(1) + ',' + y2.toFixed(1) + '" fill="none" stroke="#1870A4" stroke-width="14"/>' : '')
+          + (mixFis === 0 ? '<circle cx="50" cy="50" r="36" fill="none" stroke="#0A6E6E" stroke-width="14"/>' : '')
+          + (mixFis === 100 ? '<circle cx="50" cy="50" r="36" fill="none" stroke="#1870A4" stroke-width="14"/>' : '')
           + '<text x="50" y="47" text-anchor="middle" font-size="10" fill="#1d2d3e" font-family="sans-serif" font-weight="700">' + fmt(mixDig, 0) + '%</text>'
           + '<text x="50" y="58" text-anchor="middle" font-size="7" fill="#5b6b7c" font-family="sans-serif">Digital</text>'
           + '</svg>';
@@ -4350,7 +4520,7 @@
         var gW = 240, gLabelW = 80, barAreaW = 160, rowH = 18, padT = 10;
         var gH = active.length * rowH + padT + 10;
         var gParts = ['<svg viewBox="0 0 ' + gW + ' ' + gH + '" width="240" height="' + gH + '" xmlns="http://www.w3.org/2000/svg" style="display:block;margin-top:6px;">'];
-        var buColors2 = { "BU1":"#14488a", "BU3":"#008282", "BU4":"#6b2d8b", "BU5":"#b35900" };
+        var buColors2 = { "BU1":"#1870A4", "BU3":"#0A6E6E", "BU4":"#6C3B8C", "BU5":"#C77300" };
         active.forEach(function(prj, i) {
           var y = padT + i * rowH;
           var start = prj.startMonth || 1;
@@ -4358,7 +4528,7 @@
           var x1g = gLabelW + ((start - 1) / maxLife) * barAreaW;
           var w1g = (life / maxLife) * barAreaW;
           var shortN = prj.name.length > 11 ? prj.name.substring(0, 10) + "…" : prj.name;
-          var col = buColors2[prj.bu] || "#14488a";
+          var col = buColors2[prj.bu] || "#1870A4";
           gParts.push('<text x="' + (gLabelW - 4) + '" y="' + (y + 11) + '" text-anchor="end" font-size="8" fill="#3b4a5c" font-family="sans-serif">' + shortN + '</text>');
           gParts.push('<rect x="' + x1g.toFixed(1) + '" y="' + (y + 2) + '" width="' + Math.max(4, w1g.toFixed(1)) + '" height="12" rx="3" fill="' + col + '" opacity="0.7"/>');
         });

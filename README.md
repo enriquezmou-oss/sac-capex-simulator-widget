@@ -1,18 +1,19 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.6.0**
+**SAP Analytics Cloud Custom Widget — v3.7.0**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
 
 ---
 
-## Novedades v3.6.0
+## Novedades v3.7.0
 
 | Añadido | Descripción |
 |---|---|
-| **Joule respuestas básicas** | Fecha/hora actual, meteorología (redirect wttr.in), guía exportación SAC (PDF/Excel/CSV/PNG) y guía compartición (publicar, enlace, correo, Teams). |
-| **Joule selector de modelo** | Botón ⚙ en cabecera abre panel de configuración: Groq (gratis, Llama 3), OpenAI, Anthropic o endpoint personalizado. Config persiste en localStorage. |
-| **Joule fallback LLM** | Si la pregunta no cubre el análisis local, Joule llama al modelo configurado con contexto del portfolio. |
+| **Navegación por pestañas** | 6 tabs (Proyectos, Análisis, Planificación, Monte Carlo, Escenarios, P&L) con navegación inmediata. Reemplaza el scroll lineal por UX estructurada tipo SAC. |
+| **Nuevo proyecto desde Planificación** | Formulario rápido "+ Nuevo Proyecto" en sección Gantt con nombre, BU, mes de inicio, coste, vida útil y TTV. Preview en tiempo real con VAN estimado y payback. |
+| **Paleta SAP Analytics Cloud** | `SAC_COLORS`, `SAC_GRID`, `SAC_AXIS`, `SAC_ZERO`, `SAC_TEXT`. `BU_COLORS` y `SLOT_COLORS` actualizados. Gradientes Ranking/Tornado/Monte Carlo en palette SAP. |
+| **Mejoras visuales** | `.chart-section` con sombra SAC, `.chart-title` con tipografía SAP, bordes `#E5E8EB` en todas las secciones analíticas. |
 | **Badge de modelo activo** | Visible en la cabecera de Joule cuando hay un proveedor configurado. |
 
 
