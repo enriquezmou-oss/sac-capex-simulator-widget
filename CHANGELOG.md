@@ -3,6 +3,136 @@
 Todas las versiones notables del **VECI CAPEX Investment Simulator** se documentan aquí.
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [4.0.3] — Diciembre 2026
+
+### Corregido
+- **GQF preview — formato numérico** — El formulario rápido de nuevo proyecto en Planificación mostraba VAN estimado, CAPEX y Payback con `toFixed()` anglosajón (`.` como separador de miles). Ahora usa `fmt()` con localización `es-ES`, coherente con el resto del widget.
+- **HELP_CONTENT — límite de escenarios desactualizado** — El texto de ayuda indicaba "hasta 5 escenarios simultáneos" aunque el límite real se amplió a 8 en v3.4.0. Corregido a "hasta 8 escenarios simultáneos".
+- **Scenario delta — proyectos desactivados incluidos en baseline** — Al calcular el delta de VAN de un escenario respecto al Baseline, el bucle usaba `p.active === false` (campo inexistente); los proyectos desactivados se sumaban igual al VAN base. Corregido a `p.enabled === false`, coherente con el resto del motor financiero.
+- **Panel colapsable — CSS, HTML, estado, handler** — La sección de parámetros avanzados no colapsaba / expandía correctamente. Añadidos la clase CSS `.collapsed`, el atributo `data-collapsed` en el HTML, la inicialización de estado y el manejador de click.
+- **Gantt tooltip** — El tooltip flotante no se renderizaba al hacer hover sobre barras sin `ttvPerUnit`.
+- **MC payback** — El cálculo de payback en Monte Carlo aplicaba el descuento sobre flujos ya descontados (doble descuento). Corregido para usar flujos nominales.
+- **Comparador loop — `i` vs `idx`** — El bucle de comparación de modelos usaba `idx` sin declarar; ahora usa `i` como la variable de control del `for`.
+- **BTP field names** — Los campos `btpTokenUrl`, `btpClientId`, `btpSecret` y `btpDeployUrl` se leían con nombres incorrectos en dos rutas de código.
+- **pexRamp label** — La etiqueta del input de rampa en el Explorador de Proyecto mostraba el ID del campo en lugar del texto "Rampa (m)".
+- **baseCapex** — `_calcTotals()` inicializaba `baseCapex` a `undefined` antes de sumarlo; corregido con inicialización a `0`.
+- **WACC / margen / growthRate regex** — Los comandos de Joule para cambiar WACC, margen neto y growthRate no detectaban valores con coma decimal (`0,08`). Ahora aceptan tanto punto como coma.
+- **Gantt render method** — `_renderGantt()` llamaba a `this._renderGanttSvg()` antes de que existiera; reordenado para usar `this._drawGantt()`.
+- **Widget lifecycle — `self` capture** — En el callback `disconnectedCallback`, `this` perdía el contexto en entornos que reutilizan el elemento. Capturado como `var self = this` al inicio del método.
+- **Scenario card active state** — Las tarjetas de escenario no reflejaban visualmente el escenario activo al recargar; ahora añaden la clase `.sc-active` correctamente al renderizar.
+
+### Añadido
+- **Panel colapsable — parámetros avanzados** — Los parámetros avanzados (Inflación, IS, Valor Residual, Capital Circulante, Churn Rate) quedan ocultos por defecto y se expanden con un clic en "⚙ Parámetros avanzados ▸". Reduce el ruido visual en el panel de configuración global.
+
+## [4.0.2] — Diciembre 2026
+
+### Corregido
+- **Verificar conexión para BTP ahora funciona** — El botón "✓ Verificar conexión" y el auto-verify al abrir el panel no pasaban los campos BTP (`btpTokenUrl`, `btpSecret`, `btpDeployUrl`) a `_testLlmConnection`. Siempre devolvía "BTP: falta Token URL, Client ID o Client Secret" aunque los campos estuviesen rellenos. Ambos ahora leen los valores directamente del formulario.
+- **autoVerify lee el formulario en tiempo real** — `autoVerify` usaba `self._jouleLlmCfg` (config guardada en localStorage). Ahora lee los valores actuales de los inputs del panel, así la verificación refleja lo que el usuario ha escrito aunque no haya pulsado "Guardar".
+- **Campo Modelo eliminado para BTP** — Al cambiar de proveedor `custom → btp` el input de modelo personalizado (`jouleCfgModelCustom`) persistía en el DOM. Se limpia correctamente en `updateModelOptions` antes del `return` temprano para BTP.
+
+## [4.0.1] — Diciembre 2026
+
+### Corregido
+- **Panel Joule settings completamente visible** — Al abrir la configuración del modelo IA (⚙), el área de mensajes, las pills sugeridas y el campo de entrada se ocultan automáticamente para ceder todo el espacio vertical al formulario de configuración. Al cerrar el panel de config, todos los elementos se restauran. Esto asegura que el botón "Guardar configuración" y los campos de BTP (Token URL, Client Secret, Deploy URL) sean siempre visibles sin scroll.
+- **max-height del popup ampliado** — De 520 px a `min(640px, 88vh)` para acomodar pantallas pequeñas.
+- **Scroll en el panel de config** — El formulario de configuración tiene ahora `overflow-y: auto` como red de seguridad adicional.
+
+## [4.0.0] — Diciembre 2026
+
+### Corregido
+- **Mensajes de error CORS actualizados** — Los mensajes de CORS bloqueado y timeout ahora mencionan BTP AI Core como primera opción recomendada, además de Groq y Gemini.
+- **Provider inválido en localStorage** — Si el usuario tenía guardado un proveedor eliminado (NVIDIA, Mistral, OpenAI, Anthropic), al cargar el widget se reseteaba a "none" silenciosamente en lugar de intentar usar un provider inexistente.
+- **Pills Joule verificadas** — Los 4 quick actions (Mejor TIR, Payback OK, Resumen, Ranking VAN) funcionan correctamente tras el fix de navegación de v3.9.9.
+
+## [3.9.9] — Diciembre 2026
+
+### Corregido
+- **Joule: bug navegación involuntaria a "Proyectos"** — Preguntas de datos como "¿Cuál es el proyecto con mejor TIR?" o "Resumen ejecutivo del portfolio" activaban la navegación a la sección Proyectos en lugar de responder con los datos analíticos. El check de navegación `proyectos?|cartera|portfolio` ahora solo se activa cuando hay un verbo de navegación explícito (ve a, abre, muéstrame…), permitiendo que las preguntas analíticas lleguen correctamente a los handlers de TIR, VAN, Resumen ejecutivo, etc.
+
+## [3.9.8] — Diciembre 2026
+
+### Eliminado
+- **Simplificación de proveedores Joule** — Eliminados NVIDIA NIM, Mistral AI, OpenAI y Anthropic del selector de proveedores. Estos proveedores no funcionan desde SAC por bloqueo CORS/CSP de la red corporativa. Se mantienen solo los proveedores compatibles con SAC: SAP BTP AI Core, Google Gemini, Groq y Endpoint personalizado.
+
+### Añadido
+- **Joule: SAP BTP AI Core como proveedor** — Solución definitiva al bloqueo CORS en SAC. Usa dominios `*.hana.ondemand.com` ya en la whitelist de SAC. Flujo: OAuth2 `client_credentials` → token → llamada a AI Core deployment URL (OpenAI-compatible). Campos: Token URL, Client ID (campo API Key), Client Secret, Deployment URL.
+- **`_getBtpToken(cfg, onToken, onError)`** — Nuevo método interno. Obtiene token OAuth2 de BTP mediante Basic Auth (clientId:clientSecret) con `grant_type=client_credentials`.
+- BTP AI Core aparece primero en el selector con la etiqueta "🔷 SAP BTP AI Core — recomendado en SAC" y hint verde "✓ Mejor opción para SAC — sin bloqueo CORS".
+
+## [3.9.6] — Diciembre 2026
+
+### Actualizado
+- **Groq — modelos actualizados** — Nuevos modelos de producción: `llama-3.3-70b-versatile` (default), `llama-3.1-8b-instant`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`. Preview: `qwen/qwen3.8-27b`. Eliminados `mixtral-8x7b-32768` y `gemma2-9b-it` (deprecados por Groq).
+- Modelo Groq por defecto cambiado de `llama-3.1-8b-instant` a `llama-3.3-70b-versatile`.
+
+## [3.9.5] — Diciembre 2026
+
+### Corregido / Mejorado
+- **Diagnóstico CORS en llamadas LLM** — `_testLlmConnection` y `_callLlmApi` detectan ahora errores `TypeError` del fetch (señal de CORS/CSP bloqueado) y muestran el mensaje "CORS bloqueado — usa Groq o Gemini para llamadas directas desde SAC" en lugar del genérico "Sin conexión de red".
+- **Timeout de 10s en verificación / 30s en llamadas** — Evita que el fetch quede colgado indefinidamente si el proveedor no responde.
+- **Hints actualizados por proveedor** — Groq y Gemini muestran "✓ Funciona desde el navegador"; NVIDIA NIM y Mistral muestran "⚠ Puede fallar por CORS en SAC" (OpenAI y Anthropic requieren proxy).
+- **`mode: "cors", credentials: "omit"`** — Añadidos explícitamente a todas las llamadas fetch para un manejo de CORS más predecible en entornos SAC.
+
+## [3.9.4] — Diciembre 2026
+
+### Añadido
+- **Joule: semáforo de conexión LLM** — Dot de estado junto al campo API Key: ⚫ sin config, 🟡 verificando (pulsante), 🟢 conectado, 🔴 error (clave inválida, cuota agotada, sin red).
+- **Botón "✓ Verificar conexión"** — Testea la API key y el modelo configurados en ese momento (antes de guardar) con una petición mínima de 1 token. Muestra resultado inmediato.
+- **Auto-verificación al abrir settings** — Al abrir el panel ⚙ de Joule, si hay config guardada, se verifica automáticamente y se actualiza el semáforo.
+- **Verificación al guardar** — El botón "Guardar configuración" ahora verifica la conexión antes de cerrar: si OK cierra tras 1,2s con dot verde; si falla muestra el error y deja el panel abierto para corregir.
+- **Método `_testLlmConnection(cfg, cb)`** — Nuevo método interno. Soporta todos los proveedores (Groq, Gemini, NVIDIA, Mistral, OpenAI, Anthropic, Custom). Mapea HTTP 401/403 → "API key inválida", 429 → "Cuota agotada / rate limit".
+
+## [3.9.3] — Diciembre 2026
+
+### Añadido
+- **Joule: Mistral AI como 6º proveedor LLM** — Endpoint `api.mistral.ai/v1/chat/completions` (compatible OpenAI). Modelos: `mistral-small-latest`, `mistral-large-latest`, `open-mistral-7b`, `open-mixtral-8x7b`, `ministral-8b-latest`. API key en console.mistral.ai.
+- Joule dispone ahora de **6 proveedores LLM**: Groq, Gemini, NVIDIA NIM, Mistral AI, OpenAI, Anthropic + Custom.
+
+## [3.9.2] — Diciembre 2026
+
+### Añadido
+- **Joule: NVIDIA NIM como proveedor** — Endpoint `integrate.api.nvidia.com/v1/chat/completions` (compatible OpenAI). Modelos: `nvidia/llama-3.1-nemotron-70b-instruct`, `meta/llama-3.1-8b-instruct`, `meta/llama-3.3-70b-instruct`, `mistralai/mistral-7b-instruct-v0.3`. API key gratuita (1000 req/día) en build.nvidia.com.
+- Joule dispone ahora de **5 proveedores LLM**: Groq, Gemini, NVIDIA NIM, OpenAI, Anthropic + Custom.
+
+## [3.9.1] — Diciembre 2026
+
+### Añadido
+- **Joule: Google Gemini como proveedor nativo** — Selector de proveedor incluye ahora "✨ Google Gemini — gratis". Modelos disponibles: `gemini-2.0-flash`, `gemini-2.0-flash-lite`, `gemini-1.5-flash`, `gemini-1.5-pro`. API key gratuita en aistudio.google.com/apikey.
+- **Hint de API key de Gemini** — Al seleccionar Gemini aparece el enlace a Google AI Studio para obtener la clave gratuita.
+- **Parser de respuesta Gemini** — `_callLlmApi` detecta `candidates[0].content.parts[0].text` del formato nativo de Gemini.
+
+## [3.9.0] — Diciembre 2026
+
+### Añadido
+- **Joule: navegación por comandos a secciones y gráficas** — Di "ve a Monte Carlo", "muéstrame el tornado", "abre la planificación", "llévame a P&L" o "navega a escenarios" y Joule navega inmediatamente a la sección correcta. Scroll automático a la gráfica específica dentro de Análisis (Cashflow, Ranking, Tornado, Matriz VAN/TIR, Heatmap, CAPEX bars).
+- **Joule: lanzar Monte Carlo por voz** — Comandos "ejecuta monte carlo", "lanza la simulación" o similares lanzan la simulación directamente desde el chat.
+- **Joule: exportar desde el chat** — "exporta el CSV" / "descarga los datos" llama a `_exportToCSV()`; "genera el informe" / "brief ejecutivo" abre el resumen ejecutivo.
+- **Joule: lista de secciones** — "¿qué gráficas hay?" o "¿qué secciones tienes?" devuelve la guía completa de navegación del simulador.
+
+## [3.8.1] — Diciembre 2026
+
+### Corregido
+- **Motor financiero unificado** — `_buildCfs()` ahora acumula los meses pre-operativos (0..startM) en Year-0, capturando correctamente el WC y los desembolsos diferidos. `_calcTotals()` sustituye su bucle propio por llamadas a `_buildCfs()`+`_calcPaybackMonths()`, por lo que VAN/TIR en Escenarios coincide con el Simulador principal.
+- **`_dispatchSacEvent("onChange")`** — `prj.capex` (indefinido) sustituido por `prj.units * prj.unitCost`; NPV delegado a `calcNPV()` con tasa anual, eliminando el descuento mensual aplicado sobre flujos anuales.
+- **Gantt Quick Form** — Objeto de proyecto corregido: `type` → `buType`, añadidos `buName`, `enabled: true`, `maxUnits`, `maxCost`, `disbProfile`, `financingType`. Ahora llama a `_render()` para que el proyecto aparezca inmediatamente en la pestaña Proyectos.
+- **Tab Escenarios** — `_savedScenarios` (inexistente) → `_scenarios`; los escenarios guardados se muestran correctamente al cambiar de pestaña.
+- **`_renderScenarioCards()`** — `p.active === false` → `p.enabled === false`; los proyectos desactivados ya no se suman en las tarjetas de escenario.
+- **Churn rate** — Label de UI corregido a "Churn anual" (coherente con JSON y fórmula `Math.pow(1-rate, year)`).
+- **Joule `startMonth`** — eliminado `-1` erróneo; "retrasa al mes 4" guarda `startMonth = 4` (1-based).
+- **`_generateBrief()`** — Payback calculado con `_calcPaybackMonths(prj)` en lugar de aproximación `capex/monthlyMgn`; los semáforos del brief coinciden ahora con las tarjetas.
+- **Getters/setters SAC** — Añadidos 14 getters/setters de clase para las properties declaradas en el JSON (`budgetCap`, `netMarginRate`, `discountRate`, `paybackTarget`, `growthRate`, `riskFactor`, `opexRate`, `rampUpMonths`, `forecastMethod`, `inflationRate`, `taxRate`, `residualValuePct`, `workingCapitalPct`, `churnRate`). Corrige el fallo de carga del widget en SAC Builder.
+- **JSON métodos void** — Añadido `"returnType": "void"` en `setForecastMethod`, `setBudgetCap`, `runAutoOptimize`, `setTheme`, `askAiCopilot`, `runMonteCarlo`.
+- **Icono Joule** — Botón Joule actualizado al SVG de dobles estrellas púrpura de SAP Joule.
+
+## [3.8.0] — Diciembre 2026
+
+### Añadido
+- **Variables avanzadas de simulación (global)** — Panel colapsable con 5 nuevas variables: Inflación OPEX (%/año), Impuesto sobre beneficio IS (%), Valor Residual (% CAPEX), Capital Circulante (% CAPEX) y Churn Rate (%/año). Accesibles via botón ⚙ "Parámetros avanzados" en el panel de parámetros globales.
+- **Variables avanzadas por proyecto** — Cada proyecto dispone de panel expandible con: importe de subvención (€k) que reduce el CAPEX neto, valor residual específico del activo (€k) y override de tasa de crecimiento anual (% personalizable por proyecto).
+- **Integración en `_buildMonthlyCfs()`** — Todos los nuevos parámetros afectan el cálculo de flujos de caja mensuales: el CAPEX neto se calcula restando la subvención; el OPEX se indexa con inflación año a año; los ingresos se reducen acumulativamente por churn; el IS se aplica sobre flujos operativos positivos; el capital circulante se inyecta en M0 y se recupera en el último mes; el valor residual se suma en el mes final; el override de crecimiento por proyecto prevalece sobre el global.
+- **Propiedades SAC** — 5 nuevas `properties` declaradas en JSON: `inflationRate`, `taxRate`, `residualValuePct`, `workingCapitalPct`, `churnRate`.
+
 ## [3.7.0] — Diciembre 2026
 
 ### Añadido
@@ -90,375 +220,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ## [3.2.0] — Diciembre 2026
 
-### Añadido — Joule con capacidad de escritura + BUs dinámicas
-
-- **Joule write commands**: el asistente IA puede ahora modificar el widget en tiempo real mediante lenguaje natural. 13 comandos disponibles: crear proyecto, guardar escenario, cambiar WACC, cambiar presupuesto, cambiar margen, cambiar crecimiento, cambiar payback objetivo, desactivar proyecto, activar proyecto, optimizar cartera, ejecutar Monte Carlo, eliminar proyecto, crear BU.
-- **Crear proyecto desde Joule**: *"crea un proyecto de Tiendas de 400k€ BU3"* — detecta nombre, importe y BU del prompt; añade el proyecto a la lista, recalcula y rerenderiza al instante.
-- **Guardar escenario desde Joule**: *"guarda este escenario como Plan B"* — guarda el estado actual con nombre extraído del prompt.
-- **Cambiar parámetros desde Joule**: WACC, presupuesto, margen neto, crecimiento y payback objetivo editables con una sola frase.
-- **Gestión de proyectos desde Joule**: activar, desactivar y eliminar proyectos por nombre.
-- **Optimización y Monte Carlo desde Joule**: *"optimiza la cartera"* y *"ejecuta Monte Carlo"* accesibles sin tocar la UI.
-- **Crear nueva BU desde Joule**: *"crea una nueva BU llamada MICE color azul"* — asigna ID automático (BUn), color de paleta o por nombre en español, y actualiza `BU_COLORS` y `_customBUs` dinámicamente para que la BU esté disponible en nuevos proyectos.
-- **Ayuda completa actualizada**: el comando *"ayuda"* / *"qué puedes hacer"* lista ahora todos los comandos de análisis y de escritura con ejemplos de uso.
-- **Helpers `getBuColor` / `getBuName`**: funciones ES5 que consultan primero `_customBUs` (BUs creadas en runtime) y luego `BU_COLORS` (hardcoded), permitiendo extensibilidad sin modificar el código fuente.
-
----
-
-## [3.1.1] — Diciembre 2026
-
-### Corregido
-- **CF chart: labels cortados a la derecha**: ampliado el margen derecho (`padR` 18 → 88) para que los valores finales de cada curva (VAN acumulado, Total, Amort.) sean siempre visibles.
-- **CF chart: marcadores de payback**: reemplazados los anillos solapados por triángulos ▼ más compactos sobre la línea cero.
-- **CF chart: pills de payback solapadas**: las etiquetas de mes se escalan verticalmente cuando dos proyectos tienen payback cercano.
-
----
-
-## [3.1.0] — Diciembre 2026
-
 ### Añadido
-- **Edición de escenarios**: botón ✏ en cada escenario guardado que carga sus parámetros y proyectos en la simulación actual. El botón "Guardar" cambia a "✔ Actualizar" y sobrescribe el escenario. Banner informativo azul mientras se edita; se oculta al guardar.
-- **Comparativa CF multi-escenario**: el gráfico de Curvas de CF superpone ahora TODOS los escenarios activos (no solo el primero), cada uno con su color propio, línea punteada, dot final y etiqueta. La leyenda se actualiza dinámicamente con toggle 👁.
-- **Gráfica comparativa de KPIs**: nueva sección "Comparativa visual de KPIs" bajo la tabla de escenarios con barras agrupadas (gradiente + brillo inlay) para CAPEX Total, VAN Total, Payback Medio y TIR Media de cada escenario activo vs. la simulación actual. Se actualiza al activar/desactivar escenarios.
-
----
-
-## [3.0.0] — Diciembre 2026
-
-### Añadido / Mejorado — Rediseño visual de todas las gráficas SVG
-
-- **Gradientes ricos en barras**: todas las barras horizontales y verticales tienen ahora degradados de color (linearGradient SVG) con parada de luz superior.
-- **Brillo inlay (glass highlight)**: rectángulo blanco semitransparente en el tercio superior de cada barra para efecto de cristal/vidrio.
-- **Sombras de profundidad**: rectángulo de sombra desplazado 2 px debajo de cada barra para sensación de elevación.
-- **Dot de fin de barra**: pequeño círculo en el extremo derecho de las barras CAPEX y ranking para anclar el valor visualmente.
-- **Separadores de fila**: líneas horizontales sutiles entre filas en gráficas de ranking y CAPEX.
-- **Fondo de gráfica**: rectángulo de fondo con gradiente muy suave para separar la zona de datos del fondo del widget.
-- **Líneas de cuadrícula vertical**: líneas al 25 %, 50 % y 75 % del área de barras CAPEX para facilitar la lectura.
-- **Curvas de caja con glow**: trazado duplicado con trazo grueso y baja opacidad detrás de cada curva para efecto de resplandor.
-- **Bandas de zona en CF**: franja verde translúcida en la zona positiva y franja roja en la negativa, separadas por la línea cero.
-- **Gradiente de área en CF de 4 paradas**: degradado que va de 40 % a 0 % de opacidad para un fill más natural.
-- **Payback con badge de color en CF**: el marcador de payback muestra ahora un rectángulo con relleno de color y texto blanco.
-- **Gradientes radiales en burbujas de portfolio**: cada burbuja recibe un gradiente radial con foco en la esquina superior izquierda (luz) para efecto 3D.
-- **Punto especular en burbujas**: círculo blanco semitransparente en el tercio superior de cada burbuja.
-- **Cuadrantes coloreados en Matriz Portfolio**: el cuadrante "bueno" (TIR > WACC y VAN > 0) se tinta en verde claro y el "malo" en rojo claro.
-- **Gradientes en barras Tornado**: degradado azul→celeste (positivo) y rojo→salmón (negativo).
-- **Fondo en Tornado**: rectángulo de fondo gris muy claro para enmarcar el gráfico.
-- **Diamante ◆ en línea base Tornado**: marcador geométrico en la cima de la línea de base.
-- **Colores vivos P10/P50/P90 en Monte Carlo**: rojo, verde y azul saturados con badge de color de fondo.
-- **Gradientes bidireccionales en P&L Bridge**: positivos más claros arriba, negativos más oscuros abajo.
-- **Gradientes horizontales en barras Gantt**: color BU → versión aclarada para sensación de profundidad.
-- **Badge de payback en Gantt**: etiqueta con fondo de color y texto blanco en lugar del texto libre.
-- **Punto de inicio en Gantt**: círculo con borde blanco que señala el mes de arranque de cada proyecto.
-- **Helper `lightenColor(hex, amount)`**: función ES5 pura que genera una versión más clara de un color hexadecimal para usar como parada de gradiente.
-
-### Técnico
-- Gantt: las definiciones de gradiente se acumulan en `ganttDefs[]` y se emiten en un único bloque `<defs>` al inicio del SVG (antes: múltiples `<defs>` anidados).
-
----
-
-## [2.9.0] — Diciembre 2026
-
-### Añadido
-- **Overlay multi-algoritmo en Curvas CF**: el Estudio Comparativo de Modelos incluye ahora una columna de checkboxes "Overlay". Marcar uno o varios algoritmos superpone su curva de portfolio acumulado sobre las Curvas de Caja, con colores distintos y etiqueta al final, permitiendo comparación visual directa entre métodos sin cambiar el algoritmo activo.
-- **Constantes `ALGO_COLORS` y `ALGO_DESC`**: paleta de 8 colores y descripciones cortas para los algoritmos de forecasting, usadas en el overlay y disponibles internamente.
-
-### Corregido
-- **Bug 1 — VAN por proyecto**: `prj._van` no se asignaba en `_recalculate()`, dejando `getProjectVAN()` y el Copilot Joule siempre en 0 para rankings VAN y tablas PI/EVA. Corregido añadiendo `prj._van = van`.
-- **Bug 2 — Tornado Chart usaba WACC incorrecto**: las llamadas a `calcNPV` en `_renderTornado()` pasaban el `dr` global en lugar de `pHigh.discountRate` / `pLow.discountRate`. Las barras de sensibilidad del WACC ahora reflejan la variación real.
-- **Bug 3 — Renting IT sumaba doble desembolso**: `_buildCfs()` siempre incluía `-capex` en el flujo año 0, aunque el proyecto estuviera en modo Leasing (donde el desembolso ya se recoge mes a mes). Con `financingType === "leasing"`, el flujo inicial es ahora 0.
-- **Bug 4 — Proyectos desactivados incluidos en 8 funciones**: `_recalculate()` wPayback, `_renderChart()`, `_renderCashFlowChart()`, `_renderPortfolioMatrix()`, `_renderPLBridge()`, `_autoOptimize()`, `_generateBrief()` y `getTotalCapex()` ignoraban el toggle Go/No-Go. Añadida la guarda `enabled !== false` en todos.
-- **Bug 5 — Botón "Usar" en Estudio Comparativo incompleto**: el handler solo llamaba a `_render()` sin sincronizar el selector `forecastSelect`, sin recalcular el MAPE ni sin disparar el evento `onChange`. Ahora hace todo ello antes de llamar a `_recalculate()`.
-- **Bug 6 — MAPE no se recalculaba en cada ciclo**: `_recalculate()` llamaba a `_runModelComparison()` pero no a `_calcForecastMAPE()`. Añadida la llamada antes de `_runModelComparison()`.
-- **Bug 7 — Altura del gráfico CAPEX hardcoded**: `H=172` era un valor fijo que dejaba espacio sobrante con pocos proyectos y recortaba con más de 4. Ahora `H = topPad + projects.length * rowH + 20`.
-- **Bug 8 — CAPEX >100% truncado en Joule**: la consulta de presupuesto en `_answerCopilotQuery()` usaba `Math.min(100, ...)` para el porcentaje, mostrando "100%" aunque el CAPEX excediera el cap. Eliminado el tope para que muestre el porcentaje real (p. ej. "125%").
-- **Bug 9 — `forecastMethod` ignorado en SAC Builder**: `onCustomWidgetAfterUpdate` no procesaba la propiedad `forecastMethod` enviada desde las propiedades del widget SAC. Añadido el bloque correspondiente. El descriptor `capex-simulator.json` incluye ahora el método `getRecommendedForecastMethod` que faltaba en v2.8.x.
-- **Bug 10 — Enlace `[2.8.1]` duplicado en CHANGELOG**: el enlace al diff de v2.8.1 aparecía dos veces al final del fichero. Eliminada la copia duplicada.
-
----
-
-## [2.8.2] — Diciembre 2026
-
-### Corregido
-- **Estudio Comparativo auto-ejecuta**: la tabla de algoritmos ya no requiere pulsar el botón — se genera automáticamente en cada render del widget.
-- **Descriptor JSON alineado a v2.8.2**: la versión del `capex-simulator.json` coincide ahora con la del JS, evitando que SAC muestre "2.8.0 reemplazará a 2.8.0" al instalar.
-
----
-
-## [2.8.1] — Diciembre 2026
-
-### Mejorado
-- **Gantt rediseñado**: barra de vida útil en color BU (opacidad 0.65) + overlay ambar `#ffa726` para el período de rampa comercial — ahora visualmente distinguible. Se añade línea punteada de payback (verde si ≤ objetivo, rojo si lo supera) y polyline de amortización acumulada en la banda superior del chart.
-- **Comentarios en escenarios**: nuevo campo "Nota opcional..." junto al nombre del escenario. El comentario se guarda con el escenario y aparece bajo el nombre en la cabecera de la tabla comparativa.
-
----
-
-## [2.8.0] — Diciembre 2026
-
-### Añadido
-- **Joule en la cabecera**: el asistente IA se mueve a la barra superior (junto al botón `?`) y deja de aparecer al final del widget. El popup se abre desde arriba.
-- **Estudio Comparativo de Modelos**: nueva sección tras las Curvas de CF. Botón "▶ Ejecutar comparativa" que corre los 8 algoritmos, calcula su desviación frente al Ensemble y presenta un ranking con barra visual. Botón "Usar" en cada fila para activar el modelo. Recomendación automática destacada con ★.
-- **Escudo Fiscal IS configurable**: el porcentaje del Impuesto de Sociedades (antes fijo al 25%) ahora es un campo editable inline en la barra de parámetros (rango 1–50%). Los flujos de caja se recalculan al instante.
-
-### Nuevo método SAC
-- `getRecommendedForecastMethod()` — devuelve el ID del algoritmo recomendado tras ejecutar el Estudio Comparativo.
-
----
-
-## [2.7.2] — Diciembre 2026
-
-### Corregido
-- **Copilot renombrado a Joule**: nombre e icono actualizados (◆ diamante). Mensaje de bienvenida ajustado.
-
----
-
-## [2.7.1] — Diciembre 2026
-
-### UX polish — Copilot FAB flotante, leyendas y contexto en todas las gráficas
-
-- **VECI AI Copilot como FAB flotante**: el panel de chat inline se ha reemplazado por un botón flotante redondo (✦) sticky al borde inferior derecho del widget. Al pulsarlo se abre un popup overlay con historial de mensajes, pills de sugerencia rápida, campo de texto y respuestas con mini-SVG embebido (barras TIR, barras VAN, tablas PI/EVA, donut mix, progress bar presupuesto, Gantt inline, distribución gaussiana Monte Carlo).
-- **Respuestas visuales del copilot**: `_answerCopilotQuery` ahora devuelve HTML con gráficas SVG miniaturas directamente embebidas en el mensaje según el patrón: TIR → bar chart por BU; VAN → barras positivo/negativo; Ranking → tabla PI+EVA+semáforo; Payback → listado con colores; Resumen → donut mix + KPIs; Presupuesto → progress bar; Monte Carlo → campana P10/P50/P90; Gantt → mini gantt inline.
-- **Párrafos de contexto en 8 secciones**: se añade un `<p class="chart-ctx">` debajo de cada título de sección explicando qué muestra la gráfica y cómo interpretarla (CAPEX, CF, Portfolio, Heatmap, Tornado, Monte Carlo, Gantt, Ranking PI&EVA).
-- **Leyendas en todas las gráficas**: cada sección dispone ahora de un `<div class="chart-legend">` con elementos color + etiqueta. Las leyendas de CAPEX y Portfolio son dinámicas (una entrada por BU presente); las del Heatmap, Tornado, Monte Carlo, Gantt y Ranking son estáticas.
-- **Tamaños de gráficas uniformes**: clase `svg-chart` añadida a todos los SVG de gráficas en el template HTML. Elimina el `width="700"` hardcoded heredado de versiones anteriores.
-
----
-
-## [2.7.0] — Diciembre 2026
-
-### Añadido — Forecasting avanzado, Monte Carlo configurable, ayuda contextual y VECI AI Copilot
-
-- **8 algoritmos de forecasting**: selector en la sección de Curvas de Caja para elegir entre `base`, `holt_winters`, `damped`, `wma`, `arima_seas`, `log_sat`, `exp_aggr` y `ensemble`. Cada algoritmo genera un perfil diferente de multiplicadores de TTV mes a mes. Badge MAPE muestra el error porcentual absoluto medio vs la línea base en 24 meses.
-- **Monte Carlo configurable**: selector de perfil (Pesimista / Base / Optimista) con sigmas distintas por parámetro; campo de iteraciones configurables (100–10.000). Se almacenan P10, P50, P90 y P(VAN>0) como chips de color en la sección. Los valores están disponibles vía SAC scripting.
-- **6 botones de ayuda contextual `?`**: botones circulares de 18px en los encabezados de CAPEX, CF, Monte Carlo, Tornado, Escenarios y Heatmap. Al pulsar se muestra un tooltip con descripción funcional del gráfico durante 4 segundos.
-- **VECI AI Copilot**: panel colapsable al final del widget con chat interactivo en español. Responde preguntas sobre TIR, Payback, VAN, CAPEX, Forecasting, Monte Carlo y Resumen Ejecutivo. Incluye 4 pills de sugerencia rápida.
-- **14 nuevos métodos SAC scripting**: `getProjectPayback`, `getProjectOpex`, `getTotalTCO`, `getPortfolioMixDigital`, `getForecastMethod`, `setForecastMethod`, `getForecastMAPE`, `setBudgetCap`, `runAutoOptimize`, `setTheme`, `askAiCopilot`, `runMonteCarlo`, `getMonteCarloP10/P50/P90`, `getMonteCarloProbPositive`.
-
-### Corregido
-- **Bug: botón "+ Nuevo Proyecto" no respondía al clic**. El handler de apertura usaba `style.display = ""` que revertía al CSS `display:none` en vez de mostrar el formulario. Corregido a `style.display = "block"`.
-
----
-
-
-
-### Añadido — Decisiones, Riesgo y Despliegue
-
-- **Go/No-Go switch por proyecto**: cada tarjeta incluye un toggle deslizante. Los proyectos desactivados quedan en gris, se excluyen de todos los cálculos (CAPEX, VAN, TIR, rankings) y de las gráficas, sin necesidad de eliminarlos.
-- **+ Nuevo Proyecto**: botón que despliega un formulario inline para añadir un proyecto personalizado (nombre, ID, BU, tipo, coste, vida útil, TTV/unidad). Límite de 8 proyectos simultáneos.
-- **Escudo Fiscal IS 25%**: toggle global en la barra de parámetros. Cuando está activo, añade `amort./mes × 0,25` al flujo de caja mensual de cada proyecto CAPEX como ahorro en Impuesto de Sociedades.
-- **CAPEX vs Renting IT**: selector por proyecto (radio button). En modo Renting, el desembolso inicial se elimina y se sustituye por una cuota mensual `= CAPEX × 1,20 / vida útil`, impactando directamente en VAN, TIR y payback.
-- **Inicio de proyecto y perfil de desembolso**: selector de mes de inicio (M1–M12) y perfil de desembolso — `Contado` (todo en M0), `Hitos 30-40-30` (tres hitos), `Curva S` (distribución sinusoidal). Ambos parámetros modifican el perfil de salidas de caja.
-- **Ranking PI & EVA**: nueva sección con barras horizontales SVG, ordenadas de mayor a menor por Índice de Rentabilidad (PI = VAN/CAPEX). Muestra también el EVA = (TIR − WACC) × CAPEX por proyecto. Barras verdes para PI positivo, rojas para negativo.
-- **Tornado Chart SVG**: análisis de sensibilidad sobre 5 parámetros globales (Margen neto, WACC, Factor riesgo, Crec. TTV, OPEX rate) con variación ±10%. Las barras se ordenan por impacto absoluto en el VAN portfolio. Incluye línea de referencia del valor base.
-- **Simulación Monte Carlo (1.000 iteraciones)**: botón `▶ Ejecutar Simulación` que lanza 1.000 iteraciones con perturbación gaussiana (Box-Muller) sobre margen neto, riesgo y crecimiento. Renderiza un histograma SVG del VAN portfolio, con líneas verticales para P10/P50/P90 y el porcentaje de escenarios con VAN > 0.
-- **Mini-Gantt de despliegue**: sección visual SVG con la planificación temporal de cada proyecto activo — línea de inicio, barra de vida útil con rampa de maduración sombreada, y etiqueta del perfil de desembolso. Escala temporal automática.
-
----
-
-## [2.4.0] — Diciembre 2026
-
-### Añadido — Interactividad visual y análisis avanzado
-
-- **Zoom temporal en curvas de flujo de caja**: selector rápido de horizonte con 4 pills — `12m`, `24m`, `36m`, `Todo (60m)`. La gráfica CF se recorta y recalcula al instante manteniendo la escala correcta del eje Y.
-- **Curva Portfolio total**: toggle `+ Portfolio total` superpone la suma agregada de todos los proyectos como una línea gruesa sobre las curvas individuales. Incluye etiqueta de valor en el último punto.
-- **Curva Amortización acumulada**: toggle `+ Amortización` añade una línea discontinua descendente que muestra la amortización total acumulada del portfolio.
-- **Theme Switcher — 3 paletas ejecutivas**: selector de 3 botones en la barra de cabecera:
-  - **SAP Horizon Light** (default): paleta azul SAP, fondo blanco
-  - **Executive Dark**: dark mode con fondo `#0f172a`, tarjetas `#1e293b`, textos en slate
-  - **VECI Corporate**: acento verde VECI `#107e3e`, tonos corporativos
-  Los temas se aplican vía `data-theme` attribute en el host del Web Component; todos los gráficos SVG se recalculan con colores adaptados.
-- **Botón ⊚ Ampliar en cada gráfica**: cada una de las 3 gráficas principales (CAPEX, CF, Portfolio) tiene un botón que abre un modal de alta resolución a ancho completo con el SVG clonado.
-- **Matriz de Sensibilidad 2D (Heatmap)**: nueva sección tras el comparador de escenarios. Grid 3×3 que cruza:
-  - Filas: Demanda TTV −15% / Base / +15%
-  - Columnas: Puesta en marcha Sin retraso / +3m / +6m
-  Cada celda muestra el VAN del portfolio para esa combinación, coloreada verde→ámbar→rojo según el rango. Se adapta automáticamente al tema visual activo.
-- **Visibilidad de escenarios (👁 toggle)**: cada columna de la tabla comparativa de escenarios tiene un botón 👁 para ocultar/mostrar ese escenario en la comparativa sin eliminarlo. Los escenarios ocultos siguen siendo accesibles y su estado se conserva.
-
----
-
-## [2.3.4] — Diciembre 2026
-
-### Corregido — Puente P&L por BU
-
-- **Gráfico desproporcionado**: el chart Puente P&L usaba barras flotantes en cascada (waterfall), lo que hacía que BU3 (+507 k€) apareciera visualmente más alto que BU1 (+766 k€) por arrancar a nivel 766. Reemplazado por barras verticales simples desde cero — cada BU muestra su margen neto anual directamente proporcional a su valor.
-- **Texto superpuesto en columna Total**: el label del valor "+1.497 k€" se solapaba con la etiqueta "Total" / "Portfolio". Corregido anclando los labels de eje por debajo de la línea cero en vez de relativo a `yZ+16`.
-
----
-
-## [2.3.3] — Diciembre 2026
-
-### Añadido / Mejorado — Escenarios con nombre libre
-
-- **Nombre libre en escenarios**: el comparador de escenarios ya no usa los slots fijos A/B/C. El usuario escribe el nombre que quiera (p. ej. "Presupuesto conservador", "Plan agresivo Q1", "Sin Motor Web") y pulsa **📌 Guardar** para capturar el estado actual del portfolio.
-- **Hasta 5 escenarios simultáneos**: la lista es dinámica; cada escenario recibe un color distinto automáticamente al guardarse.
-- **Borrado individual**: cada columna de la tabla comparativa tiene un botón **✕** en la cabecera. Al pulsarlo, el escenario se elimina de la comparativa y los gráficos se actualizan al instante.
-- **Referencia visual dinámica**: el primer escenario guardado actúa como referencia en el gráfico CF (línea discontinua) y en las barras CAPEX (barras difuminadas). Su nombre real aparece en la leyenda, sustituyendo la etiqueta genérica "Escenario A".
-- **API SAC extendida**: nuevo método `getScenarioName(idx)` para leer el nombre del escenario i-ésimo desde scripts SAC. Los métodos `getScenarioACapex()`, `getScenarioBCapex()`, `getScenarioCCapex()` se mantienen por retrocompatibilidad (acceden por índice 0, 1, 2 de la lista dinámica).
-
----
-
-## [2.3.2] — Diciembre 2026
-
-### Corregido (audit v2.3.1)
-
-- **Bug A**: `_autoOptimize()` llamaba a `_recalculate()` en vez de `_render()` → los sliders de las tarjetas de proyecto no reflejaban las unidades reducidas tras optimizar.
-- **Bug B**: `_autoOptimize()` no disparaba el evento `onChange` hacia SAC → scripts vinculados no se enteraban del cambio de portfolio.
-- **Bug C**: El nombre por defecto de una proyección personalizada usaba `$("projList").children.length` (siempre 0) en vez de `self._projections.length` → proyecciones 2, 3 y 4 se llamaban todas "Proyección 1".
-- **README `onSyncToSac`**: el snippet de ejemplo usaba `applicationProxy` (inexistente en SAC Designer) y dimensiones ficticias. Corregido a `Table_Capex.getDataSource()` con dimensiones reales del modelo (`PROYECTO_CAPEX`, `CAPEX_UNIDADES`, `CAPEX_COSTE_UNIT`).
-
-### Añadido — Animaciones de gráficos y mejoras UX
-
-- **KPI counters con easing**: los 6 KPIs ejecutivos (CAPEX, TCO, TTV, Payback, VAN, TIR) animan suavemente desde el valor anterior al nuevo en 320ms con easing cúbico cada vez que cambia un slider. Implementado con `requestAnimationFrame` en `_animateKpi()`.
-- **Barras CAPEX — entrada escalonada**: cada barra crece desde 0 hasta su ancho final con una animación SVG `<animate>` de 380ms (easing `cubic-bezier(0.4,0,0.2,1)`). Las 4 barras arrancan con un stagger de 70ms entre ellas para crear un efecto cascada.
-- **Curvas CF — trazado progresivo**: las curvas de flujo acumulado se dibujan de izquierda a derecha usando la técnica `pathLength="1"` + `stroke-dashoffset` con CSS `@keyframes cfDraw` (650ms, cubic-bezier). Cada curva arranca 120ms después de la anterior.
-- **Budget Cap editable inline**: campo azul directamente en la barra de progreso presupuestario, sincronizado con el input de la barra de parámetros. Cambiar el techo en cualquier punto actualiza inmediatamente la barra y todos los indicadores.
-- **Descripciones en variables**: cada parámetro financiero muestra una línea descriptiva bajo el input (WACC, Payback objetivo, Margen neto, Crec. TTV, Riesgo, OPEX, Maduración).
-
----
-
-## [2.3.1] — Diciembre 2026
-
-### Corregido
-
-- **Bug 1 (Financiero): `_calcTotals()` ignoraba `opexRate` al calcular VAN/Payback en tabla comparativa de escenarios.** El bucle de flujos anuales ahora descuenta el OPEX mensual inducido (`monthlyOpex = capex × opexRate / 12`) igual que `_buildMonthlyCfs()`. Efecto: VAN en la tabla comparativa A/B/C era inflado si se guardaba con OPEX rec. > 0. El `weightedPayback` de comparativa también usaba el margen bruto; ahora usa `nmNet = nm − totalOpexAnn` como denominador.
-
-- **Bug 2 (UI): El KPI "Incremento TTV / Margen Neto" mostraba el margen bruto comercial incluso con OPEX activo.** Ahora `nm = nmGross − totalOpex`, de modo que el KPI refleja el margen neto real después de OPEX. El subtítulo cambia dinámicamente a *"Margen neto OPEX (12% − OPEX): X k€"* cuando `opexRate > 0`, lo que elimina la ambigüedad entre los indicadores de tarjeta y los de tabla comparativa.
-
-- **Bug 3 (UI): El badge de versión en la barra de cabecera mostraba `v2.1.0` hardcodeado.** Reemplazado por `v${VERSION}` para usar siempre la constante central.
-
-- **Bug 4 (Visual CF): El área bajo la curva de flujo acumulado cerraba contra el borde inferior del SVG** (`padT+cH`) en lugar de cerrar contra la línea de cero (`yP(0)`). Efecto: la zona negativa aparecía aplastada visualmente cuando el flujo arrancaba en negativo. Corregido: el path cierra contra `yP(0)`, separando visualmente la zona roja (bajo cero) de la zona coloreada (sobre cero).
-
-### Añadido
-
-- **Botón "⚡ Optimizar al Budget Cap"**: aparece en rojo junto al texto de exceso presupuestario cuando `totalCapex > budgetCap`. Al pulsarlo, reduce paso a paso una unidad del proyecto activo con menor ratio VAN/CAPEX hasta que el portfolio cabe dentro del techo aprobado. Implementado en `_autoOptimize()`.
-
----
-
-## [2.3.0] — Diciembre 2026
-
-### Añadido
-
-#### Interactividad — Tooltips hover en los tres gráficos
-- **Gráfico CAPEX — tooltip por barra**: al pasar el ratón sobre cada barra horizontal aparece un tooltip SVG con nombre del proyecto, CAPEX en k€, porcentaje sobre el total y delta vs Escenario A. Captura de eventos sobre zonas transparentes por fila (`capex-hover-row`).
-- **Gráfico CF — crosshair + valores por proyecto**: línea vertical de guía (`cfHairline`) que sigue el cursor con interpolación mensual. Tooltip flotante muestra el mes y el flujo acumulado de cada proyecto en ese punto. El tooltip se voltea automáticamente cuando el cursor se acerca al borde derecho.
-- **Matriz VAN vs TIR — tooltip de burbuja**: al acercar el ratón a cualquier burbuja (distancia ≤ radio+4px) aparece un tooltip con nombre del proyecto, VAN (k€), TIR (%), CAPEX (k€) y BU. Se posiciona dinámicamente a izquierda o derecha según el espacio disponible.
-
-#### Interactividad — Leyenda del gráfico CF
-- **Hover highlight/dim**: pasar el ratón sobre un proyecto en la leyenda resalta su curva (opacidad 1) y atenúa las demás (opacidad 0.12). Al salir se restauran todas a opacidad normal.
-- **Payback en leyenda**: cada entrada muestra el payback calculado junto al nombre del proyecto, con un punto de color BU como swatch.
-- **Pills de proyecciones personalizadas**: las proyecciones creadas por el usuario aparecen como píldoras coloreadas en la leyenda, con botón × para eliminarlas.
-
-#### Proyecciones personalizadas sobre curvas de caja
-- **Panel "Proyecciones personalizadas"**: nuevo panel debajo del gráfico CF que permite al usuario crear hasta 4 escenarios propios sobre las curvas de caja acumuladas.
-- **Formulario de nueva proyección**: campo de nombre libre, slider de ajuste TTV ±30% (pasos de 5%), selector de 4 colores (Ámbar, Coral, Violeta, Verde).
-- **Renderizado como líneas dot-dash**: las proyecciones se representan con `stroke-dasharray="4,2,1,2"` sobre cada proyecto del portfolio, escalando el TTV según el multiplicador elegido.
-- **Eliminación interactiva**: botón × en cada píldora de la leyenda o desde el panel; máximo 4 proyecciones simultáneas (botón deshabilitado al alcanzar el límite).
-- **Auto-escala del eje Y**: el rango vertical de la gráfica CF incorpora los extremos de las proyecciones activas para que ninguna quede recortada.
-
-#### Compactación de gráficos
-- **Altura reducida en todos los SVG**: CAPEX 192→172px, CF 210→185px, Portfolio 230→200px, Waterfall 190→165px. Los gráficos ocupan menos espacio vertical sin perder densidad de información.
-- **CSS `max-width: 700px`** en los tres SVG principales para prevenir sobredimensionado en layouts anchos.
-
----
-
-## [2.2.0] — Diciembre 2026
-
-### Añadido
-
-#### Visualización — Estilo Pigment (Chrome)
-- **Curvas de caja con gradiente SVG**: área bajo cada curva de flujo acumulado rellena con un `<linearGradient>` gradual (color BU al 30% → transparente). Efecto de profundidad visual.
-- **Curvas Bézier suaves**: todas las líneas de flujo de caja (simulación actual, Escenario A, bandas de confianza) usan interpolación Catmull-Rom→Bézier cúbico en vez de polilíneas rectas. Curvas más naturales y legibles.
-- **Banda de confianza ±10% mejorada**: la banda cerrada usa también paths Bézier (curva superior + curva inferior invertida + cierre), con gradiente por BU.
-- **Waterfall chart en Puente P&L por BU**: reemplaza la tabla de datos por un diagrama de cascada SVG que muestra la contribución neta anual (Margen − Amortización − OPEX) por BU, con barras de gradiente, líneas de conector discontinuas y etiquetas de valor.
-- **Gradiente en barras CAPEX**: las barras horizontales del gráfico de CAPEX usan `<linearGradient>` horizontal (color BU al 100% → 78%), reemplazando el color plano.
-
-### Corregido
-
-#### Bugs financieros
-- **OPEX recurrente no se descontaba del flujo de caja**: `_buildMonthlyCfs()` no restaba el OPEX mensual inducido (`capex × opexRate / 12`). Consecuencia: subir OPEX rec. del 0% al 15% mejoraba el TCO pero no afectaba a VAN, TIR ni Payback. Ahora todos los indicadores financieros son consistentes con el OPEX configurado.
-- **Payback inconsistente con la rampa de maduración**: las tarjetas de proyecto y el KPI global usaban `year1CF / 12` como aproximación lineal del payback, que sobreestimaba la velocidad de retorno cuando había rampa activa. Ahora todos los cálculos de payback usan el cruce de cero real sobre el array acumulado mensual, interpolando la fracción exacta de mes. Implementado a través del nuevo método `_calcPaybackMonths(prj, params)`.
-- **BOM UTF-8 en CSV frágil**: reemplazado por la secuencia de escape explícita `﻿`.
-
-### Añadido (interno)
-- Nuevo método `_calcPaybackMonths(prj, params)`: único punto de verdad para payback, usado por `_recalculate()`, CSV export y el gráfico de curvas de caja.
-
----
-
-## [2.1.0] — Diciembre 2026
-
-### Añadido
-
-#### Análisis financiero
-- **OPEX recurrente inducido**: nuevo parámetro `OPEX rec. %` configurable en la barra de parámetros.
-- **KPI TCO (Total Cost of Ownership)**: suma amortización anual + OPEX inducido anual.
-
-#### Gestión de la maduración comercial
-- **Rampa de maduración — pills Inmediata / 6m / 12m**: selector visual de perfil de maduración comercial.
-
-#### Visualización
-- **Curvas de caja — Escenario A discontinuo**: curvas punteadas del Escenario A sobre la gráfica actual.
-- **Curvas de caja — Banda de confianza ±10%**: área sombreada de incertidumbre.
-- **Mix Físico / Digital en KPI CAPEX**: barra segmentada en la tarjeta de CAPEX Total.
-
-#### Resumen Ejecutivo
-- **Panel "Brief"**: diagnóstico financiero completo auto-generado con botón de copia.
-
-#### Puente P&L por Unidad de Negocio
-- **Tabla Puente P&L**: panel inferior con desglose por BU para writeback SAC.
-
-### Nuevas propiedades SAC Builder
-- `growthRate`, `riskFactor`, `opexRate`, `rampUpMonths`
-
-### Nuevos métodos SAC Scripting
-- `getScenarioBCapex()`, `getScenarioCCapex()`
-
----
-
-## [2.0.0] — Diciembre 2026
-
-### Añadido
-- KPIs VAN/TIR por proyecto y portfolio
-- Comparador escenarios A vs B
-- Gráfica CAPEX SVG nativa
-- Exportación CSV, semáforo payback, parámetros WACC/margen/payback
-
----
-
-## [1.0.0] — Enero 2026
-
-### Añadido
-- Simulador de 4 proyectos VECI con sliders y 4 KPIs ejecutivos
-- Control de techo presupuestario
-- Integración SAC: eventos `onChange` y `onSyncToSac`
-
----
-
-## Roadmap
-
-### [3.0.0] — H1 2027 (Futuro)
-- Modo multi-modelo: VECI_CAPEX + VECI_OPEX en un único widget integrado
-- Benchmark sectorial de TIR y Payback para turismo & hospitality
-- Integración con SAP AI Core para sugerencias automáticas de optimización de inversión
-- Writeback directo a `VECI_FIN_PNL` vía Planning API de SAC
-
----
-
-[3.1.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v3.1.0...v3.1.1
-[3.1.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v3.0.0...v3.1.0
-[3.0.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.9.0...v3.0.0
-[2.9.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.2...v2.9.0
-[2.8.2]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.1...v2.8.2
-[2.8.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.8.0...v2.8.1
-[2.8.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.2...v2.8.0
-[2.7.2]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.1...v2.7.2
-[2.7.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.7.0...v2.7.1
-[2.7.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.5.0...v2.7.0
-[2.5.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.4.0...v2.5.0
-[2.4.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.4...v2.4.0
-[2.3.4]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.3...v2.3.4
-[2.3.3]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.2...v2.3.3
-[2.3.2]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.1...v2.3.2
-[2.3.1]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.3.0...v2.3.1
-[2.3.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.2.0...v2.3.0
-[2.2.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.1.0...v2.2.0
-[2.1.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v2.0.0...v2.1.0
-[2.0.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/compare/v1.0.0...v2.0.0
-[1.0.0]: https://github.com/enriquezmou-oss/sac-capex-simulator-widget/releases/tag/v1.0.0
+- **13 comandos de escritura en Joule** — crear proyecto, guardar escenario, cambiar WACC/presupuesto/margen/crecimiento/payback, activar/desactivar/eliminar proyecto, optimizar cartera, lanzar Monte Carlo, crear BU personalizada.
+- **Joule: crear nueva BU** — *"crea una nueva BU llamada MICE color azul"* — ID automático, color por nombre en español, actualiza `BU_COLORS` dinámicamente.
+- **Ayuda completa** — `ayuda` lista todos los comandos de análisis y escritura con ejemplos.

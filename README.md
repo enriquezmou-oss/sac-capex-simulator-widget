@@ -1,8 +1,102 @@
 # VECI CAPEX Investment Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.7.0**
+**SAP Analytics Cloud Custom Widget — v4.0.2**
 
 Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_CAPEX` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real qué inversiones aprobar y ver al instante su impacto en P&L, caja y retorno financiero.
+
+---
+
+## Novedades v4.0.2
+
+| Corregido | Descripción |
+|---|---|
+| **Verificar conexión BTP** | El botón "✓ Verificar" y el auto-verify ahora pasan correctamente los campos BTP del formulario a la función de test. Ya no aparece "falta Token URL..." con los campos rellenos. |
+| **autoVerify en tiempo real** | Refleja los valores que el usuario ha escrito en el formulario, sin necesidad de guardar primero. |
+| **Campo Modelo eliminado para BTP** | Al cambiar de custom→btp, el input de modelo personalizado ya no persiste en el DOM. |
+
+## Novedades v4.0.1
+
+| Corregido | Descripción |
+|---|---|
+| **Panel Joule settings visible** | Al abrir ⚙ Configuración, el área de mensajes y el input se ocultan para mostrar el formulario completo. El botón "Guardar configuración" y los campos BTP siempre visibles. |
+| **max-height del popup** | Ampliado de 520 px a `min(640px, 88vh)`. |
+| **Scroll de seguridad** | El formulario de config tiene `overflow-y: auto`. |
+
+## Novedades v4.0.0
+
+| Corregido | Descripción |
+|---|---|
+| **Mensajes CORS actualizados** | Los errores de CORS/timeout ya nombran BTP AI Core como primera opción recomendada. |
+| **Provider inválido en localStorage** | Si el usuario tenía guardado NVIDIA/Mistral/OpenAI/Anthropic, se resetea a "none" al cargar en lugar de fallar silenciosamente. |
+| **Pills Joule verificadas** | Mejor TIR, Payback OK, Resumen y Ranking VAN funcionan correctamente. |
+
+## Novedades v3.9.9
+
+| Corregido | Descripción |
+|---|---|
+| **Fix Joule — navegación involuntaria** | Preguntas analíticas como "¿Cuál es el proyecto con mejor TIR?" o "Resumen ejecutivo del portfolio" ya no abren la sección Proyectos erróneamente. La navegación a Proyectos ahora requiere un verbo explícito (ve a, abre, muéstrame…). |
+
+## Novedades v3.9.8
+
+| Eliminado | Descripción |
+|---|---|
+| **Proveedores no compatibles con SAC** | Eliminados del selector: NVIDIA NIM, Mistral AI, OpenAI, Anthropic. No funcionan desde SAC por CORS/CSP corporativo. Se mantienen: SAP BTP AI Core (recomendado), Google Gemini, Groq y Endpoint personalizado. |
+
+---
+
+## Novedades v3.9.4
+
+| Añadido | Descripción |
+|---|---|
+| **Semáforo de conexión Joule** | Dot de estado junto al campo API Key: ⚫ sin config · 🟡 verificando (animado) · 🟢 conectado · 🔴 error. |
+| **Botón "Verificar conexión"** | Testea la clave y modelo actuales con una petición de 1 token antes de guardar. Muestra resultado inmediato. |
+| **Auto-verificación al abrir settings** | Al abrir el panel ⚙, si hay config guardada, el semáforo se actualiza automáticamente. |
+| **Verificación al guardar** | "Guardar configuración" verifica la conexión: OK → cierra a los 1,2s con dot verde; Error → muestra mensaje y deja panel abierto. |
+
+---
+
+## Novedades v3.9.3
+
+| Añadido | Descripción |
+|---|---|
+| **Joule: Mistral AI** | 6º proveedor LLM. Endpoint OpenAI-compatible `api.mistral.ai`. Modelos: `mistral-small-latest`, `mistral-large-latest`, `open-mistral-7b`, `open-mixtral-8x7b`, `ministral-8b-latest`. API key en console.mistral.ai. |
+
+---
+
+## Novedades v3.9.2
+
+| Añadido | Descripción |
+|---|---|
+| **Joule: NVIDIA NIM** | 5º proveedor LLM. Endpoint `integrate.api.nvidia.com`. Modelos: Nemotron-70B, Llama-3.1-8B, Llama-3.3-70B, Mistral-7B. API key gratuita (1000 req/día) en build.nvidia.com. |
+
+---
+
+## Novedades v3.9.1
+
+| Añadido | Descripción |
+|---|---|
+| **Joule: Google Gemini** | 4º proveedor LLM. Modelos: `gemini-2.0-flash`, `gemini-2.0-flash-lite`, `gemini-1.5-flash`, `gemini-1.5-pro`. API key gratuita en aistudio.google.com/apikey. |
+
+---
+
+## Novedades v3.9.0
+
+| Añadido | Descripción |
+|---|---|
+| **Joule: navegación por comandos** | "ve a Monte Carlo", "muéstrame el tornado", "abre la planificación", "llévame a P&L", "navega a escenarios". Scroll automático a gráficas específicas dentro de Análisis. |
+| **Joule: lanzar Monte Carlo por voz** | "ejecuta monte carlo", "lanza la simulación" o similares. |
+| **Joule: exportar desde el chat** | "exporta el CSV" / "genera el informe". |
+
+---
+
+## Novedades v3.8.0
+
+| Añadido | Descripción |
+|---|---|
+| **Variables avanzadas globales** | Panel ⚙ colapsable con 5 nuevas variables: Inflación OPEX (%/año), Impuesto IS (%), Valor Residual (% CAPEX), Capital Circulante (% CAPEX), Churn Rate (%/año). |
+| **Variables avanzadas por proyecto** | Cada proyecto tiene panel expandible con: Subvención (€k), Valor Residual específico (€k) y Override crecimiento (%/año). |
+| **Integración en flujos de caja** | Todos los parámetros avanzados afectan `_buildMonthlyCfs`: CAPEX neto de subvención, OPEX indexado con inflación, ingresos reducidos por churn, IS sobre flujos positivos, capital circulante inyectado y recuperado, valor residual en mes final. |
+| **5 nuevas `properties` SAC** | `inflationRate`, `taxRate`, `residualValuePct`, `workingCapitalPct`, `churnRate` — configurables desde SAC Builder o `setProps()`. |
 
 ---
 
@@ -14,7 +108,6 @@ Simulador interactivo de inversiones CAPEX para Viajes El Corte Inglés (VECI), 
 | **Nuevo proyecto desde Planificación** | Formulario rápido "+ Nuevo Proyecto" en sección Gantt con nombre, BU, mes de inicio, coste, vida útil y TTV. Preview en tiempo real con VAN estimado y payback. |
 | **Paleta SAP Analytics Cloud** | `SAC_COLORS`, `SAC_GRID`, `SAC_AXIS`, `SAC_ZERO`, `SAC_TEXT`. `BU_COLORS` y `SLOT_COLORS` actualizados. Gradientes Ranking/Tornado/Monte Carlo en palette SAP. |
 | **Mejoras visuales** | `.chart-section` con sombra SAC, `.chart-title` con tipografía SAP, bordes `#E5E8EB` en todas las secciones analíticas. |
-| **Badge de modelo activo** | Visible en la cabecera de Joule cuando hay un proveedor configurado. |
 
 
 ---
@@ -370,6 +463,15 @@ git push origin main
 ```
 
 GitHub Pages sirve el JS directamente. SAC recarga el widget en el siguiente refresh de la Story.
+
+---
+
+## Roadmap
+
+| Versión | Horizonte | Descripción |
+|---|---|---|
+| **v4.1.0** | Q1 2027 | Joule multi-turno (historial sesión), análisis predictivo extendido, exportación PDF del informe ejecutivo, writeback a Planning API SAC |
+| **v5.0.0** | H2 2027 | Multi-modelo VECI_CAPEX+VECI_OPEX integrado, benchmark sectorial (turismo & hospitality), writeback directo a VECI_FIN_PNL |
 
 ---
 
